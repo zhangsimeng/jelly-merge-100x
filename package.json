@@ -1,0 +1,12 @@
+{
+  "name": "jelly-merge-100x",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A 100x juiced physics jelly merge HTML5 web game with squash-and-stretch physics, Web Audio pentatonic combo sound, and particle effects.",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
