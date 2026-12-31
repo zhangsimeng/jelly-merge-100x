@@ -784,12 +784,13 @@
   const DROP_BUFFER_WINDOW = 0.16;
   const MAX_BOUNCE_CHARGES = 8;
 
-  const OMEGA_AIR_DAMP = 1.15;
-  const OMEGA_CONTACT_DAMP = 3.2;
-  const SPIN_COUPLE = 0.55;
+  const OMEGA_AIR_DAMP = 0.90;
+  const OMEGA_CONTACT_DAMP = 1.55;
+  const SPIN_COUPLE = 0.42;
   const MAX_OMEGA = 16;
   const OMEGA_STOP_EPS = 0.08;
-  const DIZZY_OMEGA_MIN = 6.0;
+  const DIZZY_OMEGA_MIN = 4.5;
+  const DIZZY_ACCUM_RATE = 0.85;
   const DIZZY_DUR = 2.4;
   const DIZZY_MAX_DUR = 3.2;
   const DIZZY_COOLDOWN = 4.0;
@@ -806,7 +807,7 @@
   const OVERCHARGE_ANGLE_JITTER = (28 * Math.PI) / 180;
   const OVERCHARGE_AFTERSHOCK_REST = 0.72;
   const SLAM_REF_MASS = 1200;
-  const SLAM_MASS_EXP = 0.38;
+  const SLAM_MASS_EXP = 0.35;
   const SLAM_WEDGE_MIN_X = 0.55;
   const MAX_SLAM_UP_VY = 420;
 
@@ -1909,7 +1910,7 @@
       ? Math.min(OVERCHARGE_MAX_LEVEL, Math.max(1.0, power))
       : Math.min(1.0, Math.max(0.25, power));
     const pNorm = Math.min(1, p);
-    let radius = 110 + pNorm * 125;
+    let radius = 100 + pNorm * 115;
     if (isOver) radius *= 1.25;
     if (mini) radius *= 0.80;
     if (aftershock) radius *= 0.72;
@@ -1960,31 +1961,44 @@
       let ux = dx / d;
       let uy = dy / d;
 
-      // Wedge split so direct top hits kick large balls sideways instead of pinning them to the floor
-      if (Math.abs(dx) < o.r * 0.45) {
-        const sign = Math.abs(dx) > 1.5 ? (dx > 0 ? 1 : -1) : (o.x < W * 0.5 ? 1 : -1);
-        ux = sign * Math.max(Math.abs(ux), SLAM_WEDGE_MIN_X);
-      }
-      if (dy > 0) uy = Math.min(0, uy);
+      // Apply Wedge & Lift (sideways split + upward lift, zero downward crush) on all direct slams/aftershocks,
+      // and on floor-adjacent merge mini-waves; for mid-jar merge mini-waves, let balls below push radially downward.
+      const useWedgeLift = !mini || cy > H - 60 || (o.y + o.r >= H - 55);
 
-      if (isOver && !aftershock) {
-        const jit = (Math.random() * 2 - 1) * OVERCHARGE_ANGLE_JITTER;
-        const c = Math.cos(jit);
-        const s = Math.sin(jit);
-        const rux = ux * c - uy * s;
-        const ruy = ux * s + uy * c;
-        ux = rux;
-        uy = dy > 0 ? Math.min(0, ruy) : ruy;
+      if (useWedgeLift) {
+        if (Math.abs(dx) < o.r * 0.45) {
+          const sign = Math.abs(dx) > 1.5 ? (dx > 0 ? 1 : -1) : (o.x < W * 0.5 ? 1 : -1);
+          ux = sign * Math.max(Math.abs(ux), SLAM_WEDGE_MIN_X);
+        }
+        if (dy > 0) uy = 0;
+
+        if (isOver && !aftershock) {
+          const jit = (Math.random() * 2 - 1) * OVERCHARGE_ANGLE_JITTER;
+          const c = Math.cos(jit);
+          const s = Math.sin(jit);
+          const rux = ux * c - uy * s;
+          const ruy = ux * s + uy * c;
+          ux = rux;
+          uy = dy > 0 ? Math.min(0, ruy) : ruy;
+        }
+
+        const push = falloff * (175 + pNorm * 185) * impMult * massFactor;
+        const lift = (125 + pNorm * 135) * falloff * impMult * massFactor;
+        o.vx += ux * push;
+        // Wedge & lift never presses downward into the floor: uy <= 0 whenever dy > 0
+        const nextVy = o.vy + Math.min(0, uy) * push * 0.30 - lift;
+        o.vy = Math.min(o.vy, Math.max(-MAX_SLAM_UP_VY, nextVy));
+      } else {
+        // Mid-jar merge mini-wave: natural bidirectional radial push (does not suck lower balls upward)
+        const push = falloff * (175 + pNorm * 185) * impMult * massFactor;
+        o.vx += ux * push;
+        const nextVy = o.vy + uy * push * 0.75;
+        o.vy = Math.max(-MAX_SLAM_UP_VY, nextVy);
       }
 
-      const push = falloff * (290 + pNorm * 310) * impMult * massFactor;
-      const lift = (190 + pNorm * 200) * falloff * impMult * massFactor;
-      o.vx += ux * push;
-      const nextVy = o.vy + Math.min(0, uy) * push * 0.30 - lift;
-      o.vy = Math.min(o.vy, Math.max(-MAX_SLAM_UP_VY, nextVy));
-      o.omega += (ux >= 0 ? 1 : -1) * (2.2 + pNorm * 2.5) * falloff * (isOver ? 1.55 : 1) * (mini || aftershock ? 0.6 : 1);
+      o.omega += (ux >= 0 ? 1 : -1) * (2.6 + pNorm * 3.0) * falloff * (isOver ? 1.55 : 1) * (mini || aftershock ? 0.6 : 1);
       if (isOver && !aftershock) {
-        o.omega += (Math.random() * 2 - 1) * 4.5 * falloff;
+        o.omega += (Math.random() * 2 - 1) * 5.0 * falloff;
       }
       o.impactTimer = Math.max(o.impactTimer, 0.28);
       triggerSquash(o, 1.24, 0.76, Math.atan2(dy, dx), 0.11);
@@ -2159,14 +2173,10 @@
     let omega0 = 0;
     if (isOver) {
       const driftSign = Math.random() < 0.5 ? -1 : 1;
-      const overFrac = Math.max(0.25, Math.min(1, (p - 1.0) / (OVERCHARGE_MAX_LEVEL - 1.0)));
-      const driftMag = Math.max(
-        OVERCHARGE_DRIFT_MIN,
-        Math.min(
-          OVERCHARGE_DRIFT_MAX,
-          OVERCHARGE_DRIFT_MIN + (OVERCHARGE_DRIFT_MAX - OVERCHARGE_DRIFT_MIN) * (0.35 + 0.65 * Math.random()) * (0.7 + 0.3 * overFrac)
-        )
-      );
+      const overFrac = Math.max(0, Math.min(1, (p - 1.0) / (OVERCHARGE_MAX_LEVEL - 1.0)));
+      // Full [90, 190] coverage, scaling upper reach cleanly with overcharge depth
+      const spread = Math.random() * (0.75 + 0.25 * overFrac);
+      const driftMag = OVERCHARGE_DRIFT_MIN + (OVERCHARGE_DRIFT_MAX - OVERCHARGE_DRIFT_MIN) * spread;
       vx0 = driftSign * driftMag;
       omega0 = driftSign * (OVERCHARGE_SPIN_MIN + Math.random() * (OVERCHARGE_SPIN_MAX - OVERCHARGE_SPIN_MIN));
     } else if (p < CHARGE_SWEET_MIN) {
@@ -2222,7 +2232,7 @@
       const spinDir = dir >= 0 ? 1 : -1;
       b.vx += dir * (210 + Math.random() * 170);
       b.vy -= 260 + Math.random() * 240;
-      b.omega += spinDir * (6.2 + Math.random() * 6.0);
+      b.omega += spinDir * (8.2 + Math.random() * 6.0);
       b.impactTimer = 0.45;
       triggerSquash(b, 1.26, 0.76, dir * 0.45, 0.14);
     }
@@ -2551,7 +2561,7 @@
                 pendingSlams.push({ b, cx: b.x, cy: H - 4, power: b.slamPower, isOver: true, mini: false, aftershock: true });
               }
               b.vx *= isBouncy ? 0.96 : 0.91;
-              b.omega = b.omega * 0.65 + (b.vx / b.r) * 0.35;
+              b.omega = b.omega * 0.84 + (b.vx / b.r) * 0.16;
             }
             const effFloorRest = useAftershockRest ? OVERCHARGE_AFTERSHOCK_REST : floorRest;
             b.vy = -Math.min(useAftershockRest ? 540 : 9999, b.vy * effFloorRest);
@@ -2559,11 +2569,11 @@
             b.vy = 0;
             if (iter === 0) {
               b.vx *= 0.94;
-              b.omega += ((b.vx / b.r) - b.omega) * Math.min(1, 10 * dt);
+              const rollRate = Math.abs(b.vx) < 8 ? 0.65 : 2.2;
+              b.omega += ((b.vx / b.r) - b.omega) * Math.min(1, rollRate * dt);
               if (Math.abs(b.vx) < 8) {
                 b.vx *= 0.85;
                 if (Math.abs(b.vx) < 0.4) b.vx = 0;
-                if (Math.abs(b.omega) < 0.6) b.omega *= 0.85;
               }
             }
           }
@@ -2591,22 +2601,28 @@
           const canWild = a.kind === 'wild' || b.kind === 'wild';
           if ((a.tier === b.tier || canWild) && distSq <= (minD + 1.8) * (minD + 1.8)) {
             if (!mergeSet.has(a.id) && !mergeSet.has(b.id)) {
+              const mergeBaseTier = canWild
+                ? Math.max(a.kind === 'wild' ? 0 : a.tier, b.kind === 'wild' ? 0 : b.tier)
+                : a.tier;
+              const isSupernovaMerge = mergeBaseTier === TIERS.length - 1;
               const aSlam = !a.slamUsed && a.slamPower > 0.24;
               const bSlam = !b.slamUsed && b.slamPower > 0.24;
               if (aSlam || bSlam) {
-                const slammer = (aSlam && (!bSlam || a.slamPower >= b.slamPower)) ? a : b;
                 a.slamUsed = true;
                 b.slamUsed = true;
-                pendingSlams.push({
-                  b: slammer,
-                  cx: (a.x + b.x) * 0.5,
-                  cy: (a.y + b.y) * 0.5,
-                  power: slammer.slamPower,
-                  isOver: slammer.overcharged,
-                  mini: true,
-                  aftershock: false,
-                  mergePairIds: [a.id, b.id]
-                });
+                if (!isSupernovaMerge) {
+                  const slammer = (aSlam && (!bSlam || a.slamPower >= b.slamPower)) ? a : b;
+                  pendingSlams.push({
+                    b: slammer,
+                    cx: (a.x + b.x) * 0.5,
+                    cy: (a.y + b.y) * 0.5,
+                    power: slammer.slamPower,
+                    isOver: slammer.overcharged,
+                    mini: true,
+                    aftershock: false,
+                    mergePairIds: [a.id, b.id]
+                  });
+                }
               }
               mergeSet.add(a.id);
               mergeSet.add(b.id);
@@ -2662,16 +2678,18 @@
           b.vx += jImp * nx * invB;
           b.vy += jImp * ny * invB;
 
-          // Coupled tangential surface friction + spin
+          // Coupled tangential surface friction + spin.
+          // Intentionally softened (torqueGain=0.32, SPIN_COUPLE=0.42, friction cone mu<=0.18)
+          // so stacked jellies roll smoothly without feeling gritty while staying bounded and dissipative.
           const tx = -ny;
           const ty = nx;
           const vt = rvx * tx + rvy * ty;
           const vtSurf = vt - (a.omega * a.r + b.omega * b.r) * SPIN_COUPLE;
           const invIa = 2 / (a.mass * a.r * a.r);
           const invIb = 2 / (b.mass * b.r * b.r);
-          const torqueGain = 0.45;
+          const torqueGain = 0.32;
           const invSumT = invA + invB + SPIN_COUPLE * torqueGain * (invIa * a.r * a.r + invIb * b.r * b.r);
-          const mu = (aBouncy || bBouncy) ? 0.14 : 0.20;
+          const mu = (aBouncy || bBouncy) ? 0.12 : 0.18;
           const jt = Math.max(-jImp * mu, Math.min(jImp * mu, -vtSurf / invSumT));
           a.vx -= jt * tx * invA;
           a.vy -= jt * ty * invA;
@@ -2776,7 +2794,7 @@
       if (b.omega > MAX_OMEGA) b.omega = MAX_OMEGA;
       else if (b.omega < -MAX_OMEGA) b.omega = -MAX_OMEGA;
       if (Math.abs(b.omega) < OMEGA_STOP_EPS) {
-        b.omega *= 0.85;
+        b.omega *= 0.92;
         if (Math.abs(b.omega) < 0.004) b.omega = 0;
       }
 
@@ -2793,7 +2811,7 @@
           b.dizzyCd = DIZZY_COOLDOWN;
         }
       } else if (b.dizzyCd <= 0 && absW >= DIZZY_OMEGA_MIN) {
-        b.dizzyMeter += (absW - DIZZY_OMEGA_MIN) * dt * 0.45;
+        b.dizzyMeter += (absW - DIZZY_OMEGA_MIN) * dt * DIZZY_ACCUM_RATE;
         if (b.dizzyMeter >= 1.0) {
           b.dizzyMeter = 0;
           b.dizzyTimer = DIZZY_DUR;
@@ -2913,7 +2931,7 @@
           overchargeWarnPlayed = false;
           overchargeSparkTimer = 0;
           updateHintKeyHighlights();
-          dropJelly(OVERCHARGE_MAX_LEVEL, true);
+          requestDrop(OVERCHARGE_MAX_LEVEL, true);
         }
       }
     } else {
@@ -3765,7 +3783,8 @@
       g.fill();
     }
 
-    // Expression priority: flash > danger > impact > joy > dizzy > charging > blink > idle
+    // Expression priority: danger > impact > joy > flash (sheen suppresses dizzy) > dizzy > charging > blink > idle
+    // Note: merges spawn fresh bodies with dizzyTimer=0 so dizzy is never inherited.
     if (!opts.minimal && !isWild) {
       const expr = danger
         ? 'danger'
@@ -3773,11 +3792,13 @@
             ? 'impact'
             : (joy
                 ? 'joy'
-                : (dizzy
-                    ? 'dizzy'
-                    : (charging
-                        ? 'charging'
-                        : (blink ? 'blink' : 'idle')))));
+                : (flash > 0
+                    ? 'impact'
+                    : (dizzy
+                        ? 'dizzy'
+                        : (charging
+                            ? 'charging'
+                            : (blink ? 'blink' : 'idle'))))));
 
       g.save();
       g.rotate(faceAngle * (expr === 'dizzy' ? 1.0 : 0.65));
@@ -4110,7 +4131,7 @@
       if (chargeLevel > 0.24) {
         const previewRad = Math.min(
           W * 0.48,
-          (110 + Math.min(1, chargeLevel) * 125) * (isOver ? 1.25 : 1) * 0.52
+          (100 + Math.min(1, chargeLevel) * 115) * (isOver ? 1.25 : 1) * 0.52
         );
         ctx.strokeStyle = isOver ? '#ff4d7d' : (isSweet ? '#ffe066' : '#ffffff');
         ctx.globalAlpha = isOver ? (0.48 + overPulse * 0.26) : (0.28 + Math.min(1, chargeLevel) * 0.28);
