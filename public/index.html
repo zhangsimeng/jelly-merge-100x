@@ -167,17 +167,34 @@
     stroke-linejoin: round;
   }
 
-  .fever-wrap {
-    display: flex;
-    align-items: center;
+  .lang-btn {
+    width: auto;
+    min-width: 40px;
+    padding: 0 9px;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    color: var(--foreground, #f5f7ff);
+  }
+
+  .meters-row {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
     gap: 8px;
     padding: 0 2px;
   }
 
-  .fever-track {
+  .fever-wrap, .lucky-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .fever-track, .lucky-track {
     position: relative;
     flex: 1;
-    height: 10px;
+    height: 9px;
     border-radius: 999px;
     background: rgba(130, 145, 205, 0.18);
     border: 1px solid rgba(255, 255, 255, 0.1);
@@ -193,6 +210,20 @@
     transition: width 0.12s ease-out;
   }
 
+  .lucky-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #5ef2d6, #ffd166, #ff85b3);
+    background-size: 200% 100%;
+    transition: width 0.16s ease-out;
+  }
+
+  .lucky-track.pop .lucky-fill {
+    animation: rainbowSlide 0.45s linear infinite;
+    box-shadow: 0 0 12px rgba(94, 242, 214, 0.85);
+  }
+
   .fever-track.active .fever-fill {
     animation: rainbowSlide 0.8s linear infinite;
     box-shadow: 0 0 14px rgba(255, 214, 102, 0.85);
@@ -203,19 +234,23 @@
     100% { background-position: 200% 50%; }
   }
 
-  .fever-badge {
-    font-size: 11px;
+  .fever-badge, .lucky-badge {
+    font-size: 10px;
     font-weight: 900;
-    letter-spacing: 0.08em;
-    min-width: 78px;
-    text-align: right;
-    color: var(--muted-foreground, rgba(224, 232, 255, 0.65));
+    letter-spacing: 0.04em;
+    color: var(--muted-foreground, rgba(224, 232, 255, 0.72));
     white-space: nowrap;
+    flex-shrink: 0;
   }
 
   .fever-badge.active {
     color: #ffe066;
     text-shadow: 0 0 10px rgba(255, 200, 60, 0.7);
+  }
+
+  .lucky-badge.pop {
+    color: #6ef7dc;
+    text-shadow: 0 0 10px rgba(94, 242, 214, 0.65);
   }
 
   .stage-wrap {
@@ -226,6 +261,55 @@
     background: #0b0e1e;
     border: 1px solid rgba(255, 255, 255, 0.14);
     box-shadow: 0 18px 44px rgba(0, 0, 0, 0.36);
+  }
+
+  .special-pill {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%) scale(0.92);
+    z-index: 2;
+    pointer-events: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    color: #fff;
+    background: rgba(16, 20, 42, 0.76);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    opacity: 0;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    white-space: nowrap;
+  }
+
+  .special-pill.show {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+
+  .special-pill.charge {
+    border-color: rgba(255, 214, 102, 0.75);
+    color: #ffe88a;
+    box-shadow: 0 0 14px rgba(255, 209, 102, 0.32);
+  }
+
+  .special-pill.bouncy {
+    border-color: rgba(78, 242, 201, 0.8);
+    color: #8fffdf;
+    box-shadow: 0 0 14px rgba(78, 242, 201, 0.32);
+  }
+
+  .special-pill.wild {
+    border-color: rgba(255, 160, 235, 0.85);
+    background: linear-gradient(90deg, rgba(255, 95, 158, 0.36), rgba(124, 247, 255, 0.36));
+    color: #ffffff;
+    box-shadow: 0 0 16px rgba(180, 140, 255, 0.42);
   }
 
   #gameCanvas {
@@ -465,23 +549,24 @@
 <div class="app">
   <header class="hud">
     <div class="brand">
-      <h1 class="title">JELLY MERGE 100x</h1>
+      <h1 class="title" id="appTitle">JELLY MERGE 100x</h1>
       <div class="scores">
         <div class="stat">
-          <span class="stat-label">Score</span>
+          <span class="stat-label" id="scoreLabel">Score</span>
           <span class="stat-val" id="scoreVal">0</span>
         </div>
         <div class="stat">
-          <span class="stat-label">Best</span>
+          <span class="stat-label" id="bestLabel">Best</span>
           <span class="stat-val best" id="bestVal">0</span>
         </div>
       </div>
     </div>
     <div class="hud-right">
-      <div class="next-box" title="Next Jelly">
-        <span class="next-label">NEXT</span>
+      <div class="next-box" id="nextBox" title="Next Jelly">
+        <span class="next-label" id="nextLabel">NEXT</span>
         <canvas id="nextCanvas" width="60" height="60"></canvas>
       </div>
+      <button class="icon-btn lang-btn" id="langBtn" type="button" aria-label="Switch Language" title="Language / 语言 (L)">中</button>
       <button class="icon-btn" id="soundBtn" type="button" aria-label="Toggle Sound" title="Sound (M)">
         <svg id="soundIconOn" viewBox="0 0 24 24">
           <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
@@ -503,14 +588,23 @@
     </div>
   </header>
 
-  <div class="fever-wrap">
-    <div class="fever-track" id="feverTrack">
-      <div class="fever-fill" id="feverFill"></div>
+  <div class="meters-row">
+    <div class="fever-wrap">
+      <div class="fever-track" id="feverTrack">
+        <div class="fever-fill" id="feverFill"></div>
+      </div>
+      <div class="fever-badge" id="feverBadge">FEVER 0%</div>
     </div>
-    <div class="fever-badge" id="feverBadge">FEVER 0%</div>
+    <div class="lucky-wrap" id="luckyWrap" title="Auto-opens at 100% — no picking!">
+      <div class="lucky-track" id="luckyTrack">
+        <div class="lucky-fill" id="luckyFill"></div>
+      </div>
+      <div class="lucky-badge" id="luckyBadge">🎁 0%</div>
+    </div>
   </div>
 
   <div class="stage-wrap">
+    <div class="special-pill" id="specialPill"></div>
     <canvas id="gameCanvas" width="420" height="560"></canvas>
     <div class="overlay" id="gameOverOverlay" role="dialog" aria-modal="true" aria-labelledby="goTitle">
       <div class="modal">
@@ -518,19 +612,19 @@
         <p class="modal-sub" id="goSub">Nice jelly physics run!</p>
         <div class="modal-grid">
           <div class="modal-cell">
-            <div class="k">Score</div>
+            <div class="k" id="goScoreLabel">Score</div>
             <div class="v" id="goScore">0</div>
           </div>
           <div class="modal-cell">
-            <div class="k">Best</div>
+            <div class="k" id="goBestLabel">Best</div>
             <div class="v" id="goBest" style="color:#ffd166">0</div>
           </div>
           <div class="modal-cell">
-            <div class="k">Top Jelly</div>
+            <div class="k" id="goTierLabel">Top Jelly</div>
             <div class="v"><span class="tier-dot-inline" id="goTierDot"></span><span id="goTierName">T1</span></div>
           </div>
           <div class="modal-cell">
-            <div class="k">Max Combo</div>
+            <div class="k" id="goComboLabel">Max Combo</div>
             <div class="v" id="goCombo">x1</div>
           </div>
         </div>
@@ -542,12 +636,12 @@
   <div class="bottom-bar">
     <div class="evo-strip" id="evoStrip" aria-label="Jelly Evolution Tiers"></div>
     <button class="shake-btn" id="shakeBtn" type="button" title="Shake Jar (S)">
-      <span>SHAKE JAR</span>
+      <span id="shakeLabel">SHAKE</span>
       <span class="shake-count" id="shakeCount">1</span>
     </button>
   </div>
 
-  <div class="hint-line">Move &amp; drop · Keys: A/D or ←/→, Space drop, S shake, M mute, R restart</div>
+  <div class="hint-line" id="hintLine">Hold to charge · Release to drop · A/D move · S shake · L lang · M mute · R restart</div>
 </div>
 
 <script>
@@ -558,12 +652,118 @@
   const H = 560;
   const DANGER_Y = 86;
   const FIXED_DT = 1 / 120;
-  const GRAVITY = 1500;
+  const GRAVITY = 1760;
   const STORAGE_KEY = 'jelly_merge_100x_best';
+  const LANG_KEY = 'jelly_merge_100x_lang';
   const SPAWN_WEIGHTS = [34, 28, 20, 12, 6];
   const FEVER_DURATION = 10.0;
   const SHAKE_RECHARGE_STEP = 1500;
   const MAX_SHAKES = 2;
+  const CHARGE_HOLD_DELAY = 0.14;
+  const CHARGE_FULL_TIME = 0.95;
+  const MAX_BOUNCE_CHARGES = 8;
+
+  const I18N = {
+    en: {
+      docTitle: 'JELLY MERGE 100x',
+      title: 'JELLY MERGE 100x',
+      score: 'Score',
+      best: 'Best',
+      next: 'NEXT',
+      nextTitle: 'Next Jelly',
+      langBtn: '中',
+      langTitle: 'Switch to Chinese (L)',
+      soundTitle: 'Sound (M)',
+      restartTitle: 'Restart (R)',
+      fever: (pct) => `FEVER ${Math.round(pct)}%`,
+      feverActive: (sec) => `2x ${sec.toFixed(1)}s`,
+      lucky: (pct) => `🎁 ${Math.round(pct)}%`,
+      luckyTitle: 'Lucky Jar · Auto-opens at 100% (no picking!)',
+      luckyPop: '🎁 LUCKY POP!',
+      luckyBouncy: '🎁 +BOUNCY BALL!',
+      luckyCharge: '🎁 +CHARGE BALL!',
+      luckyWild: '🎁 +WILD ORB!',
+      luckyShake: '🎁 +1 SHAKE!',
+      luckyFever: '🎁 FEVER BOOST!',
+      shake: 'SHAKE',
+      shakeTitle: 'Shake Jar (S)',
+      hint: 'Hold to charge · Release to drop · A/D move · S shake · L lang · M mute',
+      goTitle: 'JAR OVERFLOW!',
+      goSubBest: 'New personal record smashed!',
+      goSubHighest: (name) => `Highest: ${name}`,
+      goTier: 'Top Jelly',
+      goCombo: 'Max Combo',
+      playAgain: 'PLAY AGAIN',
+      newBest: 'NEW BEST!',
+      plusShake: '+1 SHAKE!',
+      shakeShout: 'SHAKE!!',
+      feverShout: 'FEVER x2!!',
+      supernova: (pts) => `SUPERNOVA! +${pts}`,
+      combo: (n) => `x${n} COMBO!`,
+      slam: 'SLAM!',
+      boing: 'BOING!',
+      wildPop: 'WILD MERGE!',
+      badgeCharge: '⚡ CHARGE BALL · Impact shockwave',
+      badgeBouncy: '🫧 BOUNCY BALL · Super elastic',
+      badgeWild: '🌈 WILD ORB · Merges with anything',
+      tiers: ['Dewdrop Coral', 'Berry Rose', 'Tangerine', 'Lemon Fizz', 'Neon Lime', 'Mint Aqua', 'Sapphire', 'Amethyst', 'Sakura', 'Solar Gold', 'Prismatic']
+    },
+    zh: {
+      docTitle: 'Q弹果冻合成 100x',
+      title: 'Q弹果冻合成',
+      score: '得分',
+      best: '最高',
+      next: '下一个',
+      nextTitle: '下一个果冻',
+      langBtn: 'EN',
+      langTitle: '切换为英文 (L)',
+      soundTitle: '音效开关 (M)',
+      restartTitle: '重新开始 (R)',
+      fever: (pct) => `狂热 ${Math.round(pct)}%`,
+      feverActive: (sec) => `双倍 ${sec.toFixed(1)}s`,
+      lucky: (pct) => `🎁 ${Math.round(pct)}%`,
+      luckyTitle: '幸运罐 · 满格自动开盒，无需选择！',
+      luckyPop: '🎁 自动开盒！',
+      luckyBouncy: '🎁 送出高弹球！',
+      luckyCharge: '🎁 送出蓄力球！',
+      luckyWild: '🎁 送出万能球！',
+      luckyShake: '🎁 摇一摇 +1！',
+      luckyFever: '🎁 狂热充能！',
+      shake: '摇一摇',
+      shakeTitle: '摇晃瓶子 (S)',
+      hint: '按住蓄力 · 松手投放 · A/D 移动 · S 摇一摇 · L 语言 · M 静音',
+      goTitle: '瓶子满啦！',
+      goSubBest: '刷新个人最高纪录！',
+      goSubHighest: (name) => `最高合成：${name}`,
+      goTier: '最高果冻',
+      goCombo: '最高连击',
+      playAgain: '再来一局',
+      newBest: '新纪录！',
+      plusShake: '+1 摇一摇！',
+      shakeShout: '摇起来！',
+      feverShout: '双倍狂热！',
+      supernova: (pts) => `超级新星！+${pts}`,
+      combo: (n) => `x${n} 连击！`,
+      slam: '蓄力冲击！',
+      boing: '高弹！',
+      wildPop: '万能合成！',
+      badgeCharge: '⚡ 蓄力球 · 落地冲击波',
+      badgeBouncy: '🫧 高弹球 · 超强回弹',
+      badgeWild: '🌈 万能球 · 碰谁都能合',
+      tiers: ['珊瑚露珠', '莓果玫瑰', '甜橙汽水', '柠檬气泡', '荧光青柠', '薄荷海盐', '蓝莓晶冻', '紫葡萄冻', '樱花蜜桃', '芒果金星', '彩虹皇冠']
+    }
+  };
+
+  function detectLang() {
+    try {
+      const saved = localStorage.getItem(LANG_KEY);
+      if (saved === 'zh' || saved === 'en') return saved;
+    } catch {}
+    return (navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en';
+  }
+
+  let lang = detectLang();
+  const tr = () => I18N[lang];
 
   const TIERS = [
     { name: 'Dewdrop Coral', r: 15,  pts: 2,    hi: '#ffc2d1', mid: '#ff5d8f', lo: '#b5174a', glow: 'rgba(255, 93, 143, 0.55)', cheek: 'rgba(255, 220, 232, 0.65)' },
@@ -579,6 +779,8 @@
     { name: 'Prismatic',     r: 110, pts: 1000, hi: '#ffffff', mid: '#7cf7ff', lo: '#7a5cff', glow: 'rgba(180, 140, 255, 0.68)', cheek: 'rgba(255, 210, 240, 0.7)', prismatic: true }
   ];
 
+  const tierName = (i) => tr().tiers[i] || TIERS[i].name;
+
   // Pentatonic C-major scale across 3 octaves (Hz)
   const PENTATONIC = [
     261.63, 293.66, 329.63, 392.00, 440.00,
@@ -591,26 +793,44 @@
   const ctx = canvas.getContext('2d');
   const nextCanvas = document.getElementById('nextCanvas');
   const nextCtx = nextCanvas.getContext('2d');
+  const appTitleEl = document.getElementById('appTitle');
+  const scoreLabelEl = document.getElementById('scoreLabel');
+  const bestLabelEl = document.getElementById('bestLabel');
+  const nextLabelEl = document.getElementById('nextLabel');
+  const nextBoxEl = document.getElementById('nextBox');
+  const langBtn = document.getElementById('langBtn');
   const scoreEl = document.getElementById('scoreVal');
   const bestEl = document.getElementById('bestVal');
   const feverTrackEl = document.getElementById('feverTrack');
   const feverFillEl = document.getElementById('feverFill');
   const feverBadgeEl = document.getElementById('feverBadge');
+  const luckyWrapEl = document.getElementById('luckyWrap');
+  const luckyTrackEl = document.getElementById('luckyTrack');
+  const luckyFillEl = document.getElementById('luckyFill');
+  const luckyBadgeEl = document.getElementById('luckyBadge');
+  const specialPillEl = document.getElementById('specialPill');
   const evoStripEl = document.getElementById('evoStrip');
   const shakeBtn = document.getElementById('shakeBtn');
+  const shakeLabelEl = document.getElementById('shakeLabel');
   const shakeCountEl = document.getElementById('shakeCount');
   const soundBtn = document.getElementById('soundBtn');
   const soundIconOn = document.getElementById('soundIconOn');
   const soundIconOff = document.getElementById('soundIconOff');
   const restartBtn = document.getElementById('restartBtn');
   const gameOverOverlay = document.getElementById('gameOverOverlay');
+  const goTitleEl = document.getElementById('goTitle');
   const goSub = document.getElementById('goSub');
+  const goScoreLabelEl = document.getElementById('goScoreLabel');
+  const goBestLabelEl = document.getElementById('goBestLabel');
+  const goTierLabelEl = document.getElementById('goTierLabel');
+  const goComboLabelEl = document.getElementById('goComboLabel');
   const goScore = document.getElementById('goScore');
   const goBest = document.getElementById('goBest');
   const goTierDot = document.getElementById('goTierDot');
   const goTierName = document.getElementById('goTierName');
   const goCombo = document.getElementById('goCombo');
   const playAgainBtn = document.getElementById('playAgainBtn');
+  const hintLineEl = document.getElementById('hintLine');
 
   // Crisp DPR setup
   function setupCanvas() {
@@ -629,7 +849,6 @@
   const evoDots = TIERS.map((t, i) => {
     const dot = document.createElement('span');
     dot.className = 'evo-dot';
-    dot.title = `T${i + 1}: ${t.name} (+${t.pts})`;
     if (t.prismatic) {
       dot.style.background = 'conic-gradient(#ff6bb5, #ffd166, #4ef2c9, #69a7ff, #c084fc, #ff6bb5)';
       dot.style.color = '#a8e6ff';
@@ -645,7 +864,46 @@
     evoDots.forEach((dot, i) => {
       dot.classList.toggle('unlocked', i <= maxTier);
       dot.classList.toggle('max', i === maxTier);
+      dot.title = `T${i + 1}: ${tierName(i)} (+${TIERS[i].pts})`;
     });
+  }
+
+  function applyLanguage() {
+    const t = tr();
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+    document.title = t.docTitle;
+    appTitleEl.textContent = t.title;
+    scoreLabelEl.textContent = t.score;
+    bestLabelEl.textContent = t.best;
+    nextLabelEl.textContent = t.next;
+    nextBoxEl.title = t.nextTitle;
+    langBtn.textContent = t.langBtn;
+    langBtn.title = t.langTitle;
+    soundBtn.title = t.soundTitle;
+    restartBtn.title = t.restartTitle;
+    luckyWrapEl.title = t.luckyTitle;
+    shakeLabelEl.textContent = t.shake;
+    shakeBtn.title = t.shakeTitle;
+    hintLineEl.textContent = t.hint;
+    goTitleEl.textContent = t.goTitle;
+    goScoreLabelEl.textContent = t.score;
+    goBestLabelEl.textContent = t.best;
+    goTierLabelEl.textContent = t.goTier;
+    goComboLabelEl.textContent = t.goCombo;
+    playAgainBtn.textContent = t.playAgain;
+    if (gameOver) {
+      goSub.textContent = newBestShown ? t.goSubBest : t.goSubHighest(tierName(maxTier));
+    }
+    updateEvoStrip();
+    updateFeverUI();
+    updateLuckyUI();
+    updateSpecialPill();
+  }
+
+  function toggleLanguage() {
+    lang = lang === 'zh' ? 'en' : 'zh';
+    try { localStorage.setItem(LANG_KEY, lang); } catch {}
+    applyLanguage();
   }
 
   // Procedural Web Audio API engine
@@ -844,6 +1102,97 @@
         osc.start(t0);
         osc.stop(t0 + 0.3);
       });
+    },
+
+    playSlam(power = 0.8) {
+      if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+      const now = this.ctx.currentTime;
+      const sub = this.ctx.createOscillator();
+      const sGain = this.ctx.createGain();
+      sub.type = 'sine';
+      sub.frequency.setValueAtTime(160 + power * 70, now);
+      sub.frequency.exponentialRampToValueAtTime(40, now + 0.22);
+      sGain.gain.setValueAtTime(0.001, now);
+      sGain.gain.linearRampToValueAtTime(0.18 + power * 0.14, now + 0.008);
+      sGain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+      sub.connect(sGain);
+      sGain.connect(this.ctx.destination);
+      sub.start(now);
+      sub.stop(now + 0.28);
+
+      const snap = this.ctx.createOscillator();
+      const nGain = this.ctx.createGain();
+      snap.type = 'triangle';
+      snap.frequency.setValueAtTime(520, now);
+      snap.frequency.exponentialRampToValueAtTime(110, now + 0.09);
+      nGain.gain.setValueAtTime(0.001, now);
+      nGain.gain.linearRampToValueAtTime(0.11, now + 0.005);
+      nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+      snap.connect(nGain);
+      nGain.connect(this.ctx.destination);
+      snap.start(now);
+      snap.stop(now + 0.11);
+    },
+
+    playBouncyBoing(speed, chargeLeft) {
+      if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+      const ms = performance.now();
+      if (ms - this.lastBoingAt < 40 || speed < 90) return;
+      this.lastBoingAt = ms;
+      const now = this.ctx.currentTime;
+      const pitchBoost = 1 + (MAX_BOUNCE_CHARGES - Math.max(0, chargeLeft)) * 0.055;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(240 * pitchBoost, now);
+      osc.frequency.exponentialRampToValueAtTime(540 * pitchBoost, now + 0.055);
+      osc.frequency.exponentialRampToValueAtTime(300 * pitchBoost, now + 0.14);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(Math.min(0.15, 0.06 + speed / 2600), now + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.16);
+    },
+
+    playLuckyPop() {
+      if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+      const now = this.ctx.currentTime;
+      const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+      notes.forEach((f, i) => {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        const t0 = now + i * 0.045;
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f, t0);
+        gain.gain.setValueAtTime(0.001, t0);
+        gain.gain.linearRampToValueAtTime(0.13, t0 + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.34);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(t0);
+        osc.stop(t0 + 0.36);
+      });
+    },
+
+    playWildMerge() {
+      if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+      const now = this.ctx.currentTime;
+      [659.25, 880, 1174.66, 1567.98].forEach((f, i) => {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        const t0 = now + i * 0.032;
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(f, t0);
+        gain.gain.setValueAtTime(0.001, t0);
+        gain.gain.linearRampToValueAtTime(0.12, t0 + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.28);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(t0);
+        osc.stop(t0 + 0.3);
+      });
     }
   };
 
@@ -852,6 +1201,7 @@
   let particles = [];
   let rings = [];
   let popups = [];
+  let wallFlashes = [];
   let stars = [];
   let nextBodyId = 1;
 
@@ -865,11 +1215,16 @@
   let maxCombo = 1;
   let feverMeter = 0;
   let feverTimer = 0;
+  let luckyMeter = 0;
+  let luckyPopTimer = 0;
+  let dropCount = 0;
   let shakeCharges = 1;
   let nextShakeAt = SHAKE_RECHARGE_STEP;
 
   let currentTier = pickSpawnTier();
+  let currentKind = 'normal';
   let nextTier = pickSpawnTier();
+  let nextKind = 'normal';
   let aimX = W / 2;
   let dropCooldown = 0;
   let spawnScale = 1;
@@ -884,6 +1239,9 @@
   let lastFrameTime = performance.now();
   let isLightTheme = false;
   let pointerDragging = false;
+  let holdActive = false;
+  let holdTime = 0;
+  let chargeLevel = 0;
   let keys = { left: false, right: false };
 
   function detectTheme() {
@@ -917,6 +1275,14 @@
     return 0;
   }
 
+  function pickSpawnKind() {
+    if (dropCount < 2) return 'normal';
+    const roll = Math.random();
+    if (roll < 0.085) return 'bouncy';
+    if (roll < 0.16) return 'charge';
+    return 'normal';
+  }
+
   function initStars() {
     stars = Array.from({ length: 28 }, () => ({
       x: Math.random() * W,
@@ -927,32 +1293,44 @@
     }));
   }
 
-  function clampAim(x, tier = currentTier) {
-    const pad = TIERS[tier].r + 8;
+  function getPreviewRadius(tier, kind) {
+    return kind === 'wild' ? 24 : TIERS[tier].r;
+  }
+
+  function clampAim(x, tier = currentTier, kind = currentKind) {
+    const pad = getPreviewRadius(tier, kind) + 8;
     return Math.max(pad, Math.min(W - pad, x));
   }
 
-  function getSpawnY(tier = currentTier) {
-    return Math.min(54, Math.max(38, TIERS[tier].r + 12));
+  function getSpawnY(tier = currentTier, kind = currentKind) {
+    return Math.min(54, Math.max(38, getPreviewRadius(tier, kind) + 12));
   }
 
-  function makeBody(x, y, tier, vx = 0, vy = 0) {
-    const r = TIERS[tier].r;
+  function makeBody(x, y, tier, vx = 0, vy = 0, kind = 'normal') {
+    const r = getPreviewRadius(tier, kind);
     return {
       id: nextBodyId++,
       x, y, vx, vy,
       r,
-      mass: r * r,
+      mass: r * r * (kind === 'bouncy' ? 0.72 : (kind === 'charge' ? 1.32 : 1)),
       tier,
+      kind,
+      bounceCharges: kind === 'bouncy' ? MAX_BOUNCE_CHARGES : 0,
+      slamPower: kind === 'charge' ? 0.85 : 0,
+      slamUsed: false,
       angle: (Math.random() - 0.5) * 0.25,
       omega: 0,
       scaleX: 0.55,
       scaleY: 0.55,
-      scaleVelX: 6.5,
-      scaleVelY: 6.5,
+      scaleVelX: 8.5,
+      scaleVelY: 8.5,
       squashAngle: 0,
+      wobblePhase: Math.random() * Math.PI * 2,
+      wobbleAmp: 0.14,
+      wobbleVel: 0,
       joyTimer: 0,
       impactTimer: 0,
+      flashTimer: 0,
       blinkTimer: 1.5 + Math.random() * 3.5,
       blinking: 0,
       age: 0,
@@ -961,12 +1339,71 @@
     };
   }
 
-  function triggerSquash(b, sx, sy, angle = 0) {
+  function triggerSquash(b, sx, sy, angle = 0, wobbleBoost = 0) {
     b.scaleX = sx;
     b.scaleY = sy;
     b.squashAngle = angle;
-    b.scaleVelX = 0;
-    b.scaleVelY = 0;
+    // Slight rebound kick for extra jiggly jelly response
+    b.scaleVelX = (1 - sx) * 2.2;
+    b.scaleVelY = (1 - sy) * 2.2;
+    const amp = Math.abs(sx - sy) * 0.45 + wobbleBoost;
+    if (amp > b.wobbleAmp) b.wobbleAmp = Math.min(0.28, amp);
+  }
+
+  function addWallFlash(side, x, y, color, strength = 1) {
+    wallFlashes.push({ side, x, y, color, strength: Math.min(1, strength), life: 0, maxLife: 0.28 });
+  }
+
+  function spawnImpactSparks(x, y, nx, ny, color, count = 8, speed = 170) {
+    const baseAng = Math.atan2(ny, nx);
+    for (let i = 0; i < count; i++) {
+      const spread = (Math.random() - 0.5) * Math.PI * 1.1;
+      const a = baseAng + spread;
+      const spd = speed * (0.45 + Math.random() * 0.75);
+      particles.push({
+        x, y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd - 35,
+        r: 2.2 + Math.random() * 3.4,
+        color: i % 3 === 0 ? '#ffffff' : color,
+        star: i % 4 === 0,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 10,
+        life: 0,
+        maxLife: 0.24 + Math.random() * 0.22
+      });
+    }
+  }
+
+  function triggerSlamShockwave(b, cx, cy, power) {
+    const p = Math.min(1.4, Math.max(0.35, power));
+    const radius = 95 + p * 115;
+    trauma = Math.min(1, trauma + 0.22 + p * 0.3);
+    hitstopTimer = Math.max(hitstopTimer, 0.02 + p * 0.025);
+    AudioEngine.playSlam(p);
+    spawnRing(cx, cy, 12, radius, '#ffe066', 4 + p * 3, 0.36);
+    spawnRing(cx, cy, 6, radius * 0.72, '#ffffff', 2.5, 0.28);
+    spawnImpactSparks(cx, cy, 0, -1, '#ffe066', Math.round(12 + p * 10), 260 + p * 140);
+    addWallFlash('bottom', cx, Math.min(H, cy + 4), '#ffe066', 0.9);
+    b.flashTimer = 0.16;
+    b.impactTimer = 0.38;
+    if (b.kind === 'charge' || p >= 0.65) {
+      spawnPopup(cx, cy - 26, tr().slam, '#ffe875', 18 + Math.round(p * 5));
+    }
+    for (const o of bodies) {
+      if (o.dead || o.id === b.id) continue;
+      const dx = o.x - cx;
+      const dy = o.y - cy;
+      const d = Math.hypot(dx, dy) || 1;
+      if (d < radius) {
+        const falloff = 1 - d / radius;
+        const push = falloff * (210 + p * 230);
+        o.vx += (dx / d) * push;
+        o.vy += (dy / d) * push - (120 + p * 90) * falloff;
+        o.impactTimer = Math.max(o.impactTimer, 0.25);
+        triggerSquash(o, 1.24, 0.76, Math.atan2(dy, dx), 0.1);
+      }
+    }
   }
 
   function addScore(points, x, y, label = null, color = '#ffffff', size = 20) {
@@ -976,14 +1413,14 @@
       saveBest(best);
       if (!newBestShown && score >= 100) {
         newBestShown = true;
-        spawnPopup(W / 2, 165, 'NEW BEST!', '#ffe066', 28);
+        spawnPopup(W / 2, 165, tr().newBest, '#ffe066', 28);
       }
     }
     while (score >= nextShakeAt) {
       nextShakeAt += SHAKE_RECHARGE_STEP;
       if (shakeCharges < MAX_SHAKES) {
         shakeCharges++;
-        spawnPopup(W / 2, 220, '+1 SHAKE!', '#ffd166', 22);
+        spawnPopup(W / 2, 220, tr().plusShake, '#ffd166', 22);
       }
     }
     updateShakeUI();
@@ -996,14 +1433,14 @@
 
   function spawnPopup(x, y, text, color = '#ffffff', size = 20) {
     popups.push({
-      x: Math.max(46, Math.min(W - 46, x)),
+      x: Math.max(58, Math.min(W - 58, x)),
       y: Math.max(40, Math.min(H - 40, y)),
       text,
       color,
       size,
-      vy: -68,
+      vy: -72,
       life: 0,
-      maxLife: 0.92
+      maxLife: 0.96
     });
   }
 
@@ -1011,19 +1448,19 @@
     rings.push({ x, y, r: startR, startR, endR, color, width, life: 0, maxLife: life });
   }
 
-  function spawnBurst(x, y, tier, count, isSupernova = false) {
+  function spawnBurst(x, y, tier, count, isSupernova = false, customRainbow = false) {
     const t = TIERS[tier];
     for (let i = 0; i < count; i++) {
       const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
-      const spd = (isSupernova ? 190 : 120) + Math.random() * (isSupernova ? 420 : 250);
-      const isStar = i % 3 === 0 || isSupernova && i % 2 === 0;
+      const spd = (isSupernova ? 200 : 130) + Math.random() * (isSupernova ? 430 : 265);
+      const isStar = i % 3 === 0 || (isSupernova && i % 2 === 0);
       particles.push({
         x: x + Math.cos(a) * t.r * 0.25,
         y: y + Math.sin(a) * t.r * 0.25,
         vx: Math.cos(a) * spd,
-        vy: Math.sin(a) * spd - 90,
+        vy: Math.sin(a) * spd - 95,
         r: isStar ? 4 + Math.random() * 6 : 3 + Math.random() * 6.5,
-        color: t.prismatic ? `hsl(${Math.floor(Math.random() * 360)}, 95%, 70%)` : (Math.random() > 0.35 ? t.mid : t.hi),
+        color: (t.prismatic || customRainbow) ? `hsl(${Math.floor(Math.random() * 360)}, 95%, 70%)` : (Math.random() > 0.35 ? t.mid : t.hi),
         star: isStar,
         rot: Math.random() * Math.PI * 2,
         vrot: (Math.random() - 0.5) * 9,
@@ -1039,37 +1476,107 @@
   }
 
   function updateFeverUI() {
+    const t = tr();
     if (feverTimer > 0) {
       const pct = Math.max(0, Math.min(100, (feverTimer / FEVER_DURATION) * 100));
       feverFillEl.style.width = `${pct}%`;
       feverTrackEl.classList.add('active');
       feverBadgeEl.classList.add('active');
-      feverBadgeEl.textContent = `2x FEVER ${feverTimer.toFixed(1)}s`;
+      feverBadgeEl.textContent = t.feverActive(feverTimer);
     } else {
       const pct = Math.max(0, Math.min(100, feverMeter));
       feverFillEl.style.width = `${pct}%`;
       feverTrackEl.classList.remove('active');
       feverBadgeEl.classList.remove('active');
-      feverBadgeEl.textContent = `FEVER ${Math.round(pct)}%`;
+      feverBadgeEl.textContent = t.fever(pct);
     }
   }
 
-  function dropJelly() {
+  function updateLuckyUI() {
+    const pct = Math.max(0, Math.min(100, luckyMeter));
+    luckyFillEl.style.width = `${luckyPopTimer > 0 ? 100 : pct}%`;
+    luckyTrackEl.classList.toggle('pop', luckyPopTimer > 0);
+    luckyBadgeEl.classList.toggle('pop', luckyPopTimer > 0);
+    luckyBadgeEl.textContent = tr().lucky(luckyPopTimer > 0 ? 100 : pct);
+  }
+
+  function updateSpecialPill() {
+    const t = tr();
+    specialPillEl.className = 'special-pill';
+    if (gameOver) return;
+    if (currentKind === 'charge') {
+      specialPillEl.textContent = t.badgeCharge;
+      specialPillEl.classList.add('show', 'charge');
+    } else if (currentKind === 'bouncy') {
+      specialPillEl.textContent = t.badgeBouncy;
+      specialPillEl.classList.add('show', 'bouncy');
+    } else if (currentKind === 'wild') {
+      specialPillEl.textContent = t.badgeWild;
+      specialPillEl.classList.add('show', 'wild');
+    }
+  }
+
+  // Zero-choice auto-open Lucky Jar gift!
+  function triggerLuckyPop() {
+    luckyMeter = 0;
+    luckyPopTimer = 1.25;
+    AudioEngine.playLuckyPop();
+    trauma = Math.min(1, trauma + 0.32);
+    spawnBurst(W / 2, 170, 9, 28, false, true);
+    spawnRing(W / 2, 170, 14, 170, '#7cf7ff', 5, 0.48);
+    spawnPopup(W / 2, 150, tr().luckyPop, '#7efce0', 24);
+
+    // Pick an instant fun reward automatically — zero user decision required
+    const roll = Math.random();
+    if (roll < 0.28) {
+      nextKind = 'bouncy';
+      spawnPopup(W / 2, 184, tr().luckyBouncy, '#8fffdf', 20);
+    } else if (roll < 0.54) {
+      nextKind = 'charge';
+      spawnPopup(W / 2, 184, tr().luckyCharge, '#ffe875', 20);
+    } else if (roll < 0.72) {
+      nextKind = 'wild';
+      spawnPopup(W / 2, 184, tr().luckyWild, '#fface6', 20);
+    } else if (roll < 0.86 && shakeCharges < MAX_SHAKES) {
+      shakeCharges++;
+      updateShakeUI();
+      spawnPopup(W / 2, 184, tr().luckyShake, '#ffd166', 20);
+    } else {
+      feverMeter = Math.min(100, feverMeter + 45);
+      if (feverTimer > 0) feverTimer = Math.min(FEVER_DURATION, feverTimer + 2.5);
+      addScore(150, W / 2, 184, `${tr().luckyFever} +150`, '#ffe066', 20);
+    }
+    drawNextPreview();
+    updateLuckyUI();
+  }
+
+  function dropJelly(power = 0) {
     if (gameOver || dropCooldown > 0) return;
     AudioEngine.unlock();
-    const x = clampAim(aimX, currentTier);
-    const y = getSpawnY(currentTier);
-    const b = makeBody(x, y, currentTier, (Math.random() - 0.5) * 12, 42);
-    triggerSquash(b, 0.84, 1.22, 0);
+    const x = clampAim(aimX, currentTier, currentKind);
+    const y = getSpawnY(currentTier, currentKind);
+    const p = Math.max(0, Math.min(1, power));
+    const vy0 = 56 + p * 860 + (currentKind === 'charge' ? 210 : 0);
+    const b = makeBody(x, y, currentTier, (Math.random() - 0.5) * 14, vy0, currentKind);
+    b.slamPower = Math.max(b.slamPower, p);
+    const stretch = 1.24 + p * 0.26;
+    triggerSquash(b, 1 / stretch, stretch, 0, p * 0.08);
     bodies.push(b);
+    dropCount++;
     AudioEngine.playDrop(currentTier);
 
     currentTier = nextTier;
+    currentKind = nextKind;
     nextTier = pickSpawnTier();
-    aimX = clampAim(aimX, currentTier);
-    dropCooldown = 0.34;
-    spawnScale = 0.25;
+    nextKind = pickSpawnKind();
+    aimX = clampAim(aimX, currentTier, currentKind);
+    dropCooldown = 0.30;
+    spawnScale = 0.22;
+    holdActive = false;
+    holdTime = 0;
+    chargeLevel = 0;
     drawNextPreview();
+    updateSpecialPill();
     updateShakeUI();
   }
 
@@ -1077,18 +1584,18 @@
     if (shakeCharges <= 0 || gameOver || bodies.length === 0) return;
     AudioEngine.unlock();
     shakeCharges--;
-    trauma = Math.min(1, trauma + 0.72);
-    jarTiltVel = (Math.random() > 0.5 ? 1 : -1) * 1.45;
+    trauma = Math.min(1, trauma + 0.78);
+    jarTiltVel = (Math.random() > 0.5 ? 1 : -1) * 1.75;
     AudioEngine.playShake();
-    spawnPopup(W / 2, H * 0.45, 'SHAKE!!', '#ffd166', 28);
-    spawnRing(W / 2, H * 0.58, 24, 240, 'rgba(255, 224, 102, 0.65)', 5, 0.45);
+    spawnPopup(W / 2, H * 0.45, tr().shakeShout, '#ffd166', 28);
+    spawnRing(W / 2, H * 0.58, 24, 250, 'rgba(255, 224, 102, 0.7)', 5, 0.45);
     for (const b of bodies) {
       const dir = (Math.random() - 0.5) * 2;
-      b.vx += dir * (180 + Math.random() * 140);
-      b.vy -= 220 + Math.random() * 210;
-      b.omega += dir * 3.5;
+      b.vx += dir * (210 + Math.random() * 170);
+      b.vy -= 260 + Math.random() * 240;
+      b.omega += dir * 4.2;
       b.impactTimer = 0.45;
-      triggerSquash(b, 1.18, 0.84, dir * 0.4);
+      triggerSquash(b, 1.26, 0.76, dir * 0.45, 0.14);
     }
     updateShakeUI();
   }
@@ -1098,6 +1605,7 @@
     particles = [];
     rings = [];
     popups = [];
+    wallFlashes = [];
     score = 0;
     displayScore = 0;
     newBestShown = false;
@@ -1107,13 +1615,21 @@
     maxCombo = 1;
     feverMeter = 0;
     feverTimer = 0;
+    luckyMeter = 0;
+    luckyPopTimer = 0;
+    dropCount = 0;
     shakeCharges = 1;
     nextShakeAt = SHAKE_RECHARGE_STEP;
     currentTier = pickSpawnTier();
+    currentKind = 'normal';
     nextTier = pickSpawnTier();
+    nextKind = 'normal';
     aimX = W / 2;
     dropCooldown = 0.1;
     spawnScale = 1;
+    holdActive = false;
+    holdTime = 0;
+    chargeLevel = 0;
     hitstopTimer = 0;
     trauma = 0;
     jarTilt = 0;
@@ -1124,8 +1640,7 @@
     scoreEl.textContent = '0';
     bestEl.textContent = String(best);
     gameOverOverlay.classList.remove('show');
-    updateEvoStrip();
-    updateFeverUI();
+    applyLanguage();
     updateShakeUI();
     drawNextPreview();
   }
@@ -1133,6 +1648,8 @@
   function endGame() {
     if (gameOver) return;
     gameOver = true;
+    holdActive = false;
+    chargeLevel = 0;
     AudioEngine.playGameOver();
     trauma = Math.min(1, trauma + 0.55);
 
@@ -1144,8 +1661,9 @@
       : `radial-gradient(circle at 32% 30%, ${t.hi}, ${t.mid} 55%, ${t.lo})`;
     goTierName.textContent = `T${maxTier + 1}`;
     goCombo.textContent = `x${maxCombo}`;
-    goSub.textContent = newBestShown ? 'New personal record smashed!' : `Highest: ${t.name}`;
+    goSub.textContent = newBestShown ? tr().goSubBest : tr().goSubHighest(tierName(maxTier));
     gameOverOverlay.classList.add('show');
+    updateSpecialPill();
     updateShakeUI();
   }
 
@@ -1157,70 +1675,77 @@
 
     const mx = (a.x + b.x) * 0.5;
     const my = (a.y + b.y) * 0.5;
+    const isWildMerge = a.kind === 'wild' || b.kind === 'wild';
+    const hasChargeBonus = a.kind === 'charge' || b.kind === 'charge';
+    const baseTier = isWildMerge
+      ? Math.max(a.kind === 'wild' ? 0 : a.tier, b.kind === 'wild' ? 0 : b.tier)
+      : a.tier;
 
     combo = comboTimer > 0 ? combo + 1 : 1;
-    comboTimer = 1.65;
+    comboTimer = 1.7;
     if (combo > maxCombo) maxCombo = combo;
 
     const feverMult = feverTimer > 0 ? 2 : 1;
     const comboMult = 1 + Math.min(combo - 1, 8) * 0.25;
+    const chargeMult = hasChargeBonus ? 1.5 : 1;
 
     // Tier 10 + Tier 10 => SUPERNOVA!
-    if (a.tier === TIERS.length - 1) {
-      const gained = Math.round(2500 * comboMult * feverMult);
-      hitstopTimer = 0.065;
+    if (baseTier === TIERS.length - 1) {
+      const gained = Math.round(2500 * comboMult * feverMult * chargeMult);
+      hitstopTimer = 0.068;
       trauma = 1;
       AudioEngine.playMerge(10, combo, true);
-      spawnBurst(mx, my, 10, 48, true);
-      spawnRing(mx, my, 20, 290, '#ffffff', 9, 0.55);
-      spawnRing(mx, my, 10, 210, '#ffd166', 6, 0.48);
-      spawnRing(mx, my, 5, 160, '#7cf7ff', 4, 0.42);
-      addScore(gained, mx, my - 12, `SUPERNOVA! +${gained}`, '#fff29c', 26);
+      spawnBurst(mx, my, 10, 52, true);
+      spawnRing(mx, my, 20, 300, '#ffffff', 9, 0.55);
+      spawnRing(mx, my, 10, 220, '#ffd166', 6, 0.48);
+      spawnRing(mx, my, 5, 165, '#7cf7ff', 4, 0.42);
+      addScore(gained, mx, my - 12, tr().supernova(gained), '#fff29c', 25);
 
-      // Massive shockwave push
       for (const o of bodies) {
         if (o.dead) continue;
         const dx = o.x - mx;
         const dy = o.y - my;
         const d = Math.hypot(dx, dy) || 1;
-        if (d < 290) {
-          const force = (1 - d / 290) * 520;
+        if (d < 300) {
+          const force = (1 - d / 300) * 560;
           o.vx += (dx / d) * force;
-          o.vy += (dy / d) * force - 140;
-          triggerSquash(o, 1.24, 0.78, Math.atan2(dy, dx));
+          o.vy += (dy / d) * force - 160;
+          triggerSquash(o, 1.32, 0.72, Math.atan2(dy, dx), 0.16);
         }
       }
       return;
     }
 
-    const nt = a.tier + 1;
+    const nt = Math.min(TIERS.length - 1, baseTier + 1);
     if (nt > maxTier) {
       maxTier = nt;
       updateEvoStrip();
       if (nt >= 5) {
-        spawnPopup(mx, my - 46, `${TIERS[nt].name.toUpperCase()}!`, TIERS[nt].hi, 18);
+        spawnPopup(mx, my - 46, `${tierName(nt)}!`, TIERS[nt].hi, 18);
       }
     }
 
-    const newBody = makeBody(mx, my, nt, (a.vx + b.vx) * 0.25, Math.min(a.vy, b.vy) * 0.15 - 165);
-    newBody.scaleX = 1.46;
-    newBody.scaleY = 0.62;
-    newBody.joyTimer = 1.0;
+    const newBody = makeBody(mx, my, nt, (a.vx + b.vx) * 0.25, Math.min(a.vy, b.vy) * 0.15 - 195);
+    newBody.scaleX = 1.56;
+    newBody.scaleY = 0.56;
+    newBody.wobbleAmp = 0.22;
+    newBody.joyTimer = 1.05;
+    newBody.flashTimer = 0.14;
     newBody.age = 0.55;
     bodies.push(newBody);
 
-    // Radial shockwave push on neighbors
-    const pushRadius = newBody.r * 2.3;
+    // Stronger radial shockwave push on neighbors
+    const pushRadius = newBody.r * (hasChargeBonus ? 2.85 : 2.35);
     for (const o of bodies) {
       if (o.dead || o.id === newBody.id) continue;
       const dx = o.x - mx;
       const dy = o.y - my;
       const d = Math.hypot(dx, dy) || 1;
       if (d < pushRadius) {
-        const push = (1 - d / pushRadius) * (150 + nt * 24);
+        const push = (1 - d / pushRadius) * ((hasChargeBonus ? 260 : 185) + nt * 26);
         o.vx += (dx / d) * push;
-        o.vy += (dy / d) * push - 55;
-        triggerSquash(o, 1.15, 0.87, Math.atan2(dy, dx));
+        o.vy += (dy / d) * push - 72;
+        triggerSquash(o, 1.22, 0.80, Math.atan2(dy, dx), 0.08);
       }
     }
 
@@ -1232,49 +1757,59 @@
         feverTimer = FEVER_DURATION;
         trauma = Math.min(1, trauma + 0.45);
         AudioEngine.playFever();
-        spawnPopup(W / 2, 190, 'FEVER x2!!', '#ffe066', 32);
+        spawnPopup(W / 2, 190, tr().feverShout, '#ffe066', 30);
         spawnRing(W / 2, H / 2, 30, 320, '#ffe066', 7, 0.62);
       }
     } else {
       feverTimer = Math.min(FEVER_DURATION, feverTimer + 0.35);
     }
 
-    // Juice: hitstop, shake, rings, particles, audio
-    if (nt >= 3) {
-      hitstopTimer = Math.min(0.055, 0.02 + (nt - 3) * 0.005);
+    // Auto-open Lucky Jar charge
+    luckyMeter = Math.min(100, luckyMeter + 12 + nt * 2.2 + (combo > 1 ? 5 : 0));
+    if (luckyMeter >= 100) {
+      triggerLuckyPop();
     }
-    trauma = Math.min(1, trauma + 0.12 + nt * 0.055 + (combo > 1 ? 0.05 : 0));
-    AudioEngine.playMerge(nt, combo, false);
+
+    // Juice: hitstop, shake, rings, particles, audio
+    if (nt >= 3 || isWildMerge || hasChargeBonus) {
+      hitstopTimer = Math.min(0.055, 0.02 + (nt - 3) * 0.005 + (isWildMerge ? 0.015 : 0));
+    }
+    trauma = Math.min(1, trauma + 0.14 + nt * 0.055 + (combo > 1 ? 0.05 : 0) + (hasChargeBonus ? 0.12 : 0));
+    if (isWildMerge) AudioEngine.playWildMerge();
+    else AudioEngine.playMerge(nt, combo, false);
 
     const t = TIERS[nt];
-    const pCount = Math.min(44, 14 + nt * 3);
-    spawnBurst(mx, my, nt, pCount, false);
-    spawnRing(mx, my, t.r * 0.6, t.r * 2.15, t.hi, 3 + nt * 0.35, 0.38);
-    if (nt >= 5 || combo >= 3) {
-      spawnRing(mx, my, t.r * 0.4, t.r * 2.9, t.mid, 2.5, 0.52);
+    const pCount = Math.min(48, 16 + nt * 3 + (hasChargeBonus ? 8 : 0));
+    spawnBurst(mx, my, nt, pCount, false, isWildMerge);
+    spawnRing(mx, my, t.r * 0.6, t.r * 2.25, isWildMerge ? '#fface6' : t.hi, 3.5 + nt * 0.35, 0.4);
+    if (nt >= 5 || combo >= 3 || hasChargeBonus) {
+      spawnRing(mx, my, t.r * 0.4, t.r * 3.05, hasChargeBonus ? '#ffe066' : t.mid, 2.8, 0.52);
     }
 
-    const gained = Math.round(t.pts * comboMult * feverMult);
-    const labelColor = feverTimer > 0 ? '#ffe066' : t.hi;
+    const gained = Math.round(t.pts * comboMult * feverMult * chargeMult);
+    const labelColor = isWildMerge ? '#ffd1f5' : (feverTimer > 0 || hasChargeBonus ? '#ffe066' : t.hi);
     addScore(gained, mx, my, `+${gained}`, labelColor, Math.min(30, 17 + nt * 1.1));
-    if (combo >= 2) {
-      spawnPopup(mx, my - 26, `x${combo} COMBO!`, combo >= 4 ? '#ff7eb6' : '#ffe066', Math.min(28, 16 + combo * 2));
+    if (isWildMerge) {
+      spawnPopup(mx, my - 26, tr().wildPop, '#ffbef0', 18);
+    } else if (combo >= 2) {
+      spawnPopup(mx, my - 26, tr().combo(combo), combo >= 4 ? '#ff7eb6' : '#ffe066', Math.min(27, 16 + combo * 2));
     }
   }
 
   // 120Hz Physics Substep
   function physicsStep(dt) {
     // Keyboard movement
-    const aimSpeed = 310;
+    const aimSpeed = 320;
     if (keys.left) aimX = clampAim(aimX - aimSpeed * dt);
     if (keys.right) aimX = clampAim(aimX + aimSpeed * dt);
 
     // Integrate velocities & positions
     for (const b of bodies) {
-      b.vy += GRAVITY * dt;
-      b.vx *= 0.9985;
-      b.vy *= 0.9985;
-      b.omega *= 0.992;
+      const gMult = b.kind === 'bouncy' && b.bounceCharges > 0 ? 0.94 : 1;
+      b.vy += GRAVITY * gMult * dt;
+      b.vx *= 0.9988;
+      b.vy *= 0.9988;
+      b.omega *= 0.993;
       b.x += b.vx * dt;
       b.y += b.vy * dt;
       b.angle += b.omega * dt;
@@ -1290,36 +1825,75 @@
       // Bounds
       for (const b of bodies) {
         if (b.dead) continue;
+        const isBouncy = b.kind === 'bouncy' && b.bounceCharges > 0;
+        const wallRest = isBouncy ? 0.86 : 0.36;
+        const floorRest = isBouncy ? 0.82 : 0.28;
+
         if (b.x < b.r) {
           b.x = b.r;
           if (b.vx < -45) {
+            const impact = -b.vx;
             if (iter === 0) {
-              AudioEngine.playBoing(-b.vx, b.tier);
-              triggerSquash(b, 0.82, 1.18, 0);
+              if (isBouncy) {
+                b.bounceCharges--;
+                AudioEngine.playBouncyBoing(impact, b.bounceCharges);
+                spawnImpactSparks(2, b.y, 1, 0, '#7cf7e4', 6, 150);
+              } else {
+                AudioEngine.playBoing(impact, b.tier);
+              }
+              const amt = Math.min(0.36, impact / 1500);
+              triggerSquash(b, 1 - amt, 1 + amt, 0, amt * 0.4);
+              if (impact > 180) addWallFlash('left', 0, b.y, isBouncy ? '#5ef2d6' : TIERS[b.tier].hi, impact / 600);
             }
-            b.vx = -b.vx * 0.28;
+            b.vx = -b.vx * wallRest;
           } else if (b.vx < 0) b.vx = 0;
         } else if (b.x > W - b.r) {
           b.x = W - b.r;
           if (b.vx > 45) {
+            const impact = b.vx;
             if (iter === 0) {
-              AudioEngine.playBoing(b.vx, b.tier);
-              triggerSquash(b, 0.82, 1.18, 0);
+              if (isBouncy) {
+                b.bounceCharges--;
+                AudioEngine.playBouncyBoing(impact, b.bounceCharges);
+                spawnImpactSparks(W - 2, b.y, -1, 0, '#7cf7e4', 6, 150);
+              } else {
+                AudioEngine.playBoing(impact, b.tier);
+              }
+              const amt = Math.min(0.36, impact / 1500);
+              triggerSquash(b, 1 - amt, 1 + amt, 0, amt * 0.4);
+              if (impact > 180) addWallFlash('right', W, b.y, isBouncy ? '#5ef2d6' : TIERS[b.tier].hi, impact / 600);
             }
-            b.vx = -b.vx * 0.28;
+            b.vx = -b.vx * wallRest;
           } else if (b.vx > 0) b.vx = 0;
         }
         if (b.y > H - b.r) {
           b.y = H - b.r;
           if (b.vy > 45) {
+            const impact = b.vy;
             if (iter === 0) {
-              AudioEngine.playBoing(b.vy, b.tier);
-              const amt = Math.min(0.28, b.vy / 2200);
-              triggerSquash(b, 1 + amt, 1 - amt, 0);
-              if (b.vy > 360) b.impactTimer = 0.26;
+              if (isBouncy && impact > 140) {
+                b.bounceCharges--;
+                AudioEngine.playBouncyBoing(impact, b.bounceCharges);
+                spawnRing(b.x, H - 2, 6, 44, 'rgba(94, 242, 214, 0.72)', 3, 0.24);
+                spawnImpactSparks(b.x, H - 2, 0, -1, '#7cf7e4', 7, 175);
+                if (impact > 360) addScore(5, b.x, H - b.r - 12, '+5', '#8fffdf', 13);
+              } else {
+                AudioEngine.playBoing(impact, b.tier);
+              }
+              const amt = Math.min(0.38, impact / 1550);
+              triggerSquash(b, 1 + amt, 1 - amt, 0, amt * 0.45);
+              if (impact > 320) {
+                b.impactTimer = 0.28;
+                addWallFlash('bottom', b.x, H, isBouncy ? '#5ef2d6' : TIERS[b.tier].hi, impact / 700);
+                spawnImpactSparks(b.x, H - 2, 0, -1, TIERS[b.tier].hi, 5, 130);
+              }
+              if (!b.slamUsed && b.slamPower > 0.24 && impact > 240) {
+                b.slamUsed = true;
+                triggerSlamShockwave(b, b.x, H - 4, b.slamPower);
+              }
             }
-            b.vy = -b.vy * 0.20;
-            b.vx *= 0.91;
+            b.vy = -b.vy * floorRest;
+            b.vx *= isBouncy ? 0.96 : 0.91;
             b.omega = b.vx / b.r;
           } else {
             b.vy = 0;
@@ -1329,7 +1903,7 @@
         }
         if (b.y < b.r) {
           b.y = b.r;
-          if (b.vy < 0) b.vy = -b.vy * 0.2;
+          if (b.vy < 0) b.vy = -b.vy * (isBouncy ? 0.7 : 0.25);
         }
       }
 
@@ -1345,8 +1919,9 @@
           const minD = a.r + b.r;
           const distSq = dx * dx + dy * dy;
 
-          // Merge check
-          if (a.tier === b.tier && distSq <= (minD + 1.5) * (minD + 1.5)) {
+          // Merge check (same tier OR either is a Rainbow Wild orb)
+          const canWild = a.kind === 'wild' || b.kind === 'wild';
+          if ((a.tier === b.tier || canWild) && distSq <= (minD + 1.8) * (minD + 1.8)) {
             if (!mergeSet.has(a.id) && !mergeSet.has(b.id)) {
               mergeSet.add(a.id);
               mergeSet.add(b.id);
@@ -1365,8 +1940,8 @@
           const invSum = invA + invB;
 
           // Positional correction
-          const slop = 0.15;
-          const percent = 0.85;
+          const slop = 0.14;
+          const percent = 0.86;
           const corr = (Math.max(overlap - slop, 0) / invSum) * percent;
           a.x -= nx * corr * invA;
           a.y -= ny * corr * invA;
@@ -1379,7 +1954,11 @@
           const velAlongNormal = rvx * nx + rvy * ny;
           if (velAlongNormal > 0) continue;
 
-          const rest = Math.abs(velAlongNormal) < 45 ? 0 : 0.20;
+          const aBouncy = a.kind === 'bouncy' && a.bounceCharges > 0;
+          const bBouncy = b.kind === 'bouncy' && b.bounceCharges > 0;
+          const rest = Math.abs(velAlongNormal) < 40
+            ? 0
+            : ((aBouncy || bBouncy) ? 0.84 : 0.30);
           const jImp = (-(1 + rest) * velAlongNormal) / invSum;
           a.vx -= jImp * nx * invA;
           a.vy -= jImp * ny * invA;
@@ -1395,19 +1974,39 @@
           a.vy -= jt * ty * invA;
           b.vx += jt * tx * invB;
           b.vy += jt * ty * invB;
-          a.omega += (jt * 0.0022) / a.r;
-          b.omega -= (jt * 0.0022) / b.r;
+          a.omega += (jt * 0.0026) / a.r;
+          b.omega -= (jt * 0.0026) / b.r;
 
-          if (iter === 0 && velAlongNormal < -180) {
+          if (iter === 0 && velAlongNormal < -140) {
             const impact = -velAlongNormal;
-            AudioEngine.playBoing(impact, Math.min(a.tier, b.tier));
+            const cx = a.x + nx * a.r;
+            const cy = a.y + ny * a.r;
+            if (aBouncy || bBouncy) {
+              if (aBouncy) a.bounceCharges--;
+              if (bBouncy) b.bounceCharges--;
+              AudioEngine.playBouncyBoing(impact, Math.min(a.bounceCharges, b.bounceCharges));
+              spawnImpactSparks(cx, cy, tx, ty, '#7cf7e4', 6, 175);
+              if (impact > 360) spawnPopup(cx, cy - 16, tr().boing, '#8fffdf', 14);
+            } else {
+              AudioEngine.playBoing(impact, Math.min(a.tier, b.tier));
+            }
             const ang = Math.atan2(ny, nx);
-            const amt = Math.min(0.22, impact / 2400);
-            triggerSquash(a, 1 - amt, 1 + amt, ang);
-            triggerSquash(b, 1 - amt, 1 + amt, ang);
-            if (impact > 420) {
+            const amt = Math.min(0.32, impact / 1700);
+            triggerSquash(a, 1 - amt, 1 + amt, ang, amt * 0.35);
+            triggerSquash(b, 1 - amt, 1 + amt, ang, amt * 0.35);
+            if (impact > 270) {
               a.impactTimer = 0.22;
               b.impactTimer = 0.22;
+              spawnImpactSparks(cx, cy, tx, ty, TIERS[Math.min(a.tier, b.tier)].hi, 5, 140);
+              spawnRing(cx, cy, 4, 24 + amt * 45, 'rgba(255,255,255,0.45)', 2, 0.22);
+            }
+            if (!a.slamUsed && a.slamPower > 0.24 && impact > 200) {
+              a.slamUsed = true;
+              triggerSlamShockwave(a, cx, cy, a.slamPower);
+            }
+            if (!b.slamUsed && b.slamPower > 0.24 && impact > 200) {
+              b.slamUsed = true;
+              triggerSlamShockwave(b, cx, cy, b.slamPower);
             }
           }
         }
@@ -1438,6 +2037,17 @@
     time += dt;
     if (dropCooldown > 0) dropCooldown = Math.max(0, dropCooldown - dt);
     spawnScale += (1 - spawnScale) * Math.min(1, dt * 14);
+
+    // Hold-to-charge power meter
+    if (holdActive && !gameOver && dropCooldown <= 0.08) {
+      holdTime += dt;
+      if (holdTime > CHARGE_HOLD_DELAY) {
+        chargeLevel = Math.min(1, (holdTime - CHARGE_HOLD_DELAY) / CHARGE_FULL_TIME);
+      }
+    } else {
+      chargeLevel = Math.max(0, chargeLevel - dt * 8);
+    }
+
     if (comboTimer > 0) {
       comboTimer -= dt;
       if (comboTimer <= 0) combo = 0;
@@ -1445,7 +2055,11 @@
     if (feverTimer > 0) {
       feverTimer = Math.max(0, feverTimer - dt);
     }
+    if (luckyPopTimer > 0) {
+      luckyPopTimer = Math.max(0, luckyPopTimer - dt);
+    }
     updateFeverUI();
+    updateLuckyUI();
 
     trauma = Math.max(0, trauma - dt * 1.85);
     const tiltAcc = -180 * jarTilt - 18 * jarTiltVel;
@@ -1461,17 +2075,22 @@
     }
     bestEl.textContent = String(best);
 
-    // Squash & stretch springs + facial timers
+    // Extra-bouncy jelly springs (low damping -> lively multi-bounce wobble!)
     for (const b of bodies) {
-      const k = 280;
-      const d = 14;
+      const k = 440;
+      const d = 9.0;
       b.scaleVelX += ((1 - b.scaleX) * k - b.scaleVelX * d) * dt;
       b.scaleVelY += ((1 - b.scaleY) * k - b.scaleVelY * d) * dt;
-      b.scaleX += b.scaleVelX * dt;
-      b.scaleY += b.scaleVelY * dt;
+      b.scaleX = Math.max(0.58, Math.min(1.52, b.scaleX + b.scaleVelX * dt));
+      b.scaleY = Math.max(0.58, Math.min(1.52, b.scaleY + b.scaleVelY * dt));
+
+      // Organic secondary harmonic wobble
+      b.wobblePhase += dt * (11.5 + b.wobbleAmp * 18);
+      b.wobbleAmp *= Math.pow(0.08, dt);
 
       if (b.joyTimer > 0) b.joyTimer -= dt;
       if (b.impactTimer > 0) b.impactTimer -= dt;
+      if (b.flashTimer > 0) b.flashTimer -= dt;
       if (b.blinking > 0) {
         b.blinking -= dt;
       } else {
@@ -1483,17 +2102,21 @@
       }
     }
 
+    // Wall / floor bounce glows
+    for (const wf of wallFlashes) wf.life += dt;
+    wallFlashes = wallFlashes.filter((wf) => wf.life < wf.maxLife);
+
     // Particles
     for (const p of particles) {
       p.life += dt;
-      p.vy += 680 * dt;
+      p.vy += 760 * dt;
       p.vx *= 0.985;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       p.rot += p.vrot * dt;
-      if (p.x < p.r) { p.x = p.r; p.vx = -p.vx * 0.5; }
-      if (p.x > W - p.r) { p.x = W - p.r; p.vx = -p.vx * 0.5; }
-      if (p.y > H - p.r) { p.y = H - p.r; p.vy = -p.vy * 0.4; }
+      if (p.x < p.r) { p.x = p.r; p.vx = -p.vx * 0.52; }
+      if (p.x > W - p.r) { p.x = W - p.r; p.vx = -p.vx * 0.52; }
+      if (p.y > H - p.r) { p.y = H - p.r; p.vy = -p.vy * 0.45; }
     }
     particles = particles.filter((p) => p.life < p.maxLife);
 
@@ -1516,8 +2139,8 @@
   }
 
   // Exact raycast drop preview
-  function findLandingY(x, tier) {
-    const r = TIERS[tier].r;
+  function findLandingY(x, tier, kind = 'normal') {
+    const r = getPreviewRadius(tier, kind);
     let bestY = H - r;
     for (const b of bodies) {
       const dx = Math.abs(x - b.x);
@@ -1530,17 +2153,74 @@
     return bestY;
   }
 
+  // Smooth organic soft-body jelly contour (20 radial points modulated by harmonic wobble)
+  function traceJellyBlob(g, r, wobblePhase, wobbleAmp) {
+    if (!wobbleAmp || wobbleAmp < 0.008) {
+      g.beginPath();
+      g.arc(0, 0, r, 0, Math.PI * 2);
+      return;
+    }
+    const N = 20;
+    const pts = [];
+    for (let i = 0; i < N; i++) {
+      const a = (Math.PI * 2 * i) / N;
+      const mod =
+        Math.cos(a * 2 - wobblePhase) * wobbleAmp * 0.65 +
+        Math.sin(a * 3 + wobblePhase * 1.25) * wobbleAmp * 0.35;
+      const rr = r * (1 + mod);
+      pts.push({ x: Math.cos(a) * rr, y: Math.sin(a) * rr });
+    }
+    g.beginPath();
+    const last = pts[N - 1];
+    g.moveTo((last.x + pts[0].x) * 0.5, (last.y + pts[0].y) * 0.5);
+    for (let i = 0; i < N; i++) {
+      const cur = pts[i];
+      const nxt = pts[(i + 1) % N];
+      g.quadraticCurveTo(cur.x, cur.y, (cur.x + nxt.x) * 0.5, (cur.y + nxt.y) * 0.5);
+    }
+    g.closePath();
+  }
+
+  function drawLightningBolt(g, x, y, s, color) {
+    g.save();
+    g.translate(x, y);
+    g.scale(s, s);
+    g.fillStyle = color;
+    g.strokeStyle = 'rgba(40, 22, 0, 0.72)';
+    g.lineWidth = 1.6;
+    g.lineJoin = 'round';
+    g.beginPath();
+    g.moveTo(2, -10);
+    g.lineTo(-6, 1);
+    g.lineTo(-0.5, 1);
+    g.lineTo(-2.5, 10);
+    g.lineTo(6.5, -1.5);
+    g.lineTo(1, -1.5);
+    g.closePath();
+    g.fill();
+    g.stroke();
+    g.restore();
+  }
+
   // Draw one glossy translucent gummy jelly
   function drawJelly(g, x, y, r, tier, opts = {}) {
     const t = TIERS[tier];
+    const kind = opts.kind ?? 'normal';
+    const isWild = kind === 'wild';
+    const isCharge = kind === 'charge';
+    const isBouncy = kind === 'bouncy';
+    const bounceCharges = opts.bounceCharges ?? 0;
     const sx = opts.scaleX ?? 1;
     const sy = opts.scaleY ?? 1;
     const sqAng = opts.squashAngle ?? 0;
+    const wobblePhase = opts.wobblePhase ?? 0;
+    const wobbleAmp = opts.wobbleAmp ?? 0;
     const faceAngle = opts.angle ?? 0;
     const joy = opts.joy ?? false;
     const impact = opts.impact ?? false;
     const blink = opts.blink ?? false;
     const danger = opts.danger ?? false;
+    const flash = opts.flash ?? 0;
     const alpha = opts.alpha ?? 1;
 
     g.save();
@@ -1549,12 +2229,18 @@
 
     // Lightweight soft outer chromatic glow (no expensive shadowBlur)
     if (!opts.minimal) {
-      const auraR = r * 1.38;
-      const aura = g.createRadialGradient(0, 0, r * 0.65, 0, 0, auraR);
-      if (t.prismatic) {
-        const h = (time * 90) % 360;
-        aura.addColorStop(0, `hsla(${h}, 95%, 70%, 0.38)`);
+      const auraR = r * (isCharge || isWild || isBouncy ? 1.52 : 1.38);
+      const aura = g.createRadialGradient(0, 0, r * 0.6, 0, 0, auraR);
+      if (t.prismatic || isWild) {
+        const h = (time * 120) % 360;
+        aura.addColorStop(0, `hsla(${h}, 96%, 72%, 0.46)`);
         aura.addColorStop(1, `hsla(${(h + 90) % 360}, 95%, 70%, 0)`);
+      } else if (isCharge) {
+        aura.addColorStop(0, 'rgba(255, 224, 90, 0.56)');
+        aura.addColorStop(1, 'rgba(255, 190, 40, 0)');
+      } else if (isBouncy && bounceCharges > 0) {
+        aura.addColorStop(0, 'rgba(78, 242, 201, 0.52)');
+        aura.addColorStop(1, 'rgba(78, 242, 201, 0)');
       } else {
         aura.addColorStop(0, t.glow);
         aura.addColorStop(1, 'rgba(0,0,0,0)');
@@ -1570,14 +2256,14 @@
     g.scale(sx, sy);
     g.rotate(-sqAng);
 
-    // Layered gummy body
+    // Layered gummy body (organic soft-body contour!)
     const bodyGrad = g.createRadialGradient(-r * 0.3, -r * 0.32, r * 0.08, 0, 0, r * 1.04);
-    if (t.prismatic) {
-      const hue = (time * 75) % 360;
+    if (t.prismatic || isWild) {
+      const hue = (time * (isWild ? 130 : 75)) % 360;
       bodyGrad.addColorStop(0, '#ffffff');
-      bodyGrad.addColorStop(0.28, `hsl(${hue}, 95%, 78%)`);
+      bodyGrad.addColorStop(0.28, `hsl(${hue}, 96%, 78%)`);
       bodyGrad.addColorStop(0.66, `hsl(${(hue + 85) % 360}, 92%, 62%)`);
-      bodyGrad.addColorStop(1, `hsl(${(hue + 190) % 360}, 85%, 42%)`);
+      bodyGrad.addColorStop(1, `hsl(${(hue + 190) % 360}, 85%, 44%)`);
     } else {
       bodyGrad.addColorStop(0, t.hi);
       bodyGrad.addColorStop(0.45, t.mid);
@@ -1586,44 +2272,77 @@
     }
 
     g.fillStyle = bodyGrad;
-    g.beginPath();
-    g.arc(0, 0, r, 0, Math.PI * 2);
+    traceJellyBlob(g, r, wobblePhase, wobbleAmp);
     g.fill();
 
     // Inner caustic bounce glow near bottom
     const caustic = g.createRadialGradient(0, r * 0.56, r * 0.05, 0, r * 0.55, r * 0.72);
-    caustic.addColorStop(0, 'rgba(255, 255, 255, 0.36)');
+    caustic.addColorStop(0, 'rgba(255, 255, 255, 0.38)');
     caustic.addColorStop(1, 'rgba(255, 255, 255, 0)');
     g.fillStyle = caustic;
     g.beginPath();
-    g.arc(0, 0, r * 0.94, 0, Math.PI * 2);
+    g.arc(0, 0, r * 0.92, 0, Math.PI * 2);
     g.fill();
 
-    // Subtle crisp glass rim
-    g.strokeStyle = t.prismatic ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.34)';
-    g.lineWidth = Math.max(1.2, r * 0.045);
-    g.beginPath();
-    g.arc(0, 0, r - g.lineWidth * 0.5, 0, Math.PI * 2);
+    // Impact white sheen flash
+    if (flash > 0) {
+      g.save();
+      g.globalAlpha = alpha * Math.min(0.75, flash * 4.5);
+      g.fillStyle = '#ffffff';
+      traceJellyBlob(g, r * 0.96, wobblePhase, wobbleAmp);
+      g.fill();
+      g.restore();
+    }
+
+    // Subtle crisp glass rim (special balls get distinct glowing rims!)
+    if (isCharge) {
+      g.strokeStyle = 'rgba(255, 232, 110, 0.92)';
+      g.lineWidth = Math.max(2, r * 0.08);
+    } else if (isBouncy && (bounceCharges > 0 || opts.minimal)) {
+      g.strokeStyle = 'rgba(105, 255, 224, 0.92)';
+      g.lineWidth = Math.max(2, r * 0.075);
+      g.setLineDash([Math.max(4, r * 0.25), Math.max(3, r * 0.16)]);
+    } else if (isWild || t.prismatic) {
+      g.strokeStyle = 'rgba(255,255,255,0.88)';
+      g.lineWidth = Math.max(1.8, r * 0.06);
+    } else {
+      g.strokeStyle = 'rgba(255,255,255,0.34)';
+      g.lineWidth = Math.max(1.2, r * 0.045);
+    }
+    traceJellyBlob(g, r - g.lineWidth * 0.45, wobblePhase, wobbleAmp);
     g.stroke();
+    g.setLineDash([]);
 
     // Curved top-left specular highlight
     g.save();
     g.translate(-r * 0.32, -r * 0.36);
     g.rotate(-0.62);
-    g.fillStyle = 'rgba(255, 255, 255, 0.68)';
+    g.fillStyle = 'rgba(255, 255, 255, 0.72)';
     g.beginPath();
     g.ellipse(0, 0, r * 0.28, r * 0.13, 0, 0, Math.PI * 2);
     g.fill();
     g.restore();
 
     // Secondary crisp glint dot
-    g.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    g.fillStyle = 'rgba(255, 255, 255, 0.88)';
     g.beginPath();
     g.arc(-r * 0.52, -r * 0.1, Math.max(1.3, r * 0.065), 0, Math.PI * 2);
     g.fill();
 
+    // Special ball emblems
+    if (isWild) {
+      drawStar(g, 0, 0, r * 0.54, time * 1.4, 'rgba(255, 255, 255, 0.94)');
+    } else if (isCharge && opts.minimal) {
+      drawLightningBolt(g, 0, 0, r / 17, '#ffe866');
+    } else if (isBouncy && opts.minimal) {
+      g.fillStyle = '#d6fff4';
+      g.beginPath();
+      g.arc(0, 0, r * 0.24, 0, Math.PI * 2);
+      g.fill();
+    }
+
     // Kawaii dynamic face
-    if (!opts.minimal) {
+    if (!opts.minimal && !isWild) {
       g.save();
       g.rotate(faceAngle * 0.35);
       const ex = r * 0.28;
@@ -1643,14 +2362,12 @@
       g.lineCap = 'round';
 
       if (joy) {
-        // ^ ^ happy arcs
         [-ex, ex].forEach((ox) => {
           g.beginPath();
           g.arc(ox, ey + eyeR * 0.35, eyeR * 1.05, Math.PI * 1.12, Math.PI * 1.88);
           g.stroke();
         });
       } else if (blink) {
-        // closed sleepy lines
         [-ex, ex].forEach((ox) => {
           g.beginPath();
           g.moveTo(ox - eyeR, ey);
@@ -1658,7 +2375,6 @@
           g.stroke();
         });
       } else {
-        // sparkling eyes
         [-ex, ex].forEach((ox) => {
           g.beginPath();
           g.arc(ox, ey, eyeR, 0, Math.PI * 2);
@@ -1724,6 +2440,20 @@
         g.stroke();
       }
 
+      // Charge crest badge on top of Charge balls
+      if (isCharge) {
+        drawLightningBolt(g, 0, -r * 0.62, Math.max(0.58, r / 28), '#ffe866');
+      }
+
+      // Bouncy spring indicator on top of Bouncy balls
+      if (isBouncy && bounceCharges > 0) {
+        g.strokeStyle = '#b4ffec';
+        g.lineWidth = Math.max(1.4, r * 0.065);
+        g.beginPath();
+        g.arc(0, -r * 0.54, r * 0.20, Math.PI * 1.15, Math.PI * 1.85);
+        g.stroke();
+      }
+
       g.restore();
     }
 
@@ -1733,7 +2463,7 @@
   function drawNextPreview() {
     nextCtx.clearRect(0, 0, 30, 30);
     const previewR = 11;
-    drawJelly(nextCtx, 15, 15, previewR, nextTier, { minimal: true });
+    drawJelly(nextCtx, 15, 15, previewR, nextTier, { minimal: true, kind: nextKind });
   }
 
   function drawStar(g, x, y, r, rot, color) {
@@ -1849,14 +2579,16 @@
 
     // Aim raycast laser & ghost landing circle
     if (!gameOver && dropCooldown <= 0.18) {
-      const x = clampAim(aimX, currentTier);
-      const sy0 = getSpawnY(currentTier);
-      const landY = findLandingY(x, currentTier);
-      const r = TIERS[currentTier].r;
+      const x = clampAim(aimX, currentTier, currentKind);
+      const sy0 = getSpawnY(currentTier, currentKind);
+      const landY = findLandingY(x, currentTier, currentKind);
+      const r = getPreviewRadius(currentTier, currentKind);
 
       ctx.save();
-      ctx.strokeStyle = feverGlow ? 'rgba(255, 224, 102, 0.48)' : 'rgba(255, 255, 255, 0.24)';
-      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = chargeLevel > 0.1
+        ? `rgba(255, 224, 102, ${0.35 + chargeLevel * 0.5})`
+        : (currentKind === 'bouncy' ? 'rgba(94, 242, 214, 0.42)' : (feverGlow ? 'rgba(255, 224, 102, 0.48)' : 'rgba(255, 255, 255, 0.24)'));
+      ctx.lineWidth = 1.6 + chargeLevel * 1.8;
       ctx.setLineDash([5, 6]);
       ctx.beginPath();
       ctx.moveTo(x, sy0 + r * 0.5);
@@ -1864,9 +2596,8 @@
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Soft ghost landing preview
-      ctx.strokeStyle = TIERS[currentTier].hi;
-      ctx.globalAlpha = 0.28;
+      ctx.strokeStyle = currentKind === 'wild' ? '#fface6' : (currentKind === 'bouncy' ? '#7cf7e4' : TIERS[currentTier].hi);
+      ctx.globalAlpha = 0.28 + chargeLevel * 0.22;
       ctx.lineWidth = 1.8;
       ctx.beginPath();
       ctx.arc(x, landY, r, 0, Math.PI * 2);
@@ -1874,13 +2605,39 @@
       ctx.restore();
     }
 
-    // Held jelly preview
+    // Held jelly preview + live charge gauge arc
     if (!gameOver && dropCooldown <= 0.22) {
-      const x = clampAim(aimX, currentTier);
-      const y = getSpawnY(currentTier);
-      drawJelly(ctx, x, y, TIERS[currentTier].r, currentTier, {
-        scaleX: spawnScale,
-        scaleY: spawnScale,
+      const jitter = chargeLevel > 0.08 ? (Math.random() - 0.5) * 3.5 * chargeLevel : 0;
+      const x = clampAim(aimX, currentTier, currentKind) + jitter;
+      const y = getSpawnY(currentTier, currentKind) + (chargeLevel > 0.08 ? (Math.random() - 0.5) * 2 * chargeLevel : 0);
+      const r = getPreviewRadius(currentTier, currentKind);
+      const cSx = spawnScale * (1 + chargeLevel * 0.22);
+      const cSy = spawnScale * (1 - chargeLevel * 0.18);
+
+      if (chargeLevel > 0.03) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(x, y, r + 9, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = chargeLevel >= 0.98 ? '#ffffff' : '#ffe066';
+        ctx.lineWidth = 4.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(x, y, r + 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * chargeLevel);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      drawJelly(ctx, x, y, r, currentTier, {
+        kind: currentKind,
+        bounceCharges: currentKind === 'bouncy' ? MAX_BOUNCE_CHARGES : 0,
+        scaleX: cSx,
+        scaleY: cSy,
+        wobblePhase: time * 9,
+        wobbleAmp: chargeLevel * 0.08,
         alpha: dropCooldown > 0 ? 0.65 : 1
       });
     }
@@ -1898,17 +2655,47 @@
       ctx.restore();
     }
 
+    // Fast-falling motion speed lines
+    for (const b of bodies) {
+      const speed = Math.hypot(b.vx, b.vy);
+      if (speed > 440) {
+        const a = Math.min(0.45, (speed - 440) / 900);
+        const len = Math.min(48, speed * 0.055);
+        const dx = -b.vx / speed;
+        const dy = -b.vy / speed;
+        ctx.save();
+        ctx.globalAlpha = a;
+        ctx.strokeStyle = b.kind === 'bouncy' ? '#7cf7e4' : (b.slamPower > 0.35 ? '#ffe875' : '#ffffff');
+        ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+        [-0.5, 0, 0.5].forEach((off) => {
+          const px = b.x - dy * off * b.r * 1.1;
+          const py = b.y + dx * off * b.r * 1.1;
+          ctx.beginPath();
+          ctx.moveTo(px, py);
+          ctx.lineTo(px + dx * len, py + dy * len);
+          ctx.stroke();
+        });
+        ctx.restore();
+      }
+    }
+
     // All physics jellies
     for (const b of bodies) {
       drawJelly(ctx, b.x, b.y, b.r, b.tier, {
+        kind: b.kind,
+        bounceCharges: b.bounceCharges,
         scaleX: b.scaleX,
         scaleY: b.scaleY,
         squashAngle: b.squashAngle,
+        wobblePhase: b.wobblePhase,
+        wobbleAmp: b.wobbleAmp,
         angle: b.angle,
         joy: b.joyTimer > 0,
         impact: b.impactTimer > 0,
         blink: b.blinking > 0,
-        danger: b.inDanger
+        danger: b.inDanger,
+        flash: b.flashTimer
       });
     }
 
@@ -1945,6 +2732,22 @@
       ctx.strokeText(pop.text, 0, 0);
       ctx.fillStyle = pop.color;
       ctx.fillText(pop.text, 0, 0);
+      ctx.restore();
+    }
+
+    // Localized wall / floor bounce flashes
+    for (const wf of wallFlashes) {
+      const a = (1 - wf.life / wf.maxLife) * wf.strength * 0.65;
+      const rad = 52;
+      const grad = ctx.createRadialGradient(wf.x, wf.y, 4, wf.x, wf.y, rad);
+      grad.addColorStop(0, wf.color);
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(wf.x, wf.y, rad, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
     }
 
@@ -2000,6 +2803,8 @@
   canvas.addEventListener('pointerdown', (ev) => {
     AudioEngine.unlock();
     pointerDragging = true;
+    holdActive = true;
+    holdTime = 0;
     canvas.setPointerCapture?.(ev.pointerId);
     aimX = clampAim(canvasXFromEvent(ev));
   });
@@ -2014,24 +2819,37 @@
     if (!pointerDragging) return;
     pointerDragging = false;
     aimX = clampAim(canvasXFromEvent(ev));
-    dropJelly();
+    const power = chargeLevel;
+    holdActive = false;
+    holdTime = 0;
+    dropJelly(power);
   });
 
   canvas.addEventListener('pointercancel', () => {
     pointerDragging = false;
+    holdActive = false;
+    holdTime = 0;
   });
 
+  let keyDropHeld = false;
   window.addEventListener('keydown', (ev) => {
     const k = ev.key.toLowerCase();
     if (k === 'arrowleft' || k === 'a') { keys.left = true; ev.preventDefault(); }
     else if (k === 'arrowright' || k === 'd') { keys.right = true; ev.preventDefault(); }
     else if (k === ' ' || k === 'arrowdown' || k === 'enter') {
       ev.preventDefault();
-      if (gameOver) resetGame();
-      else dropJelly();
+      if (gameOver) {
+        if (!ev.repeat) resetGame();
+      } else if (!keyDropHeld) {
+        keyDropHeld = true;
+        holdActive = true;
+        holdTime = 0;
+      }
     } else if (k === 's') {
       ev.preventDefault();
       triggerShakeJar();
+    } else if (k === 'l') {
+      toggleLanguage();
     } else if (k === 'm') {
       AudioEngine.toggleMute();
     } else if (k === 'r') {
@@ -2043,8 +2861,18 @@
     const k = ev.key.toLowerCase();
     if (k === 'arrowleft' || k === 'a') keys.left = false;
     else if (k === 'arrowright' || k === 'd') keys.right = false;
+    else if (k === ' ' || k === 'arrowdown' || k === 'enter') {
+      if (keyDropHeld) {
+        keyDropHeld = false;
+        const power = chargeLevel;
+        holdActive = false;
+        holdTime = 0;
+        dropJelly(power);
+      }
+    }
   });
 
+  langBtn.addEventListener('click', toggleLanguage);
   soundBtn.addEventListener('click', () => AudioEngine.toggleMute());
   restartBtn.addEventListener('click', () => { AudioEngine.unlock(); resetGame(); });
   playAgainBtn.addEventListener('click', () => { AudioEngine.unlock(); resetGame(); });
