@@ -19,6 +19,8 @@
     background: var(--background, #090b16);
     color: var(--foreground, #f5f7ff);
     overflow-x: hidden;
+    overscroll-behavior: none;
+    -webkit-touch-callout: none;
   }
 
   body {
@@ -146,7 +148,8 @@
     justify-content: center;
     cursor: pointer;
     padding: 0;
-    transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    touch-action: manipulation;
+    transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
   }
 
   .icon-btn:hover {
@@ -155,6 +158,20 @@
 
   .icon-btn:active {
     transform: scale(0.92);
+  }
+
+  .icon-btn:focus-visible,
+  .shake-btn:focus-visible,
+  .play-btn:focus-visible {
+    outline: 2px solid rgba(255, 224, 102, 0.9);
+    outline-offset: 2px;
+  }
+
+  .icon-btn.key-pulse,
+  .shake-btn.key-pulse {
+    transform: scale(0.92);
+    border-color: rgba(255, 224, 102, 0.9);
+    box-shadow: 0 0 14px rgba(255, 224, 102, 0.48);
   }
 
   .icon-btn svg {
@@ -254,13 +271,27 @@
   }
 
   .stage-wrap {
+    --chrome-reserve: 200px;
     position: relative;
     width: 100%;
+    margin: 0 auto;
+    max-width: min(100%, max(250px, calc((100vh - var(--chrome-reserve)) * 0.75)));
     border-radius: 22px;
     overflow: hidden;
     background: #0b0e1e;
     border: 1px solid rgba(255, 255, 255, 0.14);
     box-shadow: 0 18px 44px rgba(0, 0, 0, 0.36);
+  }
+
+  :root[data-input-mode="mouse"] .stage-wrap,
+  :root[data-input-mode="keyboard"] .stage-wrap {
+    --chrome-reserve: 234px;
+  }
+
+  @supports (height: 100dvh) {
+    .stage-wrap {
+      max-width: min(100%, max(250px, calc((100dvh - var(--chrome-reserve)) * 0.75)));
+    }
   }
 
   .special-pill {
@@ -318,6 +349,7 @@
     height: auto;
     aspect-ratio: 420 / 560;
     touch-action: none;
+    -webkit-touch-callout: none;
     cursor: crosshair;
   }
 
@@ -422,6 +454,7 @@
     color: #0b0e1e;
     background: linear-gradient(90deg, #ff7eb6, #ffd166, #4ef2c9);
     cursor: pointer;
+    touch-action: manipulation;
     box-shadow: 0 10px 24px rgba(255, 160, 120, 0.3);
     transition: transform 0.12s ease, filter 0.12s ease;
   }
@@ -494,7 +527,8 @@
     font-weight: 900;
     letter-spacing: 0.05em;
     cursor: pointer;
-    transition: transform 0.12s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+    touch-action: manipulation;
+    transition: transform 0.12s ease, opacity 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
     white-space: nowrap;
   }
 
@@ -528,11 +562,91 @@
   }
 
   .hint-line {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    width: max-content;
+    max-width: calc(100vw - 24px);
+    align-self: center;
+    min-height: 22px;
     text-align: center;
     font-size: 11px;
-    color: var(--muted-foreground, rgba(224, 232, 255, 0.56));
+    color: var(--muted-foreground, rgba(224, 232, 255, 0.62));
     letter-spacing: 0.02em;
     padding-bottom: 2px;
+  }
+
+  .hint-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px 10px;
+  }
+
+  .hint-row.secondary {
+    opacity: 0.78;
+    font-size: 10.5px;
+  }
+
+  .hint-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    color: rgba(232, 238, 255, 0.8);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .hint-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+
+  .hint-keys {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .hint-kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 1;
+    color: rgba(245, 247, 255, 0.92);
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+    transition: background 0.1s ease, border-color 0.1s ease, color 0.1s ease, transform 0.1s ease;
+  }
+
+  .hint-kbd.active {
+    background: rgba(255, 224, 102, 0.28);
+    border-color: rgba(255, 224, 102, 0.9);
+    color: #ffe885;
+    transform: translateY(1px);
+  }
+
+  .hint-sep {
+    opacity: 0.45;
+    font-size: 10px;
   }
 
   @media (max-width: 390px) {
@@ -542,6 +656,7 @@
     .stat-val { font-size: 16px; }
     .evo-dot { width: 12px; height: 12px; }
     .shake-btn { padding: 7px 9px; font-size: 11px; }
+    .hint-chip { padding: 3px 8px; font-size: 10.5px; }
   }
 </style>
 </head>
@@ -566,8 +681,8 @@
         <span class="next-label" id="nextLabel">NEXT</span>
         <canvas id="nextCanvas" width="60" height="60"></canvas>
       </div>
-      <button class="icon-btn lang-btn" id="langBtn" type="button" aria-label="Switch Language" title="Language / 语言 (L)">中</button>
-      <button class="icon-btn" id="soundBtn" type="button" aria-label="Toggle Sound" title="Sound (M)">
+      <button class="icon-btn lang-btn" id="langBtn" type="button" aria-label="Switch Language" title="Language / 语言">中</button>
+      <button class="icon-btn" id="soundBtn" type="button" aria-label="Toggle Sound" title="Sound">
         <svg id="soundIconOn" viewBox="0 0 24 24">
           <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
           <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
@@ -579,7 +694,7 @@
           <line x1="17" y1="9" x2="23" y2="15"></line>
         </svg>
       </button>
-      <button class="icon-btn" id="restartBtn" type="button" aria-label="Restart" title="Restart (R)">
+      <button class="icon-btn" id="restartBtn" type="button" aria-label="Restart" title="Restart">
         <svg viewBox="0 0 24 24">
           <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
           <path d="M3 3v5h5"></path>
@@ -635,13 +750,13 @@
 
   <div class="bottom-bar">
     <div class="evo-strip" id="evoStrip" aria-label="Jelly Evolution Tiers"></div>
-    <button class="shake-btn" id="shakeBtn" type="button" title="Shake Jar (S)">
+    <button class="shake-btn" id="shakeBtn" type="button" title="Shake Jar">
       <span id="shakeLabel">SHAKE</span>
       <span class="shake-count" id="shakeCount">1</span>
     </button>
   </div>
 
-  <div class="hint-line" id="hintLine">Hold to charge · Release to drop · A/D move · S shake · L lang · M mute · R restart</div>
+  <div class="hint-line" id="hintLine" aria-live="polite"></div>
 </div>
 
 <script>
@@ -659,8 +774,14 @@
   const FEVER_DURATION = 10.0;
   const SHAKE_RECHARGE_STEP = 1500;
   const MAX_SHAKES = 2;
-  const CHARGE_HOLD_DELAY = 0.14;
-  const CHARGE_FULL_TIME = 0.95;
+  const MOUSE_CHARGE_DELAY = 0.15;
+  const KEY_CHARGE_DELAY = 0.15;
+  const TOUCH_CHARGE_DELAY = 0.30;
+  const CHARGE_FULL_TIME = 0.88;
+  const TOUCH_STILL_RADIUS = 7;
+  const TOUCH_LOW_CHARGE_RESET_DIST = 36;
+  const TOUCH_CANCEL_ABOVE_PX = 32;
+  const DROP_BUFFER_WINDOW = 0.16;
   const MAX_BOUNCE_CHARGES = 8;
 
   const I18N = {
@@ -673,8 +794,11 @@
       nextTitle: 'Next Jelly',
       langBtn: '中',
       langTitle: 'Switch to Chinese (L)',
+      langTitleTouch: 'Switch to Chinese',
       soundTitle: 'Sound (M)',
+      soundTitleTouch: 'Sound',
       restartTitle: 'Restart (R)',
+      restartTitleTouch: 'Restart',
       fever: (pct) => `FEVER ${Math.round(pct)}%`,
       feverActive: (sec) => `2x ${sec.toFixed(1)}s`,
       lucky: (pct) => `🎁 ${Math.round(pct)}%`,
@@ -687,7 +811,20 @@
       luckyFever: '🎁 FEVER BOOST!',
       shake: 'SHAKE',
       shakeTitle: 'Shake Jar (S)',
-      hint: 'Hold to charge · Release to drop · A/D move · S shake · L lang · M mute',
+      shakeTitleTouch: 'Shake Jar',
+      touchHints: ['Slide to aim', 'Release to drop', 'Hold still to slam'],
+      mouseHint: 'Move to aim · Click to drop · Hold to slam · Right-click cancel',
+      kMove: 'Move',
+      kFine: 'Precision',
+      kDrop: 'Charge / Drop',
+      kDropHold: 'Hold to charge',
+      kCancel: 'Cancel',
+      kShake: 'Shake',
+      kLang: 'Lang',
+      kMute: 'Mute',
+      kRestart: 'Restart',
+      chargeMax: '⚡ MAX!',
+      touchCancel: '↑ Release to cancel',
       goTitle: 'JAR OVERFLOW!',
       goSubBest: 'New personal record smashed!',
       goSubHighest: (name) => `Highest: ${name}`,
@@ -717,8 +854,11 @@
       nextTitle: '下一个果冻',
       langBtn: 'EN',
       langTitle: '切换为英文 (L)',
+      langTitleTouch: '切换为英文',
       soundTitle: '音效开关 (M)',
+      soundTitleTouch: '音效开关',
       restartTitle: '重新开始 (R)',
+      restartTitleTouch: '重新开始',
       fever: (pct) => `狂热 ${Math.round(pct)}%`,
       feverActive: (sec) => `双倍 ${sec.toFixed(1)}s`,
       lucky: (pct) => `🎁 ${Math.round(pct)}%`,
@@ -731,7 +871,20 @@
       luckyFever: '🎁 狂热充能！',
       shake: '摇一摇',
       shakeTitle: '摇晃瓶子 (S)',
-      hint: '按住蓄力 · 松手投放 · A/D 移动 · S 摇一摇 · L 语言 · M 静音',
+      shakeTitleTouch: '摇晃瓶子',
+      touchHints: ['滑动瞄准', '松手投放', '停住蓄力下砸'],
+      mouseHint: '移动瞄准 · 点击投放 · 按住蓄力下砸 · 右键取消',
+      kMove: '移动',
+      kFine: '微调',
+      kDrop: '蓄力投放',
+      kDropHold: '按住蓄力投放',
+      kCancel: '取消',
+      kShake: '摇一摇',
+      kLang: '语言',
+      kMute: '静音',
+      kRestart: '重开',
+      chargeMax: '⚡ 满力!',
+      touchCancel: '↑ 松手取消',
       goTitle: '瓶子满啦！',
       goSubBest: '刷新个人最高纪录！',
       goSubHighest: (name) => `最高合成：${name}`,
@@ -868,6 +1021,182 @@
     });
   }
 
+  const coarseMQ = window.matchMedia?.('(pointer: coarse)');
+  const hoverNoneMQ = window.matchMedia?.('(hover: none)');
+
+  function isTouchPrimaryDevice() {
+    const hasTouch = navigator.maxTouchPoints > 0 || 'ontouchstart' in window;
+    if (coarseMQ && coarseMQ.matches) return true;
+    if (hasTouch && ((hoverNoneMQ && hoverNoneMQ.matches) || window.innerWidth <= 600)) return true;
+    return false;
+  }
+
+  let inputMode = isTouchPrimaryDevice() ? 'touch' : 'mouse';
+  document.documentElement.dataset.inputMode = inputMode;
+  let lastTouchTime = -Infinity;
+  let lastKeyTime = -Infinity;
+  let hintKbdNodes = [];
+  const pulseTimers = new WeakMap();
+
+  function haptic(ms) {
+    if (inputMode !== 'touch') return;
+    try {
+      navigator.vibrate?.(ms);
+    } catch {}
+  }
+
+  function pulseButton(el) {
+    if (!el) return;
+    el.classList.remove('key-pulse');
+    void el.offsetWidth;
+    el.classList.add('key-pulse');
+    const prev = pulseTimers.get(el);
+    if (prev) clearTimeout(prev);
+    const tid = setTimeout(() => {
+      el.classList.remove('key-pulse');
+      pulseTimers.delete(el);
+    }, 170);
+    pulseTimers.set(el, tid);
+  }
+
+  function applyButtonTitles() {
+    const t = tr();
+    const isTouch = inputMode === 'touch';
+    langBtn.title = isTouch ? t.langTitleTouch : t.langTitle;
+    soundBtn.title = isTouch ? t.soundTitleTouch : t.soundTitle;
+    restartBtn.title = isTouch ? t.restartTitleTouch : t.restartTitle;
+    shakeBtn.title = isTouch ? t.shakeTitleTouch : t.shakeTitle;
+  }
+
+  function createKbd(label, group) {
+    const el = document.createElement('kbd');
+    el.className = 'hint-kbd';
+    el.textContent = label;
+    if (group) hintKbdNodes.push([el, group]);
+    return el;
+  }
+
+  function createHintItem(keySpecs, label) {
+    const item = document.createElement('span');
+    item.className = 'hint-item';
+    const keysWrap = document.createElement('span');
+    keysWrap.className = 'hint-keys';
+    keySpecs.forEach((spec, idx) => {
+      if (spec === '/') {
+        const sep = document.createElement('span');
+        sep.className = 'hint-sep';
+        sep.textContent = '/';
+        keysWrap.appendChild(sep);
+      } else {
+        keysWrap.appendChild(createKbd(spec.text, spec.group));
+      }
+    });
+    item.appendChild(keysWrap);
+    const txt = document.createElement('span');
+    txt.textContent = label;
+    item.appendChild(txt);
+    return item;
+  }
+
+  function renderHintBar() {
+    const t = tr();
+    hintKbdNodes = [];
+    hintLineEl.textContent = '';
+
+    if (inputMode === 'touch') {
+      const row = document.createElement('div');
+      row.className = 'hint-row';
+      t.touchHints.forEach((label) => {
+        const chip = document.createElement('span');
+        chip.className = 'hint-chip';
+        chip.textContent = label;
+        row.appendChild(chip);
+      });
+      hintLineEl.appendChild(row);
+      return;
+    }
+
+    if (inputMode === 'mouse') {
+      const row1 = document.createElement('div');
+      row1.className = 'hint-row';
+      row1.textContent = t.mouseHint;
+      hintLineEl.appendChild(row1);
+
+      const row2 = document.createElement('div');
+      row2.className = 'hint-row secondary';
+      row2.appendChild(createHintItem([
+        { text: '←', group: 'left' },
+        { text: '→', group: 'right' },
+        '/',
+        { text: 'A', group: 'left' },
+        { text: 'D', group: 'right' }
+      ], t.kMove));
+      row2.appendChild(createHintItem([
+        { text: 'Space', group: 'drop' },
+        '/',
+        { text: '↓', group: 'drop' }
+      ], t.kDrop));
+      row2.appendChild(createHintItem([{ text: 'S', group: null }], t.kShake));
+      row2.appendChild(createHintItem([{ text: 'L', group: null }], t.kLang));
+      row2.appendChild(createHintItem([{ text: 'M', group: null }], t.kMute));
+      row2.appendChild(createHintItem([{ text: 'R', group: null }], t.kRestart));
+      hintLineEl.appendChild(row2);
+    } else {
+      const row1 = document.createElement('div');
+      row1.className = 'hint-row';
+      row1.appendChild(createHintItem([
+        { text: '←', group: 'left' },
+        { text: '→', group: 'right' },
+        '/',
+        { text: 'A', group: 'left' },
+        { text: 'D', group: 'right' }
+      ], t.kMove));
+      row1.appendChild(createHintItem([{ text: 'Shift', group: 'fine' }], t.kFine));
+      row1.appendChild(createHintItem([
+        { text: 'Space', group: 'drop' },
+        '/',
+        { text: '↓', group: 'drop' }
+      ], t.kDropHold));
+      row1.appendChild(createHintItem([{ text: 'Esc', group: null }], t.kCancel));
+      hintLineEl.appendChild(row1);
+
+      const row2 = document.createElement('div');
+      row2.className = 'hint-row secondary';
+      row2.appendChild(createHintItem([{ text: 'S', group: null }], t.kShake));
+      row2.appendChild(createHintItem([{ text: 'L', group: null }], t.kLang));
+      row2.appendChild(createHintItem([{ text: 'M', group: null }], t.kMute));
+      row2.appendChild(createHintItem([{ text: 'R', group: null }], t.kRestart));
+      hintLineEl.appendChild(row2);
+    }
+
+    updateHintKeyHighlights();
+  }
+
+  function updateHintKeyHighlights() {
+    for (const [el, group] of hintKbdNodes) {
+      let active = false;
+      if (group === 'left') active = keys.left;
+      else if (group === 'right') active = keys.right;
+      else if (group === 'fine') active = keys.fine;
+      else if (group === 'drop') active = keyDropHeld;
+      el.classList.toggle('active', active);
+    }
+  }
+
+  function setInputMode(nextMode) {
+    if (nextMode === inputMode) return;
+    inputMode = nextMode;
+    document.documentElement.dataset.inputMode = inputMode;
+    applyButtonTitles();
+    renderHintBar();
+  }
+
+  function handlePointerMQChange() {
+    setInputMode(isTouchPrimaryDevice() ? 'touch' : 'mouse');
+  }
+  coarseMQ?.addEventListener?.('change', handlePointerMQChange);
+  hoverNoneMQ?.addEventListener?.('change', handlePointerMQChange);
+
   function applyLanguage() {
     const t = tr();
     document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
@@ -878,13 +1207,10 @@
     nextLabelEl.textContent = t.next;
     nextBoxEl.title = t.nextTitle;
     langBtn.textContent = t.langBtn;
-    langBtn.title = t.langTitle;
-    soundBtn.title = t.soundTitle;
-    restartBtn.title = t.restartTitle;
     luckyWrapEl.title = t.luckyTitle;
     shakeLabelEl.textContent = t.shake;
-    shakeBtn.title = t.shakeTitle;
-    hintLineEl.textContent = t.hint;
+    applyButtonTitles();
+    renderHintBar();
     goTitleEl.textContent = t.goTitle;
     goScoreLabelEl.textContent = t.score;
     goBestLabelEl.textContent = t.best;
@@ -1193,6 +1519,25 @@
         osc.start(t0);
         osc.stop(t0 + 0.3);
       });
+    },
+
+    playChargeReady() {
+      if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+      const now = this.ctx.currentTime;
+      [880, 1318.51].forEach((f, i) => {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        const t0 = now + i * 0.05;
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f, t0);
+        gain.gain.setValueAtTime(0.001, t0);
+        gain.gain.linearRampToValueAtTime(0.08, t0 + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.14);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(t0);
+        osc.stop(t0 + 0.16);
+      });
     }
   };
 
@@ -1239,10 +1584,42 @@
   let lastFrameTime = performance.now();
   let isLightTheme = false;
   let pointerDragging = false;
+  let activePointerId = null;
+  let activePointerType = null;
+  let pointerCanceled = false;
+  let touchAnchorX = 0;
+  let touchAnchorY = 0;
+  let chargeAnchorX = 0;
   let holdActive = false;
   let holdTime = 0;
   let chargeLevel = 0;
-  let keys = { left: false, right: false };
+  let chargeReadyPlayed = false;
+  let chargeStartHapticDone = false;
+  let bufferedDrop = null;
+  let keys = { left: false, right: false, fine: false };
+  let lastMoveDir = 0;
+  let keyMoveHoldTime = 0;
+  let keyDropHeld = false;
+
+  function clearInputState() {
+    keys.left = false;
+    keys.right = false;
+    keys.fine = false;
+    lastMoveDir = 0;
+    keyMoveHoldTime = 0;
+    keyDropHeld = false;
+    pointerDragging = false;
+    activePointerId = null;
+    activePointerType = null;
+    pointerCanceled = false;
+    holdActive = false;
+    holdTime = 0;
+    chargeLevel = 0;
+    chargeReadyPlayed = false;
+    chargeStartHapticDone = false;
+    bufferedDrop = null;
+    updateHintKeyHighlights();
+  }
 
   function detectTheme() {
     isLightTheme = document.documentElement.classList.contains('light');
@@ -1381,6 +1758,7 @@
     trauma = Math.min(1, trauma + 0.22 + p * 0.3);
     hitstopTimer = Math.max(hitstopTimer, 0.02 + p * 0.025);
     AudioEngine.playSlam(p);
+    haptic(14);
     spawnRing(cx, cy, 12, radius, '#ffe066', 4 + p * 3, 0.36);
     spawnRing(cx, cy, 6, radius * 0.72, '#ffffff', 2.5, 0.28);
     spawnImpactSparks(cx, cy, 0, -1, '#ffe066', Math.round(12 + p * 10), 260 + p * 140);
@@ -1550,6 +1928,15 @@
     updateLuckyUI();
   }
 
+  function requestDrop(power = 0) {
+    if (gameOver) return;
+    if (dropCooldown <= 0) {
+      dropJelly(power);
+    } else if (dropCooldown <= DROP_BUFFER_WINDOW) {
+      bufferedDrop = { power, x: aimX, timer: DROP_BUFFER_WINDOW };
+    }
+  }
+
   function dropJelly(power = 0) {
     if (gameOver || dropCooldown > 0) return;
     AudioEngine.unlock();
@@ -1575,6 +1962,9 @@
     holdActive = false;
     holdTime = 0;
     chargeLevel = 0;
+    chargeReadyPlayed = false;
+    chargeStartHapticDone = false;
+    bufferedDrop = null;
     drawNextPreview();
     updateSpecialPill();
     updateShakeUI();
@@ -1587,6 +1977,7 @@
     trauma = Math.min(1, trauma + 0.78);
     jarTiltVel = (Math.random() > 0.5 ? 1 : -1) * 1.75;
     AudioEngine.playShake();
+    haptic(14);
     spawnPopup(W / 2, H * 0.45, tr().shakeShout, '#ffd166', 28);
     spawnRing(W / 2, H * 0.58, 24, 250, 'rgba(255, 224, 102, 0.7)', 5, 0.45);
     for (const b of bodies) {
@@ -1627,9 +2018,7 @@
     aimX = W / 2;
     dropCooldown = 0.1;
     spawnScale = 1;
-    holdActive = false;
-    holdTime = 0;
-    chargeLevel = 0;
+    clearInputState();
     hitstopTimer = 0;
     trauma = 0;
     jarTilt = 0;
@@ -1648,8 +2037,7 @@
   function endGame() {
     if (gameOver) return;
     gameOver = true;
-    holdActive = false;
-    chargeLevel = 0;
+    clearInputState();
     AudioEngine.playGameOver();
     trauma = Math.min(1, trauma + 0.55);
 
@@ -1798,10 +2186,22 @@
 
   // 120Hz Physics Substep
   function physicsStep(dt) {
-    // Keyboard movement
-    const aimSpeed = 320;
-    if (keys.left) aimX = clampAim(aimX - aimSpeed * dt);
-    if (keys.right) aimX = clampAim(aimX + aimSpeed * dt);
+    // Smooth keyboard aim movement (SOCD last-input priority + Shift precision)
+    let moveDir = 0;
+    if (keys.left && keys.right) moveDir = lastMoveDir;
+    else if (keys.left) moveDir = -1;
+    else if (keys.right) moveDir = 1;
+
+    if (moveDir !== 0) {
+      keyMoveHoldTime = Math.min(0.24, keyMoveHoldTime + dt);
+      const tRamp = keyMoveHoldTime / 0.24;
+      let aimSpeed = 190 + (460 - 190) * (tRamp * (2 - tRamp));
+      if (keys.fine) aimSpeed = 110;
+      else if (chargeLevel > 0.05) aimSpeed *= 0.72;
+      aimX = clampAim(aimX + moveDir * aimSpeed * dt);
+    } else {
+      keyMoveHoldTime = 0;
+    }
 
     // Integrate velocities & positions
     for (const b of bodies) {
@@ -2036,16 +2436,40 @@
   function visualUpdate(dt) {
     time += dt;
     if (dropCooldown > 0) dropCooldown = Math.max(0, dropCooldown - dt);
+    if (bufferedDrop) {
+      bufferedDrop.timer -= dt;
+      if (dropCooldown <= 0 && !gameOver) {
+        const queued = bufferedDrop;
+        bufferedDrop = null;
+        aimX = clampAim(queued.x);
+        dropJelly(queued.power);
+      } else if (bufferedDrop.timer <= 0 || gameOver) {
+        bufferedDrop = null;
+      }
+    }
     spawnScale += (1 - spawnScale) * Math.min(1, dt * 14);
 
-    // Hold-to-charge power meter
-    if (holdActive && !gameOver && dropCooldown <= 0.08) {
+    // Hold-to-charge power meter (adaptive delay for touch vs mouse/keyboard)
+    const chargeDelay = activePointerType === 'touch'
+      ? TOUCH_CHARGE_DELAY
+      : (keyDropHeld ? KEY_CHARGE_DELAY : MOUSE_CHARGE_DELAY);
+    if (holdActive && !pointerCanceled && !gameOver && dropCooldown <= 0.08) {
       holdTime += dt;
-      if (holdTime > CHARGE_HOLD_DELAY) {
-        chargeLevel = Math.min(1, (holdTime - CHARGE_HOLD_DELAY) / CHARGE_FULL_TIME);
+      if (holdTime > chargeDelay) {
+        const prevCharge = chargeLevel;
+        chargeLevel = Math.min(1, (holdTime - chargeDelay) / CHARGE_FULL_TIME);
+        if (!chargeStartHapticDone && chargeLevel >= 0.05) {
+          chargeStartHapticDone = true;
+          haptic(8);
+        }
+        if (!chargeReadyPlayed && prevCharge < 0.99 && chargeLevel >= 0.99) {
+          chargeReadyPlayed = true;
+          AudioEngine.playChargeReady();
+          haptic(18);
+        }
       }
     } else {
-      chargeLevel = Math.max(0, chargeLevel - dt * 8);
+      chargeLevel = Math.max(0, chargeLevel - dt * 9);
     }
 
     if (comboTimer > 0) {
@@ -2578,17 +3002,22 @@
     ctx.restore();
 
     // Aim raycast laser & ghost landing circle
-    if (!gameOver && dropCooldown <= 0.18) {
+    if (!gameOver && !pointerCanceled && dropCooldown <= 0.18) {
       const x = clampAim(aimX, currentTier, currentKind);
       const sy0 = getSpawnY(currentTier, currentKind);
       const landY = findLandingY(x, currentTier, currentKind);
       const r = getPreviewRadius(currentTier, currentKind);
+      const isTouchAim = activePointerType === 'touch' && pointerDragging;
 
       ctx.save();
       ctx.strokeStyle = chargeLevel > 0.1
-        ? `rgba(255, 224, 102, ${0.35 + chargeLevel * 0.5})`
-        : (currentKind === 'bouncy' ? 'rgba(94, 242, 214, 0.42)' : (feverGlow ? 'rgba(255, 224, 102, 0.48)' : 'rgba(255, 255, 255, 0.24)'));
-      ctx.lineWidth = 1.6 + chargeLevel * 1.8;
+        ? `rgba(255, 224, 102, ${0.38 + chargeLevel * 0.5})`
+        : (currentKind === 'bouncy'
+            ? 'rgba(94, 242, 214, 0.44)'
+            : (feverGlow
+                ? 'rgba(255, 224, 102, 0.5)'
+                : (isTouchAim ? 'rgba(255, 255, 255, 0.38)' : 'rgba(255, 255, 255, 0.24)')));
+      ctx.lineWidth = (isTouchAim ? 2.0 : 1.6) + chargeLevel * 1.8;
       ctx.setLineDash([5, 6]);
       ctx.beginPath();
       ctx.moveTo(x, sy0 + r * 0.5);
@@ -2597,36 +3026,45 @@
       ctx.setLineDash([]);
 
       ctx.strokeStyle = currentKind === 'wild' ? '#fface6' : (currentKind === 'bouncy' ? '#7cf7e4' : TIERS[currentTier].hi);
-      ctx.globalAlpha = 0.28 + chargeLevel * 0.22;
-      ctx.lineWidth = 1.8;
+      ctx.globalAlpha = (isTouchAim ? 0.38 : 0.28) + chargeLevel * 0.22;
+      ctx.lineWidth = isTouchAim ? 2.2 : 1.8;
       ctx.beginPath();
       ctx.arc(x, landY, r, 0, Math.PI * 2);
       ctx.stroke();
+
+      if (isTouchAim) {
+        ctx.fillStyle = currentKind === 'wild' ? '#fface6' : (currentKind === 'bouncy' ? '#7cf7e4' : TIERS[currentTier].hi);
+        ctx.globalAlpha = 0.72;
+        ctx.beginPath();
+        ctx.arc(x, landY, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     }
 
-    // Held jelly preview + live charge gauge arc
+    // Held jelly preview + live charge gauge arc & readout / cancel badge
     if (!gameOver && dropCooldown <= 0.22) {
-      const jitter = chargeLevel > 0.08 ? (Math.random() - 0.5) * 3.5 * chargeLevel : 0;
+      const jitter = !pointerCanceled && chargeLevel > 0.08 ? (Math.random() - 0.5) * 3.5 * chargeLevel : 0;
       const x = clampAim(aimX, currentTier, currentKind) + jitter;
-      const y = getSpawnY(currentTier, currentKind) + (chargeLevel > 0.08 ? (Math.random() - 0.5) * 2 * chargeLevel : 0);
+      const y = getSpawnY(currentTier, currentKind) + (!pointerCanceled && chargeLevel > 0.08 ? (Math.random() - 0.5) * 2 * chargeLevel : 0);
       const r = getPreviewRadius(currentTier, currentKind);
-      const cSx = spawnScale * (1 + chargeLevel * 0.22);
-      const cSy = spawnScale * (1 - chargeLevel * 0.18);
+      const cSx = spawnScale * (1 + (pointerCanceled ? 0 : chargeLevel * 0.22));
+      const cSy = spawnScale * (1 - (pointerCanceled ? 0 : chargeLevel * 0.18));
 
-      if (chargeLevel > 0.03) {
+      if (!pointerCanceled && chargeLevel > 0.03) {
+        const fullPulse = chargeLevel >= 0.98 ? 1 + Math.sin(time * 20) * 0.06 : 1;
         ctx.save();
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
         ctx.lineWidth = 4;
         ctx.beginPath();
-        ctx.arc(x, y, r + 9, 0, Math.PI * 2);
+        ctx.arc(x, y, (r + 9) * fullPulse, 0, Math.PI * 2);
         ctx.stroke();
 
         ctx.strokeStyle = chargeLevel >= 0.98 ? '#ffffff' : '#ffe066';
-        ctx.lineWidth = 4.5;
+        ctx.lineWidth = chargeLevel >= 0.98 ? 5 : 4.5;
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.arc(x, y, r + 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * chargeLevel);
+        ctx.arc(x, y, (r + 9) * fullPulse, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * chargeLevel);
         ctx.stroke();
         ctx.restore();
       }
@@ -2637,9 +3075,38 @@
         scaleX: cSx,
         scaleY: cSy,
         wobblePhase: time * 9,
-        wobbleAmp: chargeLevel * 0.08,
-        alpha: dropCooldown > 0 ? 0.65 : 1
+        wobbleAmp: pointerCanceled ? 0 : chargeLevel * 0.08,
+        alpha: pointerCanceled ? 0.30 : (dropCooldown > 0 ? 0.65 : 1)
       });
+
+      const badgeText = pointerCanceled
+        ? tr().touchCancel
+        : (chargeLevel > 0.05 ? (chargeLevel >= 0.98 ? tr().chargeMax : `⚡ ${Math.round(chargeLevel * 100)}%`) : '');
+      if (badgeText) {
+        ctx.save();
+        ctx.font = '900 11px ui-rounded, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        const tw = ctx.measureText(badgeText).width;
+        const bw = tw + 16;
+        const bh = 20;
+        const bx = Math.max(bw * 0.5 + 8, Math.min(W - bw * 0.5 - 8, x));
+        const by = y + r + 20;
+        ctx.fillStyle = pointerCanceled ? 'rgba(30, 14, 24, 0.88)' : 'rgba(14, 18, 38, 0.86)';
+        ctx.strokeStyle = pointerCanceled
+          ? 'rgba(255, 110, 130, 0.72)'
+          : (chargeLevel >= 0.98 ? 'rgba(255, 255, 255, 0.9)' : 'rgba(255, 224, 102, 0.78)');
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(bx - bw / 2, by - bh / 2, bw, bh, 999);
+        else ctx.rect(bx - bw / 2, by - bh / 2, bw, bh);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = pointerCanceled ? '#ff9eb0' : (chargeLevel >= 0.98 ? '#ffffff' : '#ffe885');
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(badgeText, bx, by + 0.5);
+        ctx.restore();
+      }
     }
 
     // Shockwave rings behind bodies
@@ -2794,89 +3261,280 @@
   }
 
   // Input helpers
-  function canvasXFromEvent(ev) {
+  function canvasCoordsFromEvent(ev) {
     const rect = canvas.getBoundingClientRect();
-    if (!rect.width) return W / 2;
-    return ((ev.clientX - rect.left) / rect.width) * W;
+    if (!rect.width || !rect.height) return { x: W / 2, y: H / 2, rect };
+    return {
+      x: ((ev.clientX - rect.left) / rect.width) * W,
+      y: ((ev.clientY - rect.top) / rect.height) * H,
+      rect
+    };
   }
 
+  function releaseCaptureSafe(pointerId) {
+    if (pointerId === null || pointerId === undefined) return;
+    try {
+      if (canvas.hasPointerCapture?.(pointerId)) {
+        canvas.releasePointerCapture(pointerId);
+      }
+    } catch {}
+  }
+
+  canvas.addEventListener('contextmenu', (ev) => ev.preventDefault());
+
   canvas.addEventListener('pointerdown', (ev) => {
+    if (ev.pointerType === 'touch') {
+      lastTouchTime = performance.now();
+      setInputMode('touch');
+    } else if (ev.pointerType === 'mouse') {
+      if (ev.button === 2 && pointerDragging && activePointerType === 'mouse') {
+        ev.preventDefault();
+        pointerCanceled = true;
+        holdActive = false;
+        holdTime = 0;
+        chargeLevel = 0;
+        chargeReadyPlayed = false;
+        chargeStartHapticDone = false;
+        return;
+      }
+      if (ev.button !== 0) return;
+      if (performance.now() - lastTouchTime > 800) {
+        setInputMode('mouse');
+      }
+    }
+
+    if (gameOver) return;
+    if (activePointerId !== null && activePointerId !== ev.pointerId) return;
+
     AudioEngine.unlock();
+    activePointerId = ev.pointerId;
+    activePointerType = ev.pointerType || 'mouse';
     pointerDragging = true;
+    pointerCanceled = false;
     holdActive = true;
     holdTime = 0;
-    canvas.setPointerCapture?.(ev.pointerId);
-    aimX = clampAim(canvasXFromEvent(ev));
+    chargeLevel = 0;
+    chargeReadyPlayed = false;
+    chargeStartHapticDone = false;
+    try { canvas.setPointerCapture?.(ev.pointerId); } catch {}
+    const { x, y } = canvasCoordsFromEvent(ev);
+    aimX = clampAim(x);
+    touchAnchorX = x;
+    touchAnchorY = y;
+    chargeAnchorX = x;
   });
 
   canvas.addEventListener('pointermove', (ev) => {
-    if (pointerDragging || ev.pointerType === 'mouse') {
-      aimX = clampAim(canvasXFromEvent(ev));
+    if (ev.pointerType === 'touch') {
+      lastTouchTime = performance.now();
+    }
+
+    if (pointerDragging) {
+      if (ev.pointerId !== activePointerId) return;
+      const { x, y, rect } = canvasCoordsFromEvent(ev);
+
+      if (activePointerType === 'touch') {
+        const shouldCancel = ev.clientY < rect.top - TOUCH_CANCEL_ABOVE_PX;
+        pointerCanceled = shouldCancel;
+        if (pointerCanceled) {
+          holdActive = false;
+          holdTime = 0;
+          chargeLevel = 0;
+          chargeReadyPlayed = false;
+          chargeStartHapticDone = false;
+        } else {
+          holdActive = true;
+          aimX = clampAim(x);
+          if (chargeLevel < 0.05) {
+            if (Math.hypot(x - touchAnchorX, y - touchAnchorY) > TOUCH_STILL_RADIUS) {
+              holdTime = 0;
+              touchAnchorX = x;
+              touchAnchorY = y;
+              chargeAnchorX = x;
+            }
+          } else if (chargeLevel < 0.35) {
+            if (Math.abs(x - chargeAnchorX) > TOUCH_LOW_CHARGE_RESET_DIST) {
+              holdTime = 0;
+              chargeLevel = 0;
+              chargeStartHapticDone = false;
+              touchAnchorX = x;
+              touchAnchorY = y;
+              chargeAnchorX = x;
+            }
+          }
+        }
+      } else {
+        aimX = clampAim(x);
+      }
+    } else if (ev.pointerType === 'mouse' && performance.now() - lastTouchTime > 800) {
+      aimX = clampAim(canvasCoordsFromEvent(ev).x);
+      if (
+        inputMode === 'keyboard' &&
+        (Math.abs(ev.movementX || 0) + Math.abs(ev.movementY || 0) > 6) &&
+        performance.now() - lastKeyTime > 400
+      ) {
+        setInputMode('mouse');
+      }
     }
   });
 
   canvas.addEventListener('pointerup', (ev) => {
-    if (!pointerDragging) return;
-    pointerDragging = false;
-    aimX = clampAim(canvasXFromEvent(ev));
+    if (!pointerDragging || ev.pointerId !== activePointerId) return;
+    const wasCanceled = pointerCanceled;
     const power = chargeLevel;
-    holdActive = false;
-    holdTime = 0;
-    dropJelly(power);
-  });
-
-  canvas.addEventListener('pointercancel', () => {
+    const ptType = activePointerType;
+    releaseCaptureSafe(activePointerId);
     pointerDragging = false;
+    activePointerId = null;
+    activePointerType = null;
+    pointerCanceled = false;
     holdActive = false;
     holdTime = 0;
+    chargeLevel = 0;
+    chargeReadyPlayed = false;
+    chargeStartHapticDone = false;
+    if (wasCanceled || gameOver) return;
+    if (ptType === 'touch') lastTouchTime = performance.now();
+    aimX = clampAim(canvasCoordsFromEvent(ev).x);
+    requestDrop(power);
   });
 
-  let keyDropHeld = false;
+  canvas.addEventListener('pointercancel', (ev) => {
+    if (activePointerId !== null && ev.pointerId !== activePointerId) return;
+    releaseCaptureSafe(activePointerId);
+    pointerDragging = false;
+    activePointerId = null;
+    activePointerType = null;
+    pointerCanceled = false;
+    holdActive = false;
+    holdTime = 0;
+    chargeLevel = 0;
+    chargeReadyPlayed = false;
+    chargeStartHapticDone = false;
+  });
+
+  function markKeyboardUsed() {
+    lastKeyTime = performance.now();
+    setInputMode('keyboard');
+    AudioEngine.unlock();
+  }
+
   window.addEventListener('keydown', (ev) => {
-    const k = ev.key.toLowerCase();
-    if (k === 'arrowleft' || k === 'a') { keys.left = true; ev.preventDefault(); }
-    else if (k === 'arrowright' || k === 'd') { keys.right = true; ev.preventDefault(); }
-    else if (k === ' ' || k === 'arrowdown' || k === 'enter') {
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    const code = ev.code || '';
+    const k = (ev.key || '').toLowerCase();
+
+    if (k === 'shift' || code === 'ShiftLeft' || code === 'ShiftRight') {
+      keys.fine = true;
+      updateHintKeyHighlights();
+      return;
+    }
+
+    if (code === 'ArrowLeft' || code === 'KeyA' || k === 'arrowleft' || k === 'a') {
       ev.preventDefault();
+      markKeyboardUsed();
+      if (!keys.left) lastMoveDir = -1;
+      keys.left = true;
+      updateHintKeyHighlights();
+    } else if (code === 'ArrowRight' || code === 'KeyD' || k === 'arrowright' || k === 'd') {
+      ev.preventDefault();
+      markKeyboardUsed();
+      if (!keys.right) lastMoveDir = 1;
+      keys.right = true;
+      updateHintKeyHighlights();
+    } else if (code === 'Space' || code === 'ArrowDown' || code === 'Enter' || k === ' ' || k === 'arrowdown' || k === 'enter') {
+      ev.preventDefault();
+      markKeyboardUsed();
       if (gameOver) {
         if (!ev.repeat) resetGame();
-      } else if (!keyDropHeld) {
+      } else if (!keyDropHeld && !ev.repeat) {
         keyDropHeld = true;
+        activePointerType = null;
+        pointerCanceled = false;
         holdActive = true;
         holdTime = 0;
+        chargeLevel = 0;
+        chargeReadyPlayed = false;
+        updateHintKeyHighlights();
       }
-    } else if (k === 's') {
+    } else if (code === 'Escape' || k === 'escape') {
+      if (keyDropHeld || pointerDragging) {
+        ev.preventDefault();
+        keyDropHeld = false;
+        pointerCanceled = pointerDragging;
+        holdActive = false;
+        holdTime = 0;
+        chargeLevel = 0;
+        chargeReadyPlayed = false;
+        updateHintKeyHighlights();
+      }
+    } else if (code === 'KeyS' || k === 's') {
+      if (ev.repeat) return;
       ev.preventDefault();
+      markKeyboardUsed();
       triggerShakeJar();
-    } else if (k === 'l') {
+      pulseButton(shakeBtn);
+    } else if (code === 'KeyL' || k === 'l') {
+      if (ev.repeat) return;
+      ev.preventDefault();
+      markKeyboardUsed();
       toggleLanguage();
-    } else if (k === 'm') {
+      pulseButton(langBtn);
+    } else if (code === 'KeyM' || k === 'm') {
+      if (ev.repeat) return;
+      ev.preventDefault();
+      markKeyboardUsed();
       AudioEngine.toggleMute();
-    } else if (k === 'r') {
+      pulseButton(soundBtn);
+    } else if (code === 'KeyR' || k === 'r') {
+      if (ev.repeat) return;
+      ev.preventDefault();
+      markKeyboardUsed();
       resetGame();
+      pulseButton(restartBtn);
     }
   });
 
   window.addEventListener('keyup', (ev) => {
-    const k = ev.key.toLowerCase();
-    if (k === 'arrowleft' || k === 'a') keys.left = false;
-    else if (k === 'arrowright' || k === 'd') keys.right = false;
-    else if (k === ' ' || k === 'arrowdown' || k === 'enter') {
+    const code = ev.code || '';
+    const k = (ev.key || '').toLowerCase();
+
+    if (k === 'shift' || code === 'ShiftLeft' || code === 'ShiftRight') {
+      keys.fine = false;
+    } else if (code === 'ArrowLeft' || code === 'KeyA' || k === 'arrowleft' || k === 'a') {
+      keys.left = false;
+      if (keys.right) lastMoveDir = 1;
+    } else if (code === 'ArrowRight' || code === 'KeyD' || k === 'arrowright' || k === 'd') {
+      keys.right = false;
+      if (keys.left) lastMoveDir = -1;
+    } else if (code === 'Space' || code === 'ArrowDown' || code === 'Enter' || k === ' ' || k === 'arrowdown' || k === 'enter') {
       if (keyDropHeld) {
         keyDropHeld = false;
         const power = chargeLevel;
         holdActive = false;
         holdTime = 0;
-        dropJelly(power);
+        chargeLevel = 0;
+        chargeReadyPlayed = false;
+        requestDrop(power);
       }
     }
+    updateHintKeyHighlights();
   });
 
-  langBtn.addEventListener('click', toggleLanguage);
-  soundBtn.addEventListener('click', () => AudioEngine.toggleMute());
-  restartBtn.addEventListener('click', () => { AudioEngine.unlock(); resetGame(); });
-  playAgainBtn.addEventListener('click', () => { AudioEngine.unlock(); resetGame(); });
-  shakeBtn.addEventListener('click', triggerShakeJar);
+  window.addEventListener('blur', clearInputState);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) clearInputState();
+  });
+
+  function blurIfPointerClick(ev) {
+    if (ev.detail > 0) ev.currentTarget.blur();
+  }
+
+  langBtn.addEventListener('click', (ev) => { blurIfPointerClick(ev); toggleLanguage(); });
+  soundBtn.addEventListener('click', (ev) => { blurIfPointerClick(ev); AudioEngine.toggleMute(); });
+  restartBtn.addEventListener('click', (ev) => { blurIfPointerClick(ev); AudioEngine.unlock(); resetGame(); });
+  playAgainBtn.addEventListener('click', (ev) => { blurIfPointerClick(ev); AudioEngine.unlock(); resetGame(); });
+  shakeBtn.addEventListener('click', (ev) => { blurIfPointerClick(ev); triggerShakeJar(); });
   window.addEventListener('resize', setupCanvas);
 
   // Boot

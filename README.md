@@ -22,8 +22,9 @@ A zero-dependency, ultra-juiced HTML5 physics jelly merge game demo with crisp d
 
 ## Controls / 操作方式
 
-- **Mouse / Touch / 鼠标或触控**：移动瞄准，点击快速投放；**按住蓄力**，松手高速下砸。
-- **Keyboard / 键盘**：`A`/`D` 或 `←`/`→` 左右移动，`Space`/`↓`/`Enter` 按住蓄力松手投放，`S` 摇一摇，`L` 切换中英文，`M` 静音，`R` 重开。
+- **Mobile / Touch / 手机触控**：滑动瞄准，松手投放；**停住蓄力**高速下砸，**向上拖出瓶口松手取消**；自动切换纯触控提示，不显示键盘快捷键。
+- **Mouse / 鼠标**：移动瞄准，点击快速投放；**按住蓄力**松手下砸，**右键取消**当前蓄力/投放。
+- **Keyboard / 键盘**：`←`/`→` 或 `A`/`D` 平滑加速移动（按住 `Shift` 低速微调，兼容中文输入法键位），`Space`/`↓`/`Enter` 点按投放或按住蓄力（`Esc` 取消），`S` 摇一摇，`L` 切换中英文，`M` 静音，`R` 重开；按键实时高亮并自适应键帽提示。
 
 ## Run Locally / 本地运行
 
