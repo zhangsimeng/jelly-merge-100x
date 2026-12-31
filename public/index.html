@@ -784,6 +784,36 @@
   const DROP_BUFFER_WINDOW = 0.16;
   const MAX_BOUNCE_CHARGES = 8;
 
+  const OMEGA_AIR_DAMP = 1.15;
+  const OMEGA_CONTACT_DAMP = 3.2;
+  const SPIN_COUPLE = 0.55;
+  const MAX_OMEGA = 16;
+  const OMEGA_STOP_EPS = 0.08;
+  const DIZZY_OMEGA_MIN = 6.0;
+  const DIZZY_DUR = 2.4;
+  const DIZZY_MAX_DUR = 3.2;
+  const DIZZY_COOLDOWN = 4.0;
+  const MAX_DIZZY_STARS_ONSCREEN = 4;
+
+  const CHARGE_SWEET_MIN = 0.55;
+  const CHARGE_SWEET_HOLD = 0.30;
+  const OVERCHARGE_DUR = 0.55;
+  const OVERCHARGE_MAX_LEVEL = 1.45;
+  const OVERCHARGE_DRIFT_MIN = 90;
+  const OVERCHARGE_DRIFT_MAX = 190;
+  const OVERCHARGE_SPIN_MIN = 9;
+  const OVERCHARGE_SPIN_MAX = 14;
+  const OVERCHARGE_ANGLE_JITTER = (28 * Math.PI) / 180;
+  const OVERCHARGE_AFTERSHOCK_REST = 0.72;
+  const SLAM_REF_MASS = 1200;
+  const SLAM_MASS_EXP = 0.38;
+  const SLAM_WEDGE_MIN_X = 0.55;
+  const MAX_SLAM_UP_VY = 420;
+
+  const reducedMotionMQ = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  let prefersReducedMotion = Boolean(reducedMotionMQ?.matches);
+  reducedMotionMQ?.addEventListener?.('change', (ev) => { prefersReducedMotion = ev.matches; });
+
   const I18N = {
     en: {
       docTitle: 'JELLY MERGE 100x',
@@ -824,6 +854,8 @@
       kMute: 'Mute',
       kRestart: 'Restart',
       chargeMax: '⚡ MAX!',
+      chargeOver: '🔥 OVERCHARGE!',
+      overchargePopup: 'OVERCHARGE!',
       touchCancel: '↑ Release to cancel',
       goTitle: 'JAR OVERFLOW!',
       goSubBest: 'New personal record smashed!',
@@ -884,6 +916,8 @@
       kMute: '静音',
       kRestart: '重开',
       chargeMax: '⚡ 满力!',
+      chargeOver: '🔥 过充失控!',
+      overchargePopup: '过充！',
       touchCancel: '↑ 松手取消',
       goTitle: '瓶子满啦！',
       goSubBest: '刷新个人最高纪录！',
@@ -919,17 +953,17 @@
   const tr = () => I18N[lang];
 
   const TIERS = [
-    { name: 'Dewdrop Coral', r: 15,  pts: 2,    hi: '#ffc2d1', mid: '#ff5d8f', lo: '#b5174a', glow: 'rgba(255, 93, 143, 0.55)', cheek: 'rgba(255, 220, 232, 0.65)' },
-    { name: 'Berry Rose',    r: 21,  pts: 6,    hi: '#ffccd5', mid: '#e63973', lo: '#8c1240', glow: 'rgba(230, 57, 115, 0.55)', cheek: 'rgba(255, 210, 225, 0.6)' },
-    { name: 'Tangerine',     r: 28,  pts: 14,   hi: '#ffe0b5', mid: '#ff8a3d', lo: '#c2410c', glow: 'rgba(255, 138, 61, 0.55)', cheek: 'rgba(255, 236, 195, 0.65)' },
-    { name: 'Lemon Fizz',    r: 35,  pts: 28,   hi: '#fff9c4', mid: '#ffd43b', lo: '#ca8a04', glow: 'rgba(255, 212, 59, 0.55)', cheek: 'rgba(255, 150, 150, 0.55)' },
-    { name: 'Neon Lime',     r: 43,  pts: 52,   hi: '#e9ffbf', mid: '#80ed45', lo: '#2f9e1f', glow: 'rgba(128, 237, 69, 0.52)', cheek: 'rgba(255, 182, 193, 0.55)' },
-    { name: 'Mint Aqua',     r: 52,  pts: 90,   hi: '#d0fff4', mid: '#26e2b7', lo: '#0b8f74', glow: 'rgba(38, 226, 183, 0.52)', cheek: 'rgba(255, 192, 203, 0.55)' },
-    { name: 'Sapphire',      r: 62,  pts: 150,  hi: '#cce8ff', mid: '#3b9eff', lo: '#1a4fb8', glow: 'rgba(59, 158, 255, 0.54)', cheek: 'rgba(255, 190, 220, 0.5)' },
-    { name: 'Amethyst',      r: 73,  pts: 240,  hi: '#ecd6ff', mid: '#a855f7', lo: '#5b21b6', glow: 'rgba(168, 85, 247, 0.54)', cheek: 'rgba(255, 190, 230, 0.55)' },
-    { name: 'Sakura',        r: 84,  pts: 380,  hi: '#ffe4f2', mid: '#ff70c8', lo: '#b82578', glow: 'rgba(255, 112, 200, 0.56)', cheek: 'rgba(255, 235, 245, 0.65)' },
-    { name: 'Solar Gold',    r: 96,  pts: 600,  hi: '#fff8cc', mid: '#ffbe0b', lo: '#b45309', glow: 'rgba(255, 190, 11, 0.62)', cheek: 'rgba(255, 140, 120, 0.55)' },
-    { name: 'Prismatic',     r: 110, pts: 1000, hi: '#ffffff', mid: '#7cf7ff', lo: '#7a5cff', glow: 'rgba(180, 140, 255, 0.68)', cheek: 'rgba(255, 210, 240, 0.7)', prismatic: true }
+    { name: 'Dewdrop Coral', r: 15,  pts: 2,    hi: '#ffc2d1', mid: '#ff5d8f', lo: '#b5174a', glow: 'rgba(255, 93, 143, 0.55)', cheek: 'rgba(255, 220, 232, 0.65)', trait: { hl: 'drop',      eye: 'dot',         mouth: 'smallO',    acc: 'sprout' } },
+    { name: 'Berry Rose',    r: 21,  pts: 6,    hi: '#ffccd5', mid: '#e63973', lo: '#8c1240', glow: 'rgba(230, 57, 115, 0.55)', cheek: 'rgba(255, 210, 225, 0.6)',  trait: { hl: 'drop',      eye: 'happyArc',    mouth: 'catW',      acc: 'calyx' } },
+    { name: 'Tangerine',     r: 28,  pts: 14,   hi: '#ffe0b5', mid: '#ff8a3d', lo: '#c2410c', glow: 'rgba(255, 138, 61, 0.55)', cheek: 'rgba(255, 236, 195, 0.65)', trait: { hl: 'crescent',  eye: 'bigRound',    mouth: 'halfMoon',  acc: 'bubbles' } },
+    { name: 'Lemon Fizz',    r: 35,  pts: 28,   hi: '#fff9c4', mid: '#ffd43b', lo: '#ca8a04', glow: 'rgba(255, 212, 59, 0.55)', cheek: 'rgba(255, 150, 150, 0.55)', trait: { hl: 'crescent',  eye: 'coolTilt',    mouth: 'smirk',     acc: 'zigGlint' } },
+    { name: 'Neon Lime',     r: 43,  pts: 52,   hi: '#e9ffbf', mid: '#80ed45', lo: '#2f9e1f', glow: 'rgba(128, 237, 69, 0.52)', cheek: 'rgba(255, 182, 193, 0.55)', trait: { hl: 'crescent',  eye: 'starGlint',   mouth: 'openHappy', acc: 'ahoge' } },
+    { name: 'Mint Aqua',     r: 52,  pts: 90,   hi: '#d0fff4', mid: '#26e2b7', lo: '#0b8f74', glow: 'rgba(38, 226, 183, 0.52)', cheek: 'rgba(255, 192, 203, 0.55)', trait: { hl: 'doubleArc', eye: 'sleepy',      mouth: 'wave',      acc: 'iceDiamond' } },
+    { name: 'Sapphire',      r: 62,  pts: 150,  hi: '#cce8ff', mid: '#3b9eff', lo: '#1a4fb8', glow: 'rgba(59, 158, 255, 0.54)', cheek: 'rgba(255, 190, 220, 0.5)',  trait: { hl: 'doubleArc', eye: 'watery',      mouth: 'softSmile', acc: 'waterDrop', bigCheek: true } },
+    { name: 'Amethyst',      r: 73,  pts: 240,  hi: '#ecd6ff', mid: '#a855f7', lo: '#5b21b6', glow: 'rgba(168, 85, 247, 0.54)', cheek: 'rgba(255, 190, 230, 0.55)', trait: { hl: 'doubleArc', eye: 'catSharp',    mouth: 'sideSmirk', acc: 'miniHorns' } },
+    { name: 'Sakura',        r: 84,  pts: 380,  hi: '#ffe4f2', mid: '#ff70c8', lo: '#b82578', glow: 'rgba(255, 112, 200, 0.56)', cheek: 'rgba(255, 235, 245, 0.65)', trait: { hl: 'prism',     eye: 'droopySweet', mouth: 'sweetArc',  acc: 'sakura' } },
+    { name: 'Solar Gold',    r: 96,  pts: 600,  hi: '#fff8cc', mid: '#ffbe0b', lo: '#b45309', glow: 'rgba(255, 190, 11, 0.62)', cheek: 'rgba(255, 140, 120, 0.55)', trait: { hl: 'prism',     eye: 'starPupil',   mouth: 'bigGrin',   acc: 'goldHalo' } },
+    { name: 'Prismatic',     r: 110, pts: 1000, hi: '#ffffff', mid: '#7cf7ff', lo: '#7a5cff', glow: 'rgba(180, 140, 255, 0.68)', cheek: 'rgba(255, 210, 240, 0.7)', prismatic: true, trait: { hl: 'prism', eye: 'prismStar', mouth: 'proudGrin', acc: 'crown' } }
   ];
 
   const tierName = (i) => tr().tiers[i] || TIERS[i].name;
@@ -1237,6 +1271,8 @@
     ctx: null,
     muted: false,
     lastBoingAt: 0,
+    lastDizzyAt: 0,
+    overchargeNodes: null,
 
     unlock() {
       if (this.muted) return;
@@ -1254,7 +1290,8 @@
       this.muted = !this.muted;
       soundIconOn.style.display = this.muted ? 'none' : '';
       soundIconOff.style.display = this.muted ? '' : 'none';
-      if (!this.muted) this.unlock();
+      if (this.muted) this.stopOverchargeHum();
+      else this.unlock();
     },
 
     playDrop(tier) {
@@ -1430,34 +1467,34 @@
       });
     },
 
-    playSlam(power = 0.8) {
+    playSlam(power = 0.8, isOver = false) {
       if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
       const now = this.ctx.currentTime;
       const sub = this.ctx.createOscillator();
       const sGain = this.ctx.createGain();
       sub.type = 'sine';
-      sub.frequency.setValueAtTime(160 + power * 70, now);
-      sub.frequency.exponentialRampToValueAtTime(40, now + 0.22);
+      sub.frequency.setValueAtTime(isOver ? 195 : (160 + power * 70), now);
+      sub.frequency.exponentialRampToValueAtTime(isOver ? 36 : 40, now + (isOver ? 0.32 : 0.22));
       sGain.gain.setValueAtTime(0.001, now);
-      sGain.gain.linearRampToValueAtTime(0.18 + power * 0.14, now + 0.008);
-      sGain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+      sGain.gain.linearRampToValueAtTime(isOver ? 0.30 : (0.18 + Math.min(1, power) * 0.14), now + 0.008);
+      sGain.gain.exponentialRampToValueAtTime(0.001, now + (isOver ? 0.36 : 0.26));
       sub.connect(sGain);
       sGain.connect(this.ctx.destination);
       sub.start(now);
-      sub.stop(now + 0.28);
+      sub.stop(now + (isOver ? 0.38 : 0.28));
 
       const snap = this.ctx.createOscillator();
       const nGain = this.ctx.createGain();
       snap.type = 'triangle';
-      snap.frequency.setValueAtTime(520, now);
-      snap.frequency.exponentialRampToValueAtTime(110, now + 0.09);
+      snap.frequency.setValueAtTime(isOver ? 640 : 520, now);
+      snap.frequency.exponentialRampToValueAtTime(isOver ? 95 : 110, now + (isOver ? 0.13 : 0.09));
       nGain.gain.setValueAtTime(0.001, now);
-      nGain.gain.linearRampToValueAtTime(0.11, now + 0.005);
-      nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+      nGain.gain.linearRampToValueAtTime(isOver ? 0.16 : 0.11, now + 0.005);
+      nGain.gain.exponentialRampToValueAtTime(0.001, now + (isOver ? 0.14 : 0.1));
       snap.connect(nGain);
       nGain.connect(this.ctx.destination);
       snap.start(now);
-      snap.stop(now + 0.11);
+      snap.stop(now + (isOver ? 0.15 : 0.11));
     },
 
     playBouncyBoing(speed, chargeLeft) {
@@ -1538,6 +1575,92 @@
         osc.start(t0);
         osc.stop(t0 + 0.16);
       });
+    },
+
+    playDizzy() {
+      if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+      const ms = performance.now();
+      if (ms - this.lastDizzyAt < 900) return;
+      this.lastDizzyAt = ms;
+      const now = this.ctx.currentTime;
+      [1, 1.035].forEach((ratio, idx) => {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(540 * ratio, now);
+        osc.frequency.linearRampToValueAtTime(670 * ratio, now + 0.09);
+        osc.frequency.linearRampToValueAtTime(470 * ratio, now + 0.21);
+        osc.frequency.linearRampToValueAtTime(595 * ratio, now + 0.34);
+        const peak = idx === 0 ? 0.048 : 0.024;
+        gain.gain.setValueAtTime(0.0005, now);
+        gain.gain.linearRampToValueAtTime(peak, now + 0.035);
+        gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.36);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.38);
+      });
+    },
+
+    updateOverchargeHum(progress) {
+      if (this.muted || !this.ctx || this.ctx.state !== 'running') {
+        this.stopOverchargeHum();
+        return;
+      }
+      const p = Math.max(0, Math.min(1, progress));
+      const now = this.ctx.currentTime;
+      if (!this.overchargeNodes) {
+        const osc = this.ctx.createOscillator();
+        const lfo = this.ctx.createOscillator();
+        const lfoGain = this.ctx.createGain();
+        const filter = this.ctx.createBiquadFilter();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(108, now);
+        lfo.type = 'sine';
+        lfo.frequency.setValueAtTime(10, now);
+        lfoGain.gain.setValueAtTime(8, now);
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(420, now);
+        filter.Q.value = 3.2;
+        gain.gain.setValueAtTime(0.001, now);
+
+        lfo.connect(lfoGain);
+        lfoGain.connect(osc.frequency);
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        lfo.start(now);
+
+        this.overchargeNodes = { osc, lfo, lfoGain, filter, gain };
+      }
+      const n = this.overchargeNodes;
+      n.osc.frequency.setTargetAtTime(108 + p * 127, now, 0.04);
+      n.lfo.frequency.setTargetAtTime(10 + p * 12, now, 0.04);
+      n.lfoGain.gain.setTargetAtTime(8 + p * 10, now, 0.04);
+      n.filter.frequency.setTargetAtTime(420 + p * 540, now, 0.04);
+      n.gain.gain.setTargetAtTime(0.035 + p * 0.05, now, 0.04);
+    },
+
+    stopOverchargeHum() {
+      const n = this.overchargeNodes;
+      if (!n) return;
+      this.overchargeNodes = null;
+      try {
+        if (this.ctx) {
+          const now = this.ctx.currentTime;
+          n.gain.gain.cancelScheduledValues(now);
+          n.gain.gain.setValueAtTime(Math.max(0.0001, n.gain.gain.value), now);
+          n.gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
+          n.osc.stop(now + 0.05);
+          n.lfo.stop(now + 0.05);
+        } else {
+          n.osc.stop();
+          n.lfo.stop();
+        }
+      } catch {}
     }
   };
 
@@ -1577,6 +1700,11 @@
   let trauma = 0;
   let jarTilt = 0;
   let jarTiltVel = 0;
+  let camDipY = 0;
+  let camDipVel = 0;
+  let sweetFlashTimer = 0;
+  let overchargeWarnPlayed = false;
+  let overchargeSparkTimer = 0;
   let dangerTimer = 0;
   let gameOver = false;
   let time = 0;
@@ -1601,6 +1729,10 @@
   let keyMoveHoldTime = 0;
   let keyDropHeld = false;
 
+  const BLOB_N = 20;
+  const blobX = new Float32Array(BLOB_N);
+  const blobY = new Float32Array(BLOB_N);
+
   function clearInputState() {
     keys.left = false;
     keys.right = false;
@@ -1617,6 +1749,9 @@
     chargeLevel = 0;
     chargeReadyPlayed = false;
     chargeStartHapticDone = false;
+    overchargeWarnPlayed = false;
+    overchargeSparkTimer = 0;
+    AudioEngine.stopOverchargeHum();
     bufferedDrop = null;
     updateHintKeyHighlights();
   }
@@ -1710,6 +1845,19 @@
       flashTimer: 0,
       blinkTimer: 1.5 + Math.random() * 3.5,
       blinking: 0,
+      dizzyMeter: 0,
+      dizzyTimer: 0,
+      dizzyCd: 0,
+      inContact: false,
+      overcharged: false,
+      slamAftershock: 0,
+      aftershockArmed: false,
+      aftershockDelay: 0,
+      lookX: 0,
+      lookY: 0,
+      lookTargetX: 0,
+      lookTargetY: 0,
+      lookTimer: 0.4 + Math.random() * 1.4,
       age: 0,
       inDanger: false,
       dead: false
@@ -1752,35 +1900,94 @@
     }
   }
 
-  function triggerSlamShockwave(b, cx, cy, power) {
-    const p = Math.min(1.4, Math.max(0.35, power));
-    const radius = 95 + p * 115;
-    trauma = Math.min(1, trauma + 0.22 + p * 0.3);
-    hitstopTimer = Math.max(hitstopTimer, 0.02 + p * 0.025);
-    AudioEngine.playSlam(p);
-    haptic(14);
-    spawnRing(cx, cy, 12, radius, '#ffe066', 4 + p * 3, 0.36);
-    spawnRing(cx, cy, 6, radius * 0.72, '#ffffff', 2.5, 0.28);
-    spawnImpactSparks(cx, cy, 0, -1, '#ffe066', Math.round(12 + p * 10), 260 + p * 140);
-    addWallFlash('bottom', cx, Math.min(H, cy + 4), '#ffe066', 0.9);
-    b.flashTimer = 0.16;
-    b.impactTimer = 0.38;
-    if (b.kind === 'charge' || p >= 0.65) {
-      spawnPopup(cx, cy - 26, tr().slam, '#ffe875', 18 + Math.round(p * 5));
+  function triggerSlamShockwave(b, cx, cy, power, opts = {}) {
+    const isOver = Boolean(opts.isOver);
+    const mini = Boolean(opts.mini);
+    const aftershock = Boolean(opts.aftershock);
+    const excludeId = opts.excludeId ?? null;
+    const p = isOver
+      ? Math.min(OVERCHARGE_MAX_LEVEL, Math.max(1.0, power))
+      : Math.min(1.0, Math.max(0.25, power));
+    const pNorm = Math.min(1, p);
+    let radius = 110 + pNorm * 125;
+    if (isOver) radius *= 1.25;
+    if (mini) radius *= 0.80;
+    if (aftershock) radius *= 0.72;
+
+    let impMult = isOver ? 1.35 : 1.0;
+    if (mini) impMult *= 0.60;
+    if (aftershock) impMult *= 0.50;
+
+    const motionScale = prefersReducedMotion ? 0.3 : 1;
+    trauma = Math.min(1, trauma + (0.20 + pNorm * 0.28 + (isOver ? 0.16 : 0)) * (aftershock ? 0.6 : (mini ? 0.65 : 1)) * motionScale);
+    camDipVel += (isOver ? 165 : (p >= CHARGE_SWEET_MIN ? 120 : 75)) * (aftershock ? 0.65 : (mini ? 0.65 : 1)) * motionScale;
+
+    if (isOver && !aftershock && !mini) {
+      hitstopTimer = Math.max(hitstopTimer, 0.052);
+    } else if (p >= 0.85 && !aftershock && !mini) {
+      hitstopTimer = Math.max(hitstopTimer, 0.038);
+    } else {
+      hitstopTimer = Math.max(hitstopTimer, 0.018 + pNorm * 0.016);
     }
+
+    AudioEngine.playSlam(p, isOver && !aftershock);
+    haptic(isOver ? 22 : 14);
+    const ringColor = isOver ? '#ff4d7d' : '#ffe066';
+    const subRingColor = isOver ? '#ff9e3d' : '#ffffff';
+    spawnRing(cx, cy, 12, radius, ringColor, (4 + pNorm * 3) * (aftershock ? 0.75 : 1), aftershock ? 0.28 : 0.38);
+    spawnRing(cx, cy, 6, radius * 0.72, subRingColor, 2.5, 0.28);
+    spawnImpactSparks(cx, cy, 0, -1, ringColor, Math.round((12 + pNorm * 10) * (aftershock ? 0.7 : 1)), 260 + pNorm * 150);
+    addWallFlash('bottom', cx, Math.min(H, cy + 4), ringColor, aftershock ? 0.65 : 0.92);
+    if (b && !b.dead) {
+      b.flashTimer = Math.max(b.flashTimer, 0.16);
+      b.impactTimer = Math.max(b.impactTimer, 0.38);
+    }
+    if (isOver && !aftershock && !mini) {
+      spawnPopup(cx, cy - 30, tr().overchargePopup, '#ff7aa2', 24);
+    } else if (!aftershock && !mini && ((b && b.kind === 'charge') || p >= 0.65)) {
+      spawnPopup(cx, cy - 26, tr().slam, '#ffe875', 18 + Math.round(pNorm * 5));
+    }
+
     for (const o of bodies) {
-      if (o.dead || o.id === b.id) continue;
+      if (o.dead || (b && o.id === b.id) || (excludeId !== null && o.id === excludeId)) continue;
       const dx = o.x - cx;
       const dy = o.y - cy;
       const d = Math.hypot(dx, dy) || 1;
-      if (d < radius) {
-        const falloff = 1 - d / radius;
-        const push = falloff * (210 + p * 230);
-        o.vx += (dx / d) * push;
-        o.vy += (dy / d) * push - (120 + p * 90) * falloff;
-        o.impactTimer = Math.max(o.impactTimer, 0.25);
-        triggerSquash(o, 1.24, 0.76, Math.atan2(dy, dx), 0.1);
+      if (d >= radius) continue;
+
+      const falloff = 1 - d / radius;
+      const massFactor = Math.max(0.55, Math.min(1.35, Math.pow(SLAM_REF_MASS / o.mass, SLAM_MASS_EXP)));
+      let ux = dx / d;
+      let uy = dy / d;
+
+      // Wedge split so direct top hits kick large balls sideways instead of pinning them to the floor
+      if (Math.abs(dx) < o.r * 0.45) {
+        const sign = Math.abs(dx) > 1.5 ? (dx > 0 ? 1 : -1) : (o.x < W * 0.5 ? 1 : -1);
+        ux = sign * Math.max(Math.abs(ux), SLAM_WEDGE_MIN_X);
       }
+      if (dy > 0) uy = Math.min(0, uy);
+
+      if (isOver && !aftershock) {
+        const jit = (Math.random() * 2 - 1) * OVERCHARGE_ANGLE_JITTER;
+        const c = Math.cos(jit);
+        const s = Math.sin(jit);
+        const rux = ux * c - uy * s;
+        const ruy = ux * s + uy * c;
+        ux = rux;
+        uy = dy > 0 ? Math.min(0, ruy) : ruy;
+      }
+
+      const push = falloff * (290 + pNorm * 310) * impMult * massFactor;
+      const lift = (190 + pNorm * 200) * falloff * impMult * massFactor;
+      o.vx += ux * push;
+      const nextVy = o.vy + Math.min(0, uy) * push * 0.30 - lift;
+      o.vy = Math.min(o.vy, Math.max(-MAX_SLAM_UP_VY, nextVy));
+      o.omega += (ux >= 0 ? 1 : -1) * (2.2 + pNorm * 2.5) * falloff * (isOver ? 1.55 : 1) * (mini || aftershock ? 0.6 : 1);
+      if (isOver && !aftershock) {
+        o.omega += (Math.random() * 2 - 1) * 4.5 * falloff;
+      }
+      o.impactTimer = Math.max(o.impactTimer, 0.28);
+      triggerSquash(o, 1.24, 0.76, Math.atan2(dy, dx), 0.11);
     }
   }
 
@@ -1928,26 +2135,53 @@
     updateLuckyUI();
   }
 
-  function requestDrop(power = 0) {
+  function requestDrop(power = 0, isOvercharge = false) {
     if (gameOver) return;
     if (dropCooldown <= 0) {
-      dropJelly(power);
+      dropJelly(power, isOvercharge);
     } else if (dropCooldown <= DROP_BUFFER_WINDOW) {
-      bufferedDrop = { power, x: aimX, timer: DROP_BUFFER_WINDOW };
+      bufferedDrop = { power, isOvercharge, x: aimX, timer: DROP_BUFFER_WINDOW };
     }
   }
 
-  function dropJelly(power = 0) {
+  function dropJelly(power = 0, isOvercharge = false) {
     if (gameOver || dropCooldown > 0) return;
     AudioEngine.unlock();
     const x = clampAim(aimX, currentTier, currentKind);
     const y = getSpawnY(currentTier, currentKind);
-    const p = Math.max(0, Math.min(1, power));
-    const vy0 = 56 + p * 860 + (currentKind === 'charge' ? 210 : 0);
-    const b = makeBody(x, y, currentTier, (Math.random() - 0.5) * 14, vy0, currentKind);
+    const isOver = Boolean(isOvercharge || power > 1.02);
+    const p = isOver
+      ? Math.min(OVERCHARGE_MAX_LEVEL, Math.max(1.05, power))
+      : Math.max(0, Math.min(1, power));
+    const vy0 = 56 + p * 880 + (currentKind === 'charge' ? 210 : 0);
+
+    let vx0 = 0;
+    let omega0 = 0;
+    if (isOver) {
+      const driftSign = Math.random() < 0.5 ? -1 : 1;
+      const overFrac = Math.max(0.25, Math.min(1, (p - 1.0) / (OVERCHARGE_MAX_LEVEL - 1.0)));
+      const driftMag = Math.max(
+        OVERCHARGE_DRIFT_MIN,
+        Math.min(
+          OVERCHARGE_DRIFT_MAX,
+          OVERCHARGE_DRIFT_MIN + (OVERCHARGE_DRIFT_MAX - OVERCHARGE_DRIFT_MIN) * (0.35 + 0.65 * Math.random()) * (0.7 + 0.3 * overFrac)
+        )
+      );
+      vx0 = driftSign * driftMag;
+      omega0 = driftSign * (OVERCHARGE_SPIN_MIN + Math.random() * (OVERCHARGE_SPIN_MAX - OVERCHARGE_SPIN_MIN));
+    } else if (p < CHARGE_SWEET_MIN) {
+      vx0 = (Math.random() - 0.5) * 14;
+    }
+
+    const b = makeBody(x, y, currentTier, vx0, vy0, currentKind);
+    b.omega = omega0;
     b.slamPower = Math.max(b.slamPower, p);
-    const stretch = 1.24 + p * 0.26;
-    triggerSquash(b, 1 / stretch, stretch, 0, p * 0.08);
+    if (isOver) {
+      b.overcharged = true;
+      b.slamAftershock = 1;
+    }
+    const stretch = isOver ? 1.52 : (p >= CHARGE_SWEET_MIN ? 1.48 : 1.24 + p * 0.24);
+    triggerSquash(b, 1 / stretch, stretch, 0, Math.min(1.4, p) * 0.08);
     bodies.push(b);
     dropCount++;
     AudioEngine.playDrop(currentTier);
@@ -1964,6 +2198,9 @@
     chargeLevel = 0;
     chargeReadyPlayed = false;
     chargeStartHapticDone = false;
+    overchargeWarnPlayed = false;
+    overchargeSparkTimer = 0;
+    AudioEngine.stopOverchargeHum();
     bufferedDrop = null;
     drawNextPreview();
     updateSpecialPill();
@@ -1982,9 +2219,10 @@
     spawnRing(W / 2, H * 0.58, 24, 250, 'rgba(255, 224, 102, 0.7)', 5, 0.45);
     for (const b of bodies) {
       const dir = (Math.random() - 0.5) * 2;
+      const spinDir = dir >= 0 ? 1 : -1;
       b.vx += dir * (210 + Math.random() * 170);
       b.vy -= 260 + Math.random() * 240;
-      b.omega += dir * 4.2;
+      b.omega += spinDir * (6.2 + Math.random() * 6.0);
       b.impactTimer = 0.45;
       triggerSquash(b, 1.26, 0.76, dir * 0.45, 0.14);
     }
@@ -2023,6 +2261,9 @@
     trauma = 0;
     jarTilt = 0;
     jarTiltVel = 0;
+    camDipY = 0;
+    camDipVel = 0;
+    sweetFlashTimer = 0;
     dangerTimer = 0;
     gameOver = false;
 
@@ -2101,7 +2342,7 @@
           triggerSquash(o, 1.32, 0.72, Math.atan2(dy, dx), 0.16);
         }
       }
-      return;
+      return null;
     }
 
     const nt = Math.min(TIERS.length - 1, baseTier + 1);
@@ -2182,6 +2423,7 @@
     } else if (combo >= 2) {
       spawnPopup(mx, my - 26, tr().combo(combo), combo >= 4 ? '#ff7eb6' : '#ffe066', Math.min(27, 16 + combo * 2));
     }
+    return newBody;
   }
 
   // 120Hz Physics Substep
@@ -2206,10 +2448,11 @@
     // Integrate velocities & positions
     for (const b of bodies) {
       const gMult = b.kind === 'bouncy' && b.bounceCharges > 0 ? 0.94 : 1;
+      b.inContact = false;
+      if (b.aftershockDelay > 0) b.aftershockDelay = Math.max(0, b.aftershockDelay - dt);
       b.vy += GRAVITY * gMult * dt;
       b.vx *= 0.9988;
       b.vy *= 0.9988;
-      b.omega *= 0.993;
       b.x += b.vx * dt;
       b.y += b.vy * dt;
       b.angle += b.omega * dt;
@@ -2218,6 +2461,7 @@
 
     const merges = [];
     const mergeSet = new Set();
+    const pendingSlams = [];
 
     // Iterative circle & wall solver
     const ITERS = 8;
@@ -2231,9 +2475,11 @@
 
         if (b.x < b.r) {
           b.x = b.r;
+          b.inContact = true;
           if (b.vx < -45) {
             const impact = -b.vx;
             if (iter === 0) {
+              b.omega *= 0.88;
               if (isBouncy) {
                 b.bounceCharges--;
                 AudioEngine.playBouncyBoing(impact, b.bounceCharges);
@@ -2249,9 +2495,11 @@
           } else if (b.vx < 0) b.vx = 0;
         } else if (b.x > W - b.r) {
           b.x = W - b.r;
+          b.inContact = true;
           if (b.vx > 45) {
             const impact = b.vx;
             if (iter === 0) {
+              b.omega *= 0.88;
               if (isBouncy) {
                 b.bounceCharges--;
                 AudioEngine.playBouncyBoing(impact, b.bounceCharges);
@@ -2268,8 +2516,10 @@
         }
         if (b.y > H - b.r) {
           b.y = H - b.r;
+          b.inContact = true;
           if (b.vy > 45) {
             const impact = b.vy;
+            let useAftershockRest = false;
             if (iter === 0) {
               if (isBouncy && impact > 140) {
                 b.bounceCharges--;
@@ -2287,22 +2537,40 @@
                 addWallFlash('bottom', b.x, H, isBouncy ? '#5ef2d6' : TIERS[b.tier].hi, impact / 700);
                 spawnImpactSparks(b.x, H - 2, 0, -1, TIERS[b.tier].hi, 5, 130);
               }
-              if (!b.slamUsed && b.slamPower > 0.24 && impact > 240) {
+              if (!b.slamUsed && b.slamPower > 0.24 && impact > 220) {
                 b.slamUsed = true;
-                triggerSlamShockwave(b, b.x, H - 4, b.slamPower);
+                pendingSlams.push({ b, cx: b.x, cy: H - 4, power: b.slamPower, isOver: b.overcharged, mini: false, aftershock: false });
+                if (b.overcharged && b.slamAftershock > 0) {
+                  useAftershockRest = true;
+                  b.aftershockArmed = true;
+                  b.aftershockDelay = 0.14;
+                }
+              } else if (b.aftershockArmed && b.slamAftershock > 0 && b.aftershockDelay <= 0 && impact > 150) {
+                b.slamAftershock = 0;
+                b.aftershockArmed = false;
+                pendingSlams.push({ b, cx: b.x, cy: H - 4, power: b.slamPower, isOver: true, mini: false, aftershock: true });
               }
+              b.vx *= isBouncy ? 0.96 : 0.91;
+              b.omega = b.omega * 0.65 + (b.vx / b.r) * 0.35;
             }
-            b.vy = -b.vy * floorRest;
-            b.vx *= isBouncy ? 0.96 : 0.91;
-            b.omega = b.vx / b.r;
+            const effFloorRest = useAftershockRest ? OVERCHARGE_AFTERSHOCK_REST : floorRest;
+            b.vy = -Math.min(useAftershockRest ? 540 : 9999, b.vy * effFloorRest);
           } else {
             b.vy = 0;
-            b.vx *= 0.94;
-            b.omega = b.vx / b.r;
+            if (iter === 0) {
+              b.vx *= 0.94;
+              b.omega += ((b.vx / b.r) - b.omega) * Math.min(1, 10 * dt);
+              if (Math.abs(b.vx) < 8) {
+                b.vx *= 0.85;
+                if (Math.abs(b.vx) < 0.4) b.vx = 0;
+                if (Math.abs(b.omega) < 0.6) b.omega *= 0.85;
+              }
+            }
           }
         }
         if (b.y < b.r) {
           b.y = b.r;
+          b.inContact = true;
           if (b.vy < 0) b.vy = -b.vy * (isBouncy ? 0.7 : 0.25);
         }
       }
@@ -2323,6 +2591,23 @@
           const canWild = a.kind === 'wild' || b.kind === 'wild';
           if ((a.tier === b.tier || canWild) && distSq <= (minD + 1.8) * (minD + 1.8)) {
             if (!mergeSet.has(a.id) && !mergeSet.has(b.id)) {
+              const aSlam = !a.slamUsed && a.slamPower > 0.24;
+              const bSlam = !b.slamUsed && b.slamPower > 0.24;
+              if (aSlam || bSlam) {
+                const slammer = (aSlam && (!bSlam || a.slamPower >= b.slamPower)) ? a : b;
+                a.slamUsed = true;
+                b.slamUsed = true;
+                pendingSlams.push({
+                  b: slammer,
+                  cx: (a.x + b.x) * 0.5,
+                  cy: (a.y + b.y) * 0.5,
+                  power: slammer.slamPower,
+                  isOver: slammer.overcharged,
+                  mini: true,
+                  aftershock: false,
+                  mergePairIds: [a.id, b.id]
+                });
+              }
               mergeSet.add(a.id);
               mergeSet.add(b.id);
               merges.push([a, b]);
@@ -2338,6 +2623,9 @@
           const invA = 1 / a.mass;
           const invB = 1 / b.mass;
           const invSum = invA + invB;
+
+          a.inContact = true;
+          b.inContact = true;
 
           // Positional correction
           const slop = 0.14;
@@ -2356,26 +2644,43 @@
 
           const aBouncy = a.kind === 'bouncy' && a.bounceCharges > 0;
           const bBouncy = b.kind === 'bouncy' && b.bounceCharges > 0;
-          const rest = Math.abs(velAlongNormal) < 40
+          const triggerAOver = iter === 0 && !a.slamUsed && a.overcharged && a.slamAftershock > 0 && -velAlongNormal > 180;
+          const triggerBOver = iter === 0 && !b.slamUsed && b.overcharged && b.slamAftershock > 0 && -velAlongNormal > 180;
+          let rest = Math.abs(velAlongNormal) < 40
             ? 0
             : ((aBouncy || bBouncy) ? 0.84 : 0.30);
-          const jImp = (-(1 + rest) * velAlongNormal) / invSum;
+          if (triggerAOver || triggerBOver) {
+            rest = Math.max(rest, OVERCHARGE_AFTERSHOCK_REST);
+          }
+          let jImp = (-(1 + rest) * velAlongNormal) / invSum;
+          if (triggerAOver || triggerBOver) {
+            const maxJ = 560 / Math.max(invA, invB, 0.0001);
+            if (jImp > maxJ) jImp = maxJ;
+          }
           a.vx -= jImp * nx * invA;
           a.vy -= jImp * ny * invA;
           b.vx += jImp * nx * invB;
           b.vy += jImp * ny * invB;
 
-          // Tangential friction + spin
+          // Coupled tangential surface friction + spin
           const tx = -ny;
           const ty = nx;
           const vt = rvx * tx + rvy * ty;
-          const jt = Math.max(-jImp * 0.22, Math.min(jImp * 0.22, -vt / invSum));
+          const vtSurf = vt - (a.omega * a.r + b.omega * b.r) * SPIN_COUPLE;
+          const invIa = 2 / (a.mass * a.r * a.r);
+          const invIb = 2 / (b.mass * b.r * b.r);
+          const torqueGain = 0.45;
+          const invSumT = invA + invB + SPIN_COUPLE * torqueGain * (invIa * a.r * a.r + invIb * b.r * b.r);
+          const mu = (aBouncy || bBouncy) ? 0.14 : 0.20;
+          const jt = Math.max(-jImp * mu, Math.min(jImp * mu, -vtSurf / invSumT));
           a.vx -= jt * tx * invA;
           a.vy -= jt * ty * invA;
           b.vx += jt * tx * invB;
           b.vy += jt * ty * invB;
-          a.omega += (jt * 0.0026) / a.r;
-          b.omega -= (jt * 0.0026) / b.r;
+          if (Math.abs(vtSurf) > 2.5 || Math.abs(velAlongNormal) >= 12) {
+            a.omega -= jt * a.r * invIa * torqueGain;
+            b.omega -= jt * b.r * invIb * torqueGain;
+          }
 
           if (iter === 0 && velAlongNormal < -140) {
             const impact = -velAlongNormal;
@@ -2400,22 +2705,103 @@
               spawnImpactSparks(cx, cy, tx, ty, TIERS[Math.min(a.tier, b.tier)].hi, 5, 140);
               spawnRing(cx, cy, 4, 24 + amt * 45, 'rgba(255,255,255,0.45)', 2, 0.22);
             }
-            if (!a.slamUsed && a.slamPower > 0.24 && impact > 200) {
+            if (!a.slamUsed && a.slamPower > 0.24 && impact > 180) {
               a.slamUsed = true;
-              triggerSlamShockwave(a, cx, cy, a.slamPower);
+              pendingSlams.push({ b: a, cx, cy, power: a.slamPower, isOver: a.overcharged, mini: false, aftershock: false });
+              if (a.overcharged && a.slamAftershock > 0) {
+                a.aftershockArmed = true;
+                a.aftershockDelay = 0.14;
+              }
+            } else if (a.aftershockArmed && a.slamAftershock > 0 && a.aftershockDelay <= 0 && impact > 150) {
+              a.slamAftershock = 0;
+              a.aftershockArmed = false;
+              pendingSlams.push({ b: a, cx, cy, power: a.slamPower, isOver: true, mini: false, aftershock: true });
             }
-            if (!b.slamUsed && b.slamPower > 0.24 && impact > 200) {
+            if (!b.slamUsed && b.slamPower > 0.24 && impact > 180) {
               b.slamUsed = true;
-              triggerSlamShockwave(b, cx, cy, b.slamPower);
+              pendingSlams.push({ b, cx, cy, power: b.slamPower, isOver: b.overcharged, mini: false, aftershock: false });
+              if (b.overcharged && b.slamAftershock > 0) {
+                b.aftershockArmed = true;
+                b.aftershockDelay = 0.14;
+              }
+            } else if (b.aftershockArmed && b.slamAftershock > 0 && b.aftershockDelay <= 0 && impact > 150) {
+              b.slamAftershock = 0;
+              b.aftershockArmed = false;
+              pendingSlams.push({ b, cx, cy, power: b.slamPower, isOver: true, mini: false, aftershock: true });
             }
           }
         }
       }
     }
 
+    const mergedMap = new Map();
     if (merges.length > 0) {
-      for (const [a, b] of merges) handleMerge(a, b);
+      for (const [a, b] of merges) {
+        const nb = handleMerge(a, b);
+        if (nb) {
+          mergedMap.set(a.id, nb.id);
+          mergedMap.set(b.id, nb.id);
+        }
+      }
       bodies = bodies.filter((b) => !b.dead);
+    }
+
+    // Deferred slam shockwaves run AFTER constraint iterations so impulses aren't swallowed
+    if (pendingSlams.length > 0) {
+      for (const slam of pendingSlams) {
+        let excludeId = null;
+        if (slam.mini && slam.mergePairIds) {
+          excludeId = mergedMap.get(slam.mergePairIds[0]) ?? null;
+        }
+        triggerSlamShockwave(slam.b, slam.cx, slam.cy, slam.power, {
+          isOver: slam.isOver,
+          mini: slam.mini,
+          aftershock: slam.aftershock,
+          excludeId
+        });
+      }
+    }
+
+    // Angular damping, cap, soft stop deadzone, and dizzy accumulation
+    const airDamp = Math.exp(-OMEGA_AIR_DAMP * dt);
+    for (const b of bodies) {
+      if (b.dead) continue;
+      b.omega *= airDamp;
+      if (b.inContact) {
+        const cDamp = (b.kind === 'bouncy' && b.bounceCharges > 0)
+          ? OMEGA_CONTACT_DAMP * 0.5
+          : OMEGA_CONTACT_DAMP;
+        b.omega *= Math.exp(-cDamp * dt);
+      }
+      if (b.omega > MAX_OMEGA) b.omega = MAX_OMEGA;
+      else if (b.omega < -MAX_OMEGA) b.omega = -MAX_OMEGA;
+      if (Math.abs(b.omega) < OMEGA_STOP_EPS) {
+        b.omega *= 0.85;
+        if (Math.abs(b.omega) < 0.004) b.omega = 0;
+      }
+
+      if (b.dizzyCd > 0) b.dizzyCd = Math.max(0, b.dizzyCd - dt);
+      const absW = Math.abs(b.omega);
+      if (b.dizzyTimer > 0) {
+        b.dizzyTimer -= dt;
+        if (absW >= DIZZY_OMEGA_MIN) {
+          b.dizzyTimer = Math.min(DIZZY_MAX_DUR, b.dizzyTimer + (absW - DIZZY_OMEGA_MIN) * dt * 0.28);
+        }
+        if (b.dizzyTimer <= 0) {
+          b.dizzyTimer = 0;
+          b.dizzyMeter = 0;
+          b.dizzyCd = DIZZY_COOLDOWN;
+        }
+      } else if (b.dizzyCd <= 0 && absW >= DIZZY_OMEGA_MIN) {
+        b.dizzyMeter += (absW - DIZZY_OMEGA_MIN) * dt * 0.45;
+        if (b.dizzyMeter >= 1.0) {
+          b.dizzyMeter = 0;
+          b.dizzyTimer = DIZZY_DUR;
+          AudioEngine.playDizzy();
+        }
+      } else {
+        b.dizzyMeter = Math.max(0, b.dizzyMeter - 0.6 * dt);
+      }
     }
 
     // Danger line check
@@ -2442,35 +2828,104 @@
         const queued = bufferedDrop;
         bufferedDrop = null;
         aimX = clampAim(queued.x);
-        dropJelly(queued.power);
+        dropJelly(queued.power, queued.isOvercharge);
       } else if (bufferedDrop.timer <= 0 || gameOver) {
         bufferedDrop = null;
       }
     }
     spawnScale += (1 - spawnScale) * Math.min(1, dt * 14);
 
-    // Hold-to-charge power meter (adaptive delay for touch vs mouse/keyboard)
+    // Hold-to-charge 4-tier power meter: normal -> light -> sweet-spot hold -> overcharge forced release
     const chargeDelay = activePointerType === 'touch'
       ? TOUCH_CHARGE_DELAY
       : (keyDropHeld ? KEY_CHARGE_DELAY : MOUSE_CHARGE_DELAY);
     if (holdActive && !pointerCanceled && !gameOver && dropCooldown <= 0.08) {
       holdTime += dt;
-      if (holdTime > chargeDelay) {
-        const prevCharge = chargeLevel;
-        chargeLevel = Math.min(1, (holdTime - chargeDelay) / CHARGE_FULL_TIME);
-        if (!chargeStartHapticDone && chargeLevel >= 0.05) {
-          chargeStartHapticDone = true;
-          haptic(8);
-        }
-        if (!chargeReadyPlayed && prevCharge < 0.99 && chargeLevel >= 0.99) {
-          chargeReadyPlayed = true;
-          AudioEngine.playChargeReady();
-          haptic(18);
+      const chargeTime = holdTime - chargeDelay;
+      if (chargeTime > 0) {
+        const sweetEnd = CHARGE_FULL_TIME + CHARGE_SWEET_HOLD;
+        const overEnd = sweetEnd + OVERCHARGE_DUR;
+        if (chargeTime <= CHARGE_FULL_TIME) {
+          chargeLevel = chargeTime / CHARGE_FULL_TIME;
+          if (!chargeStartHapticDone && chargeLevel >= 0.05) {
+            chargeStartHapticDone = true;
+            haptic(8);
+          }
+        } else if (chargeTime <= sweetEnd) {
+          chargeLevel = 1.0;
+          if (!chargeReadyPlayed) {
+            chargeReadyPlayed = true;
+            sweetFlashTimer = 0.28;
+            AudioEngine.playChargeReady();
+            haptic(18);
+            const sx0 = clampAim(aimX, currentTier, currentKind);
+            const sy0 = getSpawnY(currentTier, currentKind);
+            const sr0 = getPreviewRadius(currentTier, currentKind);
+            spawnRing(sx0, sy0, sr0 * 0.9, sr0 + 26, '#ffe885', 3.2, 0.30);
+          }
+        } else if (chargeTime < overEnd) {
+          const overT = (chargeTime - sweetEnd) / OVERCHARGE_DUR;
+          chargeLevel = 1.0 + overT * (OVERCHARGE_MAX_LEVEL - 1.0);
+          if (!overchargeWarnPlayed) {
+            overchargeWarnPlayed = true;
+            haptic([12, 24, 16]);
+          }
+          AudioEngine.updateOverchargeHum(overT);
+          overchargeSparkTimer -= dt;
+          if (overchargeSparkTimer <= 0) {
+            overchargeSparkTimer = 0.055;
+            const hx = clampAim(aimX, currentTier, currentKind);
+            const hy = getSpawnY(currentTier, currentKind);
+            const hr = getPreviewRadius(currentTier, currentKind);
+            const count = prefersReducedMotion ? 1 : 2;
+            for (let k = 0; k < count; k++) {
+              const ang = Math.random() * Math.PI * 2;
+              const spd = 75 + Math.random() * 110;
+              particles.push({
+                x: hx + Math.cos(ang) * (hr + 4),
+                y: hy + Math.sin(ang) * (hr + 4),
+                vx: Math.cos(ang) * spd,
+                vy: Math.sin(ang) * spd - 45,
+                r: 2.0 + Math.random() * 2.4,
+                color: k === 0 ? '#ff4d7d' : '#ffa94d',
+                star: false,
+                rot: 0,
+                vrot: 0,
+                life: 0,
+                maxLife: 0.22 + Math.random() * 0.14
+              });
+            }
+          }
+        } else {
+          // Auto jittery slip-release at ~1.73s overcharge limit
+          const pid = activePointerId;
+          AudioEngine.stopOverchargeHum();
+          releaseCaptureSafe(pid);
+          pointerDragging = false;
+          activePointerId = null;
+          activePointerType = null;
+          keyDropHeld = false;
+          holdActive = false;
+          holdTime = 0;
+          chargeLevel = 0;
+          chargeReadyPlayed = false;
+          chargeStartHapticDone = false;
+          overchargeWarnPlayed = false;
+          overchargeSparkTimer = 0;
+          updateHintKeyHighlights();
+          dropJelly(OVERCHARGE_MAX_LEVEL, true);
         }
       }
     } else {
       chargeLevel = Math.max(0, chargeLevel - dt * 9);
+      if (overchargeWarnPlayed || AudioEngine.overchargeNodes) {
+        overchargeWarnPlayed = false;
+        overchargeSparkTimer = 0;
+        AudioEngine.stopOverchargeHum();
+      }
     }
+
+    if (sweetFlashTimer > 0) sweetFlashTimer = Math.max(0, sweetFlashTimer - dt);
 
     if (comboTimer > 0) {
       comboTimer -= dt;
@@ -2490,6 +2945,14 @@
     jarTiltVel += tiltAcc * dt;
     jarTilt += jarTiltVel * dt;
 
+    const dipAcc = -360 * camDipY - 22 * camDipVel;
+    camDipVel += dipAcc * dt;
+    camDipY += camDipVel * dt;
+    if (Math.abs(camDipY) < 0.02 && Math.abs(camDipVel) < 0.05) {
+      camDipY = 0;
+      camDipVel = 0;
+    }
+
     // Rolling score counter
     if (displayScore < score) {
       const diff = score - displayScore;
@@ -2500,6 +2963,7 @@
     bestEl.textContent = String(best);
 
     // Extra-bouncy jelly springs (low damping -> lively multi-bounce wobble!)
+    const allowGlance = bodies.length <= 25 && !prefersReducedMotion;
     for (const b of bodies) {
       const k = 440;
       const d = 9.0;
@@ -2523,6 +2987,53 @@
           b.blinking = 0.13;
           b.blinkTimer = 2.0 + Math.random() * 3.8;
         }
+      }
+
+      if (allowGlance && b.kind !== 'wild' && !b.inDanger && b.dizzyTimer <= 0 && b.impactTimer <= 0 && b.joyTimer <= 0) {
+        b.lookTimer -= dt;
+        if (b.lookTimer <= 0) {
+          b.lookTimer = 1.35 + Math.random() * 0.4;
+          let bestD2 = 260 * 260;
+          let targetDx = 0;
+          let targetDy = 0;
+          let found = false;
+          for (let j = 0; j < bodies.length; j++) {
+            const o = bodies[j];
+            if (o.dead || o.id === b.id || o.kind === 'wild' || o.tier !== b.tier) continue;
+            const ddx = o.x - b.x;
+            const ddy = o.y - b.y;
+            const d2 = ddx * ddx + ddy * ddy;
+            if (d2 > 1 && d2 < bestD2) {
+              bestD2 = d2;
+              targetDx = ddx;
+              targetDy = ddy;
+              found = true;
+            }
+          }
+          if (found) {
+            const invD = 1 / Math.sqrt(bestD2);
+            const wx = targetDx * invD;
+            const wy = targetDy * invD;
+            const rot = -b.angle * 0.65;
+            const cs = Math.cos(rot);
+            const sn = Math.sin(rot);
+            const mag = b.r * 0.042;
+            b.lookTargetX = (wx * cs - wy * sn) * mag;
+            b.lookTargetY = (wx * sn + wy * cs) * mag;
+          } else {
+            b.lookTargetX = 0;
+            b.lookTargetY = 0;
+          }
+        }
+        const lerpK = Math.min(1, dt * 8);
+        b.lookX += (b.lookTargetX - b.lookX) * lerpK;
+        b.lookY += (b.lookTargetY - b.lookY) * lerpK;
+      } else {
+        b.lookTargetX = 0;
+        b.lookTargetY = 0;
+        const decay = Math.max(0, 1 - dt * 10);
+        b.lookX *= decay;
+        b.lookY *= decay;
       }
     }
 
@@ -2577,32 +3088,517 @@
     return bestY;
   }
 
-  // Smooth organic soft-body jelly contour (20 radial points modulated by harmonic wobble)
+  // Smooth organic soft-body jelly contour (20 radial points using pre-allocated buffers)
   function traceJellyBlob(g, r, wobblePhase, wobbleAmp) {
     if (!wobbleAmp || wobbleAmp < 0.008) {
       g.beginPath();
       g.arc(0, 0, r, 0, Math.PI * 2);
       return;
     }
-    const N = 20;
-    const pts = [];
-    for (let i = 0; i < N; i++) {
-      const a = (Math.PI * 2 * i) / N;
+    for (let i = 0; i < BLOB_N; i++) {
+      const a = (Math.PI * 2 * i) / BLOB_N;
       const mod =
         Math.cos(a * 2 - wobblePhase) * wobbleAmp * 0.65 +
         Math.sin(a * 3 + wobblePhase * 1.25) * wobbleAmp * 0.35;
       const rr = r * (1 + mod);
-      pts.push({ x: Math.cos(a) * rr, y: Math.sin(a) * rr });
+      blobX[i] = Math.cos(a) * rr;
+      blobY[i] = Math.sin(a) * rr;
     }
     g.beginPath();
-    const last = pts[N - 1];
-    g.moveTo((last.x + pts[0].x) * 0.5, (last.y + pts[0].y) * 0.5);
-    for (let i = 0; i < N; i++) {
-      const cur = pts[i];
-      const nxt = pts[(i + 1) % N];
-      g.quadraticCurveTo(cur.x, cur.y, (cur.x + nxt.x) * 0.5, (cur.y + nxt.y) * 0.5);
+    const last = BLOB_N - 1;
+    g.moveTo((blobX[last] + blobX[0]) * 0.5, (blobY[last] + blobY[0]) * 0.5);
+    for (let i = 0; i < BLOB_N; i++) {
+      const nxt = (i + 1) % BLOB_N;
+      g.quadraticCurveTo(blobX[i], blobY[i], (blobX[i] + blobX[nxt]) * 0.5, (blobY[i] + blobY[nxt]) * 0.5);
     }
     g.closePath();
+  }
+
+  function drawHighlight(g, r, hlType, angle, vx, vy, id, minimal) {
+    // World-top-left anchored specular highlight with subtle refractive shift from spin & velocity
+    const refX = Math.max(-r * 0.06, Math.min(r * 0.06, Math.sin(angle) * r * 0.032 + vx * r * 0.000045));
+    const refY = Math.max(-r * 0.06, Math.min(r * 0.06, (Math.cos(angle) - 1) * r * 0.025 + vy * r * 0.000045));
+    const breathe = minimal ? 1 : (0.9 + 0.1 * Math.sin(time * 2.2 + id * 1.7));
+
+    g.save();
+    g.translate(refX, refY);
+    if (hlType === 'drop') {
+      g.fillStyle = `rgba(255, 255, 255, ${(0.84 * breathe).toFixed(3)})`;
+      g.beginPath();
+      g.arc(-r * 0.33, -r * 0.35, Math.max(1.8, r * 0.16), 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = `rgba(255, 255, 255, ${(0.66 * breathe).toFixed(3)})`;
+      g.beginPath();
+      g.arc(-r * 0.50, -r * 0.12, Math.max(1.1, r * 0.07), 0, Math.PI * 2);
+      g.fill();
+    } else if (hlType === 'crescent') {
+      g.save();
+      g.translate(-r * 0.28, -r * 0.32);
+      g.rotate(-0.66);
+      g.strokeStyle = `rgba(255, 255, 255, ${(0.78 * breathe).toFixed(3)})`;
+      g.lineWidth = Math.max(2, r * 0.12);
+      g.lineCap = 'round';
+      g.beginPath();
+      g.arc(0, r * 0.22, r * 0.36, Math.PI * 1.18, Math.PI * 1.82);
+      g.stroke();
+      g.restore();
+      g.fillStyle = `rgba(255, 255, 255, ${(0.82 * breathe).toFixed(3)})`;
+      g.beginPath();
+      g.arc(-r * 0.54, -r * 0.06, Math.max(1.2, r * 0.062), 0, Math.PI * 2);
+      g.fill();
+    } else if (hlType === 'doubleArc') {
+      g.strokeStyle = `rgba(255, 255, 255, ${(0.78 * breathe).toFixed(3)})`;
+      g.lineWidth = Math.max(2, r * 0.09);
+      g.lineCap = 'round';
+      g.beginPath();
+      g.arc(0, 0, r * 0.68, Math.PI * 1.06, Math.PI * 1.38);
+      g.stroke();
+      g.strokeStyle = `rgba(255, 255, 255, ${(0.46 * breathe).toFixed(3)})`;
+      g.lineWidth = Math.max(1.4, r * 0.055);
+      g.beginPath();
+      g.arc(0, 0, r * 0.54, Math.PI * 1.14, Math.PI * 1.44);
+      g.stroke();
+      g.fillStyle = `rgba(255, 255, 255, ${(0.88 * breathe).toFixed(3)})`;
+      g.beginPath();
+      g.arc(-r * 0.58, -r * 0.05, Math.max(1.3, r * 0.055), 0, Math.PI * 2);
+      g.fill();
+    } else {
+      // Prism ribbon + twinkling specular star for T8~T10
+      g.save();
+      g.rotate(-0.62);
+      g.fillStyle = `rgba(255, 255, 255, ${(0.46 * breathe).toFixed(3)})`;
+      g.beginPath();
+      g.ellipse(-r * 0.05, -r * 0.44, r * 0.40, r * 0.11, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = `rgba(255, 245, 195, ${(0.34 * breathe).toFixed(3)})`;
+      g.beginPath();
+      g.ellipse(r * 0.12, -r * 0.34, r * 0.24, r * 0.055, 0, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+      const sSize = r * (0.125 + 0.025 * Math.sin(time * 4.2 + id));
+      drawStar(g, -r * 0.42, -r * 0.42, sSize, time * 0.8 + id * 0.3, `rgba(255, 255, 255, ${(0.92 * breathe).toFixed(3)})`);
+    }
+    g.restore();
+  }
+
+  function drawDizzySpirals(g, ex, ey, eyeR, phase) {
+    g.lineWidth = Math.max(1.2, eyeR * 0.28);
+    g.strokeStyle = '#241432';
+    g.lineCap = 'round';
+    const maxR = eyeR * 1.18;
+    const steps = 16;
+    const maxT = Math.PI * 4;
+    for (let s = 0; s < 2; s++) {
+      const ox = s === 0 ? -ex : ex;
+      g.beginPath();
+      for (let i = 0; i <= steps; i++) {
+        const u = i / steps;
+        const a = u * maxT + phase;
+        const rr = u * maxR;
+        const px = ox + Math.cos(a) * rr;
+        const py = ey + Math.sin(a) * rr;
+        if (i === 0) g.moveTo(px, py);
+        else g.lineTo(px, py);
+      }
+      g.stroke();
+    }
+  }
+
+  function drawDizzyOrbitStars(g, r, phase) {
+    const oy = -r * 1.04;
+    const rx = r * 0.60;
+    const ry = r * 0.20;
+    const starR = Math.max(5.5, r * 0.22);
+    for (let i = 0; i < 2; i++) {
+      const a = phase + i * Math.PI;
+      const sx = Math.cos(a) * rx;
+      const sy = oy + Math.sin(a) * ry;
+      const depth = 0.80 + 0.28 * Math.sin(a);
+      drawStar(g, sx, sy, starR * depth + 1.4, a * 0.8, 'rgba(20, 12, 34, 0.72)');
+      drawStar(g, sx, sy, starR * depth, a * 0.8, i === 0 ? '#ffe866' : '#8ef7ff');
+    }
+  }
+
+  function drawTierEyes(g, eyeType, ex, ey, eyeR, lookX, lookY, tier) {
+    const lx = lookX;
+    const ly = lookY;
+    g.strokeStyle = '#241432';
+    g.fillStyle = '#241432';
+    g.lineCap = 'round';
+
+    if (eyeType === 'dot') {
+      const dr = eyeR * 0.94;
+      for (let s = 0; s < 2; s++) {
+        const ox = (s === 0 ? -ex : ex) + lx;
+        g.beginPath();
+        g.arc(ox, ey + ly, dr, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = '#ffffff';
+        g.beginPath();
+        g.arc(ox - dr * 0.3, ey + ly - dr * 0.32, dr * 0.36, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = '#241432';
+      }
+    } else if (eyeType === 'happyArc') {
+      g.lineWidth = Math.max(1.6, eyeR * 0.42);
+      for (let s = 0; s < 2; s++) {
+        const ox = (s === 0 ? -ex : ex) + lx * 0.6;
+        g.beginPath();
+        g.arc(ox, ey + ly + eyeR * 0.36, eyeR * 0.95, Math.PI * 1.14, Math.PI * 1.86);
+        g.stroke();
+      }
+    } else if (eyeType === 'bigRound') {
+      const br = eyeR * 1.18;
+      for (let s = 0; s < 2; s++) {
+        const ox = (s === 0 ? -ex : ex) + lx;
+        g.beginPath();
+        g.arc(ox, ey + ly, br, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = '#ffffff';
+        g.beginPath();
+        g.arc(ox - br * 0.3, ey + ly - br * 0.3, br * 0.4, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = '#241432';
+      }
+    } else if (eyeType === 'coolTilt') {
+      g.lineWidth = Math.max(1.4, eyeR * 0.34);
+      for (let s = 0; s < 2; s++) {
+        const dir = s === 0 ? -1 : 1;
+        const ox = dir * ex + lx;
+        g.beginPath();
+        g.arc(ox, ey + ly + eyeR * 0.1, eyeR * 0.92, 0.05, Math.PI - 0.05);
+        g.fill();
+        // Slanted cool brow
+        g.beginPath();
+        g.moveTo(ox - eyeR * 1.05, ey - eyeR * 0.72 + dir * eyeR * 0.2);
+        g.lineTo(ox + eyeR * 1.05, ey - eyeR * 0.72 - dir * eyeR * 0.2);
+        g.stroke();
+      }
+    } else if (eyeType === 'starGlint') {
+      const sr = eyeR * 1.1;
+      for (let s = 0; s < 2; s++) {
+        const ox = (s === 0 ? -ex : ex) + lx;
+        g.beginPath();
+        g.arc(ox, ey + ly, sr, 0, Math.PI * 2);
+        g.fill();
+        drawStar(g, ox - sr * 0.12, ey + ly - sr * 0.14, sr * 0.62, 0, '#fff7b8');
+        g.fillStyle = '#241432';
+      }
+    } else if (eyeType === 'sleepy') {
+      g.lineWidth = Math.max(1.5, eyeR * 0.36);
+      for (let s = 0; s < 2; s++) {
+        const ox = (s === 0 ? -ex : ex) + lx * 0.65;
+        g.beginPath();
+        g.arc(ox, ey + ly, eyeR * 0.92, 0.12, Math.PI - 0.12);
+        g.fill();
+        g.beginPath();
+        g.moveTo(ox - eyeR * 1.15, ey + ly + eyeR * 0.04);
+        g.lineTo(ox + eyeR * 1.15, ey + ly + eyeR * 0.04);
+        g.stroke();
+      }
+    } else if (eyeType === 'watery') {
+      const wr = eyeR * 1.16;
+      for (let s = 0; s < 2; s++) {
+        const ox = (s === 0 ? -ex : ex) + lx;
+        g.beginPath();
+        g.arc(ox, ey + ly, wr, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = '#ffffff';
+        g.beginPath();
+        g.arc(ox - wr * 0.28, ey + ly - wr * 0.32, wr * 0.38, 0, Math.PI * 2);
+        g.fill();
+        g.beginPath();
+        g.arc(ox + wr * 0.32, ey + ly + wr * 0.32, wr * 0.22, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = '#241432';
+      }
+    } else if (eyeType === 'catSharp') {
+      for (let s = 0; s < 2; s++) {
+        const dir = s === 0 ? -1 : 1;
+        const ox = dir * ex + lx;
+        g.save();
+        g.translate(ox, ey + ly);
+        g.rotate(dir * -0.18);
+        g.beginPath();
+        g.ellipse(0, 0, eyeR * 1.15, eyeR * 0.88, 0, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = '#f5d0fe';
+        g.beginPath();
+        g.ellipse(0, 0, eyeR * 0.26, eyeR * 0.72, 0, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = '#241432';
+        g.restore();
+      }
+    } else if (eyeType === 'droopySweet') {
+      g.lineWidth = Math.max(1.5, eyeR * 0.32);
+      for (let s = 0; s < 2; s++) {
+        const dir = s === 0 ? -1 : 1;
+        const ox = dir * ex + lx;
+        g.beginPath();
+        g.arc(ox, ey + ly + eyeR * 0.08, eyeR * 1.05, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = '#ffffff';
+        g.beginPath();
+        g.arc(ox - eyeR * 0.32, ey + ly - eyeR * 0.24, eyeR * 0.38, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = '#241432';
+        // Soft drooping outer brow
+        g.beginPath();
+        g.moveTo(ox - dir * eyeR * 0.9, ey - eyeR * 1.05);
+        g.quadraticCurveTo(ox, ey - eyeR * 1.25, ox + dir * eyeR * 1.05, ey - eyeR * 0.72);
+        g.stroke();
+      }
+    } else if (eyeType === 'starPupil') {
+      const pr = eyeR * 1.15;
+      for (let s = 0; s < 2; s++) {
+        const ox = (s === 0 ? -ex : ex) + lx;
+        g.beginPath();
+        g.arc(ox, ey + ly, pr, 0, Math.PI * 2);
+        g.fill();
+        drawStar(g, ox, ey + ly, pr * 0.74, 0, '#ffe066');
+        g.fillStyle = '#241432';
+      }
+    } else {
+      // prismStar (T10)
+      const pr = eyeR * 1.18;
+      const hue = (time * 95 + tier * 20) % 360;
+      for (let s = 0; s < 2; s++) {
+        const ox = (s === 0 ? -ex : ex) + lx;
+        g.fillStyle = '#241432';
+        g.beginPath();
+        g.arc(ox, ey + ly, pr, 0, Math.PI * 2);
+        g.fill();
+        drawStar(g, ox, ey + ly, pr * 0.80, time * 1.6, `hsl(${(hue + s * 80) % 360}, 96%, 80%)`);
+        g.fillStyle = '#ffffff';
+        g.beginPath();
+        g.arc(ox - pr * 0.3, ey + ly - pr * 0.32, pr * 0.24, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+  }
+
+  function drawTierMouth(g, mouthType, r, my) {
+    g.strokeStyle = '#241432';
+    g.fillStyle = '#241432';
+    g.lineCap = 'round';
+    g.lineWidth = Math.max(1.3, r * 0.068);
+
+    if (mouthType === 'smallO') {
+      g.beginPath();
+      g.arc(0, my + r * 0.02, r * 0.075, 0, Math.PI * 2);
+      g.stroke();
+    } else if (mouthType === 'catW') {
+      const mw = r * 0.095;
+      g.beginPath();
+      g.arc(-mw, my - r * 0.01, mw, 0.15, Math.PI - 0.1);
+      g.arc(mw, my - r * 0.01, mw, 0.1, Math.PI - 0.15);
+      g.stroke();
+    } else if (mouthType === 'halfMoon') {
+      g.beginPath();
+      g.arc(0, my - r * 0.03, r * 0.13, 0, Math.PI);
+      g.closePath();
+      g.fill();
+    } else if (mouthType === 'smirk') {
+      g.beginPath();
+      g.moveTo(-r * 0.11, my + r * 0.02);
+      g.quadraticCurveTo(r * 0.02, my + r * 0.07, r * 0.13, my - r * 0.04);
+      g.stroke();
+    } else if (mouthType === 'openHappy') {
+      g.beginPath();
+      g.arc(0, my - r * 0.03, r * 0.145, 0.05, Math.PI - 0.05);
+      g.closePath();
+      g.fill();
+      g.fillStyle = '#ff9cb5';
+      g.beginPath();
+      g.arc(0, my + r * 0.07, r * 0.075, Math.PI * 0.1, Math.PI * 0.9);
+      g.fill();
+      g.fillStyle = '#241432';
+    } else if (mouthType === 'wave') {
+      const w = r * 0.14;
+      g.beginPath();
+      g.moveTo(-w, my + r * 0.02);
+      g.quadraticCurveTo(-w * 0.5, my - r * 0.06, 0, my + r * 0.02);
+      g.quadraticCurveTo(w * 0.5, my + r * 0.09, w, my + r * 0.01);
+      g.stroke();
+    } else if (mouthType === 'softSmile') {
+      g.beginPath();
+      g.arc(0, my - r * 0.04, r * 0.11, 0.25, Math.PI - 0.25);
+      g.stroke();
+    } else if (mouthType === 'sideSmirk') {
+      g.beginPath();
+      g.moveTo(-r * 0.08, my + r * 0.01);
+      g.quadraticCurveTo(r * 0.06, my + r * 0.09, r * 0.15, my - r * 0.05);
+      g.stroke();
+    } else if (mouthType === 'sweetArc') {
+      g.beginPath();
+      g.arc(0, my - r * 0.06, r * 0.14, 0.22, Math.PI - 0.22);
+      g.stroke();
+    } else if (mouthType === 'bigGrin') {
+      g.beginPath();
+      g.arc(0, my - r * 0.05, r * 0.16, 0.04, Math.PI - 0.04);
+      g.closePath();
+      g.fill();
+      g.fillStyle = '#ff9eb0';
+      g.beginPath();
+      g.ellipse(0, my + r * 0.04, r * 0.085, r * 0.045, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#241432';
+    } else {
+      // proudGrin (T10)
+      g.beginPath();
+      g.arc(0, my - r * 0.06, r * 0.18, 0.05, Math.PI - 0.05);
+      g.closePath();
+      g.fill();
+      g.fillStyle = '#ffffff';
+      g.fillRect(-r * 0.11, my - r * 0.05, r * 0.22, r * 0.045);
+      g.fillStyle = '#241432';
+    }
+  }
+
+  function drawTierAccessory(g, r, tier, acc, id, omega, allowMicroAnim) {
+    if (acc === 'sprout') {
+      g.fillStyle = '#5eead4';
+      g.strokeStyle = '#0f766e';
+      g.lineWidth = Math.max(1, r * 0.06);
+      g.beginPath();
+      g.ellipse(r * 0.08, -r * 0.84, r * 0.20, r * 0.10, -0.5, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+      g.beginPath();
+      g.moveTo(0, -r * 0.72);
+      g.quadraticCurveTo(r * 0.03, -r * 0.84, r * 0.02, -r * 0.9);
+      g.stroke();
+    } else if (acc === 'calyx') {
+      g.fillStyle = '#4ade80';
+      g.beginPath();
+      g.moveTo(-r * 0.28, -r * 0.64);
+      g.lineTo(-r * 0.08, -r * 0.86);
+      g.lineTo(0, -r * 0.70);
+      g.lineTo(r * 0.12, -r * 0.86);
+      g.lineTo(r * 0.28, -r * 0.64);
+      g.closePath();
+      g.fill();
+    } else if (acc === 'bubbles') {
+      const bShift = allowMicroAnim ? Math.sin(time * 3.1 + id) * r * 0.03 : 0;
+      g.fillStyle = 'rgba(255, 255, 255, 0.80)';
+      g.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+      g.lineWidth = Math.max(0.8, r * 0.025);
+      g.beginPath();
+      g.arc(r * 0.50, -r * 0.42 + bShift, r * 0.095, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+      g.beginPath();
+      g.arc(r * 0.36, -r * 0.58 - bShift * 0.6, r * 0.06, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+    } else if (acc === 'zigGlint') {
+      g.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+      g.lineWidth = Math.max(1.6, r * 0.065);
+      g.lineCap = 'round';
+      g.lineJoin = 'round';
+      g.beginPath();
+      g.moveTo(r * 0.34, -r * 0.58);
+      g.lineTo(r * 0.50, -r * 0.46);
+      g.lineTo(r * 0.38, -r * 0.34);
+      g.lineTo(r * 0.54, -r * 0.22);
+      g.stroke();
+    } else if (acc === 'ahoge') {
+      const sway = allowMicroAnim ? Math.max(-0.35, Math.min(0.35, Math.sin(time * 4.5 + id) * 0.1 + omega * 0.03)) : 0;
+      g.save();
+      g.translate(0, -r * 0.72);
+      g.rotate(sway);
+      g.strokeStyle = '#d9ff8f';
+      g.lineWidth = Math.max(2, r * 0.065);
+      g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.quadraticCurveTo(r * 0.06, -r * 0.24, r * 0.24, -r * 0.16);
+      g.stroke();
+      g.restore();
+    } else if (acc === 'iceDiamond') {
+      g.fillStyle = 'rgba(235, 255, 255, 0.92)';
+      g.strokeStyle = '#0d9488';
+      g.lineWidth = Math.max(1, r * 0.03);
+      const dy = -r * 0.42;
+      const ds = r * 0.125;
+      g.beginPath();
+      g.moveTo(0, dy - ds);
+      g.lineTo(ds * 0.8, dy);
+      g.lineTo(0, dy + ds);
+      g.lineTo(-ds * 0.8, dy);
+      g.closePath();
+      g.fill();
+      g.stroke();
+    } else if (acc === 'waterDrop') {
+      // Positioned on left cheek-temple away from the top-left specular highlight and right-side danger sweat drop
+      g.fillStyle = '#bae6fd';
+      g.strokeStyle = '#0369a1';
+      g.lineWidth = Math.max(1.2, r * 0.03);
+      const dx = -r * 0.58;
+      const dy = r * 0.02;
+      g.beginPath();
+      g.moveTo(dx, dy - r * 0.14);
+      g.quadraticCurveTo(dx + r * 0.12, dy + r * 0.06, dx, dy + r * 0.12);
+      g.quadraticCurveTo(dx - r * 0.12, dy + r * 0.06, dx, dy - r * 0.14);
+      g.fill();
+      g.stroke();
+    } else if (acc === 'miniHorns') {
+      g.fillStyle = '#e9d5ff';
+      g.strokeStyle = '#581c87';
+      g.lineWidth = Math.max(1.2, r * 0.035);
+      for (let s = 0; s < 2; s++) {
+        const dir = s === 0 ? -1 : 1;
+        g.beginPath();
+        g.moveTo(dir * r * 0.28, -r * 0.62);
+        g.lineTo(dir * r * 0.44, -r * 0.84);
+        g.lineTo(dir * r * 0.50, -r * 0.54);
+        g.closePath();
+        g.fill();
+        g.stroke();
+      }
+    } else if (acc === 'sakura') {
+      const fx = r * 0.46;
+      const fy = -r * 0.46;
+      const pr = r * 0.115;
+      g.fillStyle = '#fff0f7';
+      for (let k = 0; k < 3; k++) {
+        const a = -0.5 + k * 2.09;
+        g.beginPath();
+        g.ellipse(fx + Math.cos(a) * pr * 0.82, fy + Math.sin(a) * pr * 0.82, pr * 0.72, pr * 0.48, a, 0, Math.PI * 2);
+        g.fill();
+      }
+      g.fillStyle = '#fde047';
+      g.beginPath();
+      g.arc(fx, fy, pr * 0.34, 0, Math.PI * 2);
+      g.fill();
+    } else if (acc === 'goldHalo') {
+      g.strokeStyle = '#fff3a1';
+      g.lineWidth = Math.max(2, r * 0.045);
+      g.lineCap = 'round';
+      g.beginPath();
+      g.arc(0, -r * 0.28, r * 0.48, Math.PI * 1.18, Math.PI * 1.82);
+      g.stroke();
+    } else if (acc === 'crown') {
+      g.fillStyle = '#ffe066';
+      g.strokeStyle = '#9a5800';
+      g.lineWidth = Math.max(1.2, r * 0.035);
+      const cy = -r * 0.68;
+      const cw = r * 0.28;
+      const ch = r * 0.20;
+      g.beginPath();
+      g.moveTo(-cw, cy + ch * 0.6);
+      g.lineTo(-cw * 1.15, cy - ch * 0.45);
+      g.lineTo(-cw * 0.4, cy + ch * 0.05);
+      g.lineTo(0, cy - ch * 0.72);
+      g.lineTo(cw * 0.4, cy + ch * 0.05);
+      g.lineTo(cw * 1.15, cy - ch * 0.45);
+      g.lineTo(cw, cy + ch * 0.6);
+      g.closePath();
+      g.fill();
+      g.stroke();
+      const gleam = 0.065 + (allowMicroAnim ? 0.025 * Math.sin(time * 5 + id) : 0);
+      drawStar(g, 0, cy - ch * 0.72, r * gleam, time * 1.5, '#ffffff');
+    }
   }
 
   function drawLightningBolt(g, x, y, s, color) {
@@ -2640,12 +3636,23 @@
     const wobblePhase = opts.wobblePhase ?? 0;
     const wobbleAmp = opts.wobbleAmp ?? 0;
     const faceAngle = opts.angle ?? 0;
+    const id = opts.id ?? 0;
+    const vx = opts.vx ?? 0;
+    const vy = opts.vy ?? 0;
+    const omega = opts.omega ?? 0;
     const joy = opts.joy ?? false;
     const impact = opts.impact ?? false;
+    const dizzy = opts.dizzy ?? false;
+    const charging = opts.charging ?? false;
+    const overchargeRatio = opts.overchargeRatio ?? 0;
     const blink = opts.blink ?? false;
     const danger = opts.danger ?? false;
     const flash = opts.flash ?? 0;
     const alpha = opts.alpha ?? 1;
+    const allowMicroAnim = opts.allowMicroAnim ?? true;
+    const lookX = opts.lookX ?? 0;
+    const lookY = opts.lookY ?? 0;
+    const trait = t.trait;
 
     g.save();
     g.globalAlpha = alpha;
@@ -2659,6 +3666,9 @@
         const h = (time * 120) % 360;
         aura.addColorStop(0, `hsla(${h}, 96%, 72%, 0.46)`);
         aura.addColorStop(1, `hsla(${(h + 90) % 360}, 95%, 70%, 0)`);
+      } else if (overchargeRatio > 0) {
+        aura.addColorStop(0, `rgba(255, 72, 118, ${(0.52 + 0.25 * Math.sin(time * 28)).toFixed(3)})`);
+        aura.addColorStop(1, 'rgba(255, 130, 50, 0)');
       } else if (isCharge) {
         aura.addColorStop(0, 'rgba(255, 224, 90, 0.56)');
         aura.addColorStop(1, 'rgba(255, 190, 40, 0)');
@@ -2675,9 +3685,12 @@
       g.fill();
     }
 
-    // Squash & stretch deformation
+    // Squash & stretch deformation + gentle staggered idle breathing (±1.2%, 2.2s period)
+    const breathe = (!opts.minimal && !charging && !prefersReducedMotion)
+      ? Math.sin(time * (Math.PI * 2 / 2.2) + id * 1.13) * 0.012
+      : 0;
     g.rotate(sqAng);
-    g.scale(sx, sy);
+    g.scale(sx * (1 + breathe), sy * (1 - breathe));
     g.rotate(-sqAng);
 
     // Layered gummy body (organic soft-body contour!)
@@ -2737,21 +3750,8 @@
     g.stroke();
     g.setLineDash([]);
 
-    // Curved top-left specular highlight
-    g.save();
-    g.translate(-r * 0.32, -r * 0.36);
-    g.rotate(-0.62);
-    g.fillStyle = 'rgba(255, 255, 255, 0.72)';
-    g.beginPath();
-    g.ellipse(0, 0, r * 0.28, r * 0.13, 0, 0, Math.PI * 2);
-    g.fill();
-    g.restore();
-
-    // Secondary crisp glint dot
-    g.fillStyle = 'rgba(255, 255, 255, 0.88)';
-    g.beginPath();
-    g.arc(-r * 0.52, -r * 0.1, Math.max(1.3, r * 0.065), 0, Math.PI * 2);
-    g.fill();
+    // Tier-differentiated dynamic specular highlight
+    drawHighlight(g, r, trait.hl, faceAngle, vx, vy, id, Boolean(opts.minimal));
 
     // Special ball emblems
     if (isWild) {
@@ -2765,74 +3765,62 @@
       g.fill();
     }
 
-    // Kawaii dynamic face
+    // Expression priority: flash > danger > impact > joy > dizzy > charging > blink > idle
     if (!opts.minimal && !isWild) {
+      const expr = danger
+        ? 'danger'
+        : (impact
+            ? 'impact'
+            : (joy
+                ? 'joy'
+                : (dizzy
+                    ? 'dizzy'
+                    : (charging
+                        ? 'charging'
+                        : (blink ? 'blink' : 'idle')))));
+
       g.save();
-      g.rotate(faceAngle * 0.35);
+      g.rotate(faceAngle * (expr === 'dizzy' ? 1.0 : 0.65));
       const ex = r * 0.28;
       const ey = -r * 0.02;
       const eyeR = Math.max(1.7, r * 0.105);
 
-      // Blushing cheeks
+      // Blushing cheeks (T6 gets extra plush cheeks)
+      const cRx = trait.bigCheek ? r * 0.19 : r * 0.14;
+      const cRy = trait.bigCheek ? r * 0.11 : r * 0.08;
       g.fillStyle = t.cheek;
       g.beginPath();
-      g.ellipse(-ex * 1.18, ey + r * 0.18, r * 0.14, r * 0.08, 0, 0, Math.PI * 2);
-      g.ellipse(ex * 1.18, ey + r * 0.18, r * 0.14, r * 0.08, 0, 0, Math.PI * 2);
+      g.ellipse(-ex * 1.18, ey + r * 0.18, cRx, cRy, 0, 0, Math.PI * 2);
+      g.ellipse(ex * 1.18, ey + r * 0.18, cRx, cRy, 0, 0, Math.PI * 2);
       g.fill();
 
+      const my = ey + r * 0.17;
       g.strokeStyle = '#241432';
       g.fillStyle = '#241432';
       g.lineWidth = Math.max(1.4, r * 0.075);
       g.lineCap = 'round';
 
-      if (joy) {
-        [-ex, ex].forEach((ox) => {
+      if (expr === 'danger') {
+        for (let s = 0; s < 2; s++) {
+          const dir = s === 0 ? -1 : 1;
+          const ox = dir * ex;
           g.beginPath();
-          g.arc(ox, ey + eyeR * 0.35, eyeR * 1.05, Math.PI * 1.12, Math.PI * 1.88);
-          g.stroke();
-        });
-      } else if (blink) {
-        [-ex, ex].forEach((ox) => {
-          g.beginPath();
-          g.moveTo(ox - eyeR, ey);
-          g.lineTo(ox + eyeR, ey);
-          g.stroke();
-        });
-      } else {
-        [-ex, ex].forEach((ox) => {
-          g.beginPath();
-          g.arc(ox, ey, eyeR, 0, Math.PI * 2);
+          g.arc(ox, ey, eyeR * 0.96, 0, Math.PI * 2);
           g.fill();
           g.fillStyle = '#ffffff';
           g.beginPath();
-          g.arc(ox - eyeR * 0.3, ey - eyeR * 0.32, eyeR * 0.36, 0, Math.PI * 2);
+          g.arc(ox - eyeR * 0.28, ey - eyeR * 0.28, eyeR * 0.36, 0, Math.PI * 2);
           g.fill();
           g.fillStyle = '#241432';
-        });
-      }
-
-      // Mouth
-      const my = ey + r * 0.17;
-      if (impact) {
-        g.beginPath();
-        g.ellipse(0, my + r * 0.02, r * 0.10, r * 0.12, 0, 0, Math.PI * 2);
-        g.fill();
-      } else if (joy) {
-        g.beginPath();
-        g.arc(0, my - r * 0.02, r * 0.15, 0.15, Math.PI - 0.15);
-        g.stroke();
-      } else if (danger) {
+          g.beginPath();
+          g.moveTo(ox - dir * eyeR * 0.95, ey - eyeR * 1.25);
+          g.lineTo(ox + dir * eyeR * 0.95, ey - eyeR * 0.85);
+          g.stroke();
+        }
         g.beginPath();
         g.arc(0, my + r * 0.11, r * 0.11, Math.PI * 1.15, Math.PI * 1.85);
         g.stroke();
-      } else {
-        g.beginPath();
-        g.arc(0, my - r * 0.03, r * 0.11, 0.25, Math.PI - 0.25);
-        g.stroke();
-      }
-
-      // Nervous sweat drop when near danger line
-      if (danger) {
+        // Nervous sweat drop on right temple
         g.fillStyle = '#9be8ff';
         g.beginPath();
         const sx2 = r * 0.52;
@@ -2841,35 +3829,89 @@
         g.quadraticCurveTo(sx2 + r * 0.13, sy2 + r * 0.05, sx2, sy2 + r * 0.1);
         g.quadraticCurveTo(sx2 - r * 0.13, sy2 + r * 0.05, sx2, sy2 - r * 0.16);
         g.fill();
-      }
-
-      // Little crown on Tier 10 Prismatic!
-      if (t.prismatic) {
-        g.fillStyle = '#ffe066';
-        g.strokeStyle = '#9a5800';
-        g.lineWidth = Math.max(1.2, r * 0.035);
-        const cy = -r * 0.68;
-        const cw = r * 0.28;
-        const ch = r * 0.20;
+      } else if (expr === 'impact') {
+        for (let s = 0; s < 2; s++) {
+          const dir = s === 0 ? -1 : 1;
+          const ox = dir * ex;
+          g.beginPath();
+          g.moveTo(ox - dir * eyeR * 0.85, ey - eyeR * 0.6);
+          g.lineTo(ox + dir * eyeR * 0.55, ey);
+          g.lineTo(ox - dir * eyeR * 0.85, ey + eyeR * 0.6);
+          g.stroke();
+        }
         g.beginPath();
-        g.moveTo(-cw, cy + ch * 0.6);
-        g.lineTo(-cw * 1.15, cy - ch * 0.45);
-        g.lineTo(-cw * 0.4, cy + ch * 0.05);
-        g.lineTo(0, cy - ch * 0.72);
-        g.lineTo(cw * 0.4, cy + ch * 0.05);
-        g.lineTo(cw * 1.15, cy - ch * 0.45);
-        g.lineTo(cw, cy + ch * 0.6);
-        g.closePath();
+        g.ellipse(0, my + r * 0.02, r * 0.10, r * 0.12, 0, 0, Math.PI * 2);
         g.fill();
+      } else if (expr === 'joy') {
+        for (let s = 0; s < 2; s++) {
+          const ox = s === 0 ? -ex : ex;
+          g.beginPath();
+          g.arc(ox, ey + eyeR * 0.35, eyeR * 1.05, Math.PI * 1.12, Math.PI * 1.88);
+          g.stroke();
+        }
+        g.beginPath();
+        g.arc(0, my - r * 0.02, r * 0.15, 0.15, Math.PI - 0.15);
         g.stroke();
+      } else if (expr === 'dizzy') {
+        drawDizzySpirals(g, ex, ey, eyeR, time * 8.2 + id);
+        const w = r * 0.155;
+        const wob = Math.sin(time * 12 + id) * r * 0.025;
+        g.lineWidth = Math.max(1.3, r * 0.068);
+        g.beginPath();
+        g.moveTo(-w, my + wob);
+        g.quadraticCurveTo(-w * 0.5, my - r * 0.065 - wob, 0, my + wob * 0.5);
+        g.quadraticCurveTo(w * 0.5, my + r * 0.065 + wob, w, my - wob);
+        g.stroke();
+      } else if (expr === 'charging') {
+        const isOver = overchargeRatio > 0;
+        const er = eyeR * (isOver ? 1.16 : 0.94);
+        for (let s = 0; s < 2; s++) {
+          const dir = s === 0 ? -1 : 1;
+          const ox = dir * ex;
+          g.beginPath();
+          g.arc(ox, ey, er, 0, Math.PI * 2);
+          g.fill();
+          g.fillStyle = isOver ? '#ff9eb0' : '#fff7b8';
+          g.beginPath();
+          g.arc(ox - er * 0.25, ey - er * 0.25, er * (isOver ? 0.44 : 0.34), 0, Math.PI * 2);
+          g.fill();
+          g.fillStyle = '#241432';
+          g.beginPath();
+          g.moveTo(ox - dir * eyeR * 0.95, ey - eyeR * 0.95);
+          g.lineTo(ox + dir * eyeR * 0.9, ey - eyeR * (isOver ? 1.38 : 1.18));
+          g.stroke();
+        }
+        if (isOver) {
+          g.beginPath();
+          g.ellipse(0, my + r * 0.03, r * 0.12, r * 0.10, 0, 0, Math.PI * 2);
+          g.fill();
+        } else {
+          g.beginPath();
+          g.moveTo(-r * 0.11, my + r * 0.02);
+          g.lineTo(r * 0.11, my + r * 0.02);
+          g.stroke();
+        }
+      } else if (expr === 'blink') {
+        for (let s = 0; s < 2; s++) {
+          const ox = s === 0 ? -ex : ex;
+          g.beginPath();
+          g.moveTo(ox - eyeR, ey);
+          g.lineTo(ox + eyeR, ey);
+          g.stroke();
+        }
+        drawTierMouth(g, trait.mouth, r, my);
+      } else {
+        drawTierEyes(g, trait.eye, ex, ey, eyeR, lookX, lookY, tier);
+        drawTierMouth(g, trait.mouth, r, my);
       }
 
-      // Charge crest badge on top of Charge balls
+      // Lightweight per-tier accessory
+      drawTierAccessory(g, r, tier, trait.acc, id, omega, allowMicroAnim);
+
+      // Special ball badges positioned cleanly
       if (isCharge) {
         drawLightningBolt(g, 0, -r * 0.62, Math.max(0.58, r / 28), '#ffe866');
       }
-
-      // Bouncy spring indicator on top of Bouncy balls
       if (isBouncy && bounceCharges > 0) {
         g.strokeStyle = '#b4ffec';
         g.lineWidth = Math.max(1.4, r * 0.065);
@@ -2879,6 +3921,11 @@
       }
 
       g.restore();
+
+      // Upright orbiting stars above dizzy jellies (capped at MAX_DIZZY_STARS_ONSCREEN)
+      if (expr === 'dizzy' && opts.showDizzyStars) {
+        drawDizzyOrbitStars(g, r, time * 5.2 + id * 0.9);
+      }
     }
 
     g.restore();
@@ -2912,12 +3959,13 @@
   function render() {
     ctx.save();
 
-    // Camera trauma shake + jar tilt
-    const shake = trauma * trauma;
+    // Camera trauma shake + vertical slam dip + jar tilt
+    const motionScale = prefersReducedMotion ? 0.3 : 1;
+    const shake = trauma * trauma * motionScale;
     const sx = (Math.random() * 2 - 1) * 11 * shake;
     const sy = (Math.random() * 2 - 1) * 9 * shake;
-    const sRot = jarTilt * 0.045 + (Math.random() * 2 - 1) * 0.015 * shake;
-    ctx.translate(W / 2 + sx, H / 2 + sy);
+    const sRot = jarTilt * 0.045 * motionScale + (Math.random() * 2 - 1) * 0.015 * shake;
+    ctx.translate(W / 2 + sx, H / 2 + sy + camDipY);
     ctx.rotate(sRot);
     ctx.translate(-W / 2, -H / 2);
 
@@ -3001,36 +4049,78 @@
     }
     ctx.restore();
 
-    // Aim raycast laser & ghost landing circle
+    // Aim raycast laser, focusing beam & shockwave preview ring
     if (!gameOver && !pointerCanceled && dropCooldown <= 0.18) {
       const x = clampAim(aimX, currentTier, currentKind);
       const sy0 = getSpawnY(currentTier, currentKind);
       const landY = findLandingY(x, currentTier, currentKind);
       const r = getPreviewRadius(currentTier, currentKind);
       const isTouchAim = activePointerType === 'touch' && pointerDragging;
+      const isOver = chargeLevel > 1.0;
+      const isSweet = chargeLevel >= CHARGE_SWEET_MIN && !isOver;
+      const overPulse = isOver ? (0.5 + 0.5 * Math.sin(time * 28)) : 0;
 
       ctx.save();
-      ctx.strokeStyle = chargeLevel > 0.1
-        ? `rgba(255, 224, 102, ${0.38 + chargeLevel * 0.5})`
-        : (currentKind === 'bouncy'
-            ? 'rgba(94, 242, 214, 0.44)'
-            : (feverGlow
-                ? 'rgba(255, 224, 102, 0.5)'
-                : (isTouchAim ? 'rgba(255, 255, 255, 0.38)' : 'rgba(255, 255, 255, 0.24)')));
-      ctx.lineWidth = (isTouchAim ? 2.0 : 1.6) + chargeLevel * 1.8;
-      ctx.setLineDash([5, 6]);
-      ctx.beginPath();
-      ctx.moveTo(x, sy0 + r * 0.5);
-      ctx.lineTo(x, landY);
-      ctx.stroke();
-      ctx.setLineDash([]);
+      if (chargeLevel > 0.05) {
+        const beamColor = isOver
+          ? `rgba(255, ${Math.round(68 + overPulse * 100)}, ${Math.round(120 - overPulse * 55)}, ${0.66 + overPulse * 0.28})`
+          : (isSweet
+              ? 'rgba(255, 224, 102, 0.85)'
+              : `rgba(255, 240, 190, ${0.42 + chargeLevel * 0.36})`);
+        ctx.strokeStyle = beamColor;
+        ctx.lineWidth = 2.2 + Math.min(1.4, chargeLevel) * 2.8;
+        ctx.beginPath();
+        ctx.moveTo(x, sy0 + r * 0.5);
+        ctx.lineTo(x, landY);
+        ctx.stroke();
 
-      ctx.strokeStyle = currentKind === 'wild' ? '#fface6' : (currentKind === 'bouncy' ? '#7cf7e4' : TIERS[currentTier].hi);
-      ctx.globalAlpha = (isTouchAim ? 0.38 : 0.28) + chargeLevel * 0.22;
+        if (chargeLevel >= CHARGE_SWEET_MIN) {
+          ctx.strokeStyle = isOver ? 'rgba(255, 232, 240, 0.72)' : 'rgba(255, 255, 255, 0.72)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(x, sy0 + r * 0.5);
+          ctx.lineTo(x, landY);
+          ctx.stroke();
+        }
+      } else {
+        ctx.strokeStyle = currentKind === 'bouncy'
+          ? 'rgba(94, 242, 214, 0.44)'
+          : (feverGlow
+              ? 'rgba(255, 224, 102, 0.5)'
+              : (isTouchAim ? 'rgba(255, 255, 255, 0.38)' : 'rgba(255, 255, 255, 0.24)'));
+        ctx.lineWidth = isTouchAim ? 2.0 : 1.6;
+        ctx.setLineDash([5, 6]);
+        ctx.beginPath();
+        ctx.moveTo(x, sy0 + r * 0.5);
+        ctx.lineTo(x, landY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      ctx.strokeStyle = isOver
+        ? '#ff5f87'
+        : (currentKind === 'wild' ? '#fface6' : (currentKind === 'bouncy' ? '#7cf7e4' : TIERS[currentTier].hi));
+      ctx.globalAlpha = (isTouchAim ? 0.38 : 0.28) + Math.min(1, chargeLevel) * 0.24;
       ctx.lineWidth = isTouchAim ? 2.2 : 1.8;
       ctx.beginPath();
       ctx.arc(x, landY, r, 0, Math.PI * 2);
       ctx.stroke();
+
+      // Dynamic predicted shockwave preview ring on landing spot
+      if (chargeLevel > 0.24) {
+        const previewRad = Math.min(
+          W * 0.48,
+          (110 + Math.min(1, chargeLevel) * 125) * (isOver ? 1.25 : 1) * 0.52
+        );
+        ctx.strokeStyle = isOver ? '#ff4d7d' : (isSweet ? '#ffe066' : '#ffffff');
+        ctx.globalAlpha = isOver ? (0.48 + overPulse * 0.26) : (0.28 + Math.min(1, chargeLevel) * 0.28);
+        ctx.lineWidth = isOver ? 2.4 : 1.6;
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        ctx.arc(x, landY, previewRad, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
 
       if (isTouchAim) {
         ctx.fillStyle = currentKind === 'wild' ? '#fface6' : (currentKind === 'bouncy' ? '#7cf7e4' : TIERS[currentTier].hi);
@@ -3042,30 +4132,52 @@
       ctx.restore();
     }
 
-    // Held jelly preview + live charge gauge arc & readout / cancel badge
+    // Held jelly preview + 4-tier anticipation squash / charge gauge / cancel badge
     if (!gameOver && dropCooldown <= 0.22) {
-      const jitter = !pointerCanceled && chargeLevel > 0.08 ? (Math.random() - 0.5) * 3.5 * chargeLevel : 0;
+      const cNorm = pointerCanceled ? 0 : Math.min(1, chargeLevel);
+      const overNorm = pointerCanceled ? 0 : Math.max(0, (chargeLevel - 1) / (OVERCHARGE_MAX_LEVEL - 1));
+      const isOver = overNorm > 0;
+      const isSweet = !isOver && cNorm >= 0.98;
+      const jitScale = prefersReducedMotion ? 0.25 : 1;
+      const jitAmp = (3.5 * cNorm + 5.5 * overNorm) * jitScale;
+      const jitter = !pointerCanceled && chargeLevel > 0.08 ? (Math.random() - 0.5) * jitAmp : 0;
+      const jitterY = !pointerCanceled && chargeLevel > 0.08 ? (Math.random() - 0.5) * (2 * cNorm + 4 * overNorm) * jitScale : 0;
       const x = clampAim(aimX, currentTier, currentKind) + jitter;
-      const y = getSpawnY(currentTier, currentKind) + (!pointerCanceled && chargeLevel > 0.08 ? (Math.random() - 0.5) * 2 * chargeLevel : 0);
+      const y = getSpawnY(currentTier, currentKind) + jitterY;
       const r = getPreviewRadius(currentTier, currentKind);
-      const cSx = spawnScale * (1 + (pointerCanceled ? 0 : chargeLevel * 0.22));
-      const cSy = spawnScale * (1 - (pointerCanceled ? 0 : chargeLevel * 0.18));
+      const osc = overNorm > 0 && !prefersReducedMotion ? Math.sin(time * 36) : 0;
+      const cSx = spawnScale * (1 + cNorm * 0.28 + overNorm * 0.08 * osc);
+      const cSy = spawnScale * (1 - cNorm * 0.28 - overNorm * 0.06 * osc);
 
       if (!pointerCanceled && chargeLevel > 0.03) {
-        const fullPulse = chargeLevel >= 0.98 ? 1 + Math.sin(time * 20) * 0.06 : 1;
+        const sweetFlash = sweetFlashTimer > 0 ? sweetFlashTimer / 0.28 : 0;
+        const fullPulse = isOver
+          ? (1 + 0.07 * Math.sin(time * 32))
+          : (isSweet ? (1 + 0.045 * Math.sin(time * 18) + sweetFlash * 0.14) : 1);
+        const arcColor = isOver
+          ? (Math.sin(time * 28) > 0 ? '#ff4275' : '#ff942e')
+          : (sweetFlash > 0.25 ? '#ffffff' : (isSweet ? '#fff3a1' : '#ffe066'));
         ctx.save();
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+        ctx.strokeStyle = isOver ? 'rgba(255, 66, 117, 0.32)' : 'rgba(255, 255, 255, 0.2)';
         ctx.lineWidth = 4;
         ctx.beginPath();
         ctx.arc(x, y, (r + 9) * fullPulse, 0, Math.PI * 2);
         ctx.stroke();
 
-        ctx.strokeStyle = chargeLevel >= 0.98 ? '#ffffff' : '#ffe066';
-        ctx.lineWidth = chargeLevel >= 0.98 ? 5 : 4.5;
+        ctx.strokeStyle = arcColor;
+        ctx.lineWidth = isOver ? 5.6 : (isSweet ? 5.0 : 4.5);
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.arc(x, y, (r + 9) * fullPulse, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * chargeLevel);
+        ctx.arc(x, y, (r + 9) * fullPulse, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, chargeLevel));
         ctx.stroke();
+
+        if (isOver) {
+          ctx.strokeStyle = '#ff942e';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.arc(x, y, (r + 14.5) * fullPulse, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * overNorm);
+          ctx.stroke();
+        }
         ctx.restore();
       }
 
@@ -3074,14 +4186,18 @@
         bounceCharges: currentKind === 'bouncy' ? MAX_BOUNCE_CHARGES : 0,
         scaleX: cSx,
         scaleY: cSy,
-        wobblePhase: time * 9,
-        wobbleAmp: pointerCanceled ? 0 : chargeLevel * 0.08,
+        wobblePhase: time * (isOver ? 18 : 9),
+        wobbleAmp: pointerCanceled ? 0 : (cNorm * 0.08 + overNorm * 0.12),
+        charging: !pointerCanceled && chargeLevel > 0.08,
+        overchargeRatio: overNorm,
         alpha: pointerCanceled ? 0.30 : (dropCooldown > 0 ? 0.65 : 1)
       });
 
       const badgeText = pointerCanceled
         ? tr().touchCancel
-        : (chargeLevel > 0.05 ? (chargeLevel >= 0.98 ? tr().chargeMax : `⚡ ${Math.round(chargeLevel * 100)}%`) : '');
+        : (isOver
+            ? tr().chargeOver
+            : (chargeLevel > 0.05 ? (isSweet ? tr().chargeMax : `⚡ ${Math.round(chargeLevel * 100)}%`) : ''));
       if (badgeText) {
         ctx.save();
         ctx.font = '900 11px ui-rounded, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
@@ -3090,10 +4206,12 @@
         const bh = 20;
         const bx = Math.max(bw * 0.5 + 8, Math.min(W - bw * 0.5 - 8, x));
         const by = y + r + 20;
-        ctx.fillStyle = pointerCanceled ? 'rgba(30, 14, 24, 0.88)' : 'rgba(14, 18, 38, 0.86)';
+        ctx.fillStyle = (pointerCanceled || isOver) ? 'rgba(38, 12, 24, 0.90)' : 'rgba(14, 18, 38, 0.86)';
         ctx.strokeStyle = pointerCanceled
           ? 'rgba(255, 110, 130, 0.72)'
-          : (chargeLevel >= 0.98 ? 'rgba(255, 255, 255, 0.9)' : 'rgba(255, 224, 102, 0.78)');
+          : (isOver
+              ? 'rgba(255, 77, 125, 0.95)'
+              : (isSweet ? 'rgba(255, 255, 255, 0.9)' : 'rgba(255, 224, 102, 0.78)'));
         ctx.lineWidth = 1.2;
         ctx.beginPath();
         if (ctx.roundRect) ctx.roundRect(bx - bw / 2, by - bh / 2, bw, bh, 999);
@@ -3101,7 +4219,7 @@
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = pointerCanceled ? '#ff9eb0' : (chargeLevel >= 0.98 ? '#ffffff' : '#ffe885');
+        ctx.fillStyle = pointerCanceled ? '#ff9eb0' : (isOver ? '#ff9bb5' : (isSweet ? '#ffffff' : '#ffe885'));
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(badgeText, bx, by + 0.5);
@@ -3132,8 +4250,8 @@
         const dy = -b.vy / speed;
         ctx.save();
         ctx.globalAlpha = a;
-        ctx.strokeStyle = b.kind === 'bouncy' ? '#7cf7e4' : (b.slamPower > 0.35 ? '#ffe875' : '#ffffff');
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = b.overcharged ? '#ff648c' : (b.kind === 'bouncy' ? '#7cf7e4' : (b.slamPower > 0.35 ? '#ffe875' : '#ffffff'));
+        ctx.lineWidth = b.overcharged ? 2.8 : 2;
         ctx.lineCap = 'round';
         [-0.5, 0, 0.5].forEach((off) => {
           const px = b.x - dy * off * b.r * 1.1;
@@ -3147,9 +4265,16 @@
       }
     }
 
-    // All physics jellies
+    // All physics jellies (cap orbiting dizzy stars at 4; degrade micro-anim above 25 balls)
+    const allowMicroAnim = bodies.length <= 25 && !prefersReducedMotion;
+    let dizzyStarsDrawn = 0;
     for (const b of bodies) {
+      const isDizzyVisible = b.dizzyTimer > 0 && !b.inDanger && b.impactTimer <= 0 && b.joyTimer <= 0 && b.flashTimer <= 0;
+      const showDizzyStars = isDizzyVisible && dizzyStarsDrawn < MAX_DIZZY_STARS_ONSCREEN;
+      if (showDizzyStars) dizzyStarsDrawn++;
+
       drawJelly(ctx, b.x, b.y, b.r, b.tier, {
+        id: b.id,
         kind: b.kind,
         bounceCharges: b.bounceCharges,
         scaleX: b.scaleX,
@@ -3158,11 +4283,19 @@
         wobblePhase: b.wobblePhase,
         wobbleAmp: b.wobbleAmp,
         angle: b.angle,
+        vx: b.vx,
+        vy: b.vy,
+        omega: b.omega,
         joy: b.joyTimer > 0,
         impact: b.impactTimer > 0,
+        dizzy: b.dizzyTimer > 0,
+        showDizzyStars,
         blink: b.blinking > 0,
         danger: b.inDanger,
-        flash: b.flashTimer
+        flash: b.flashTimer,
+        lookX: b.lookX,
+        lookY: b.lookY,
+        allowMicroAnim
       });
     }
 
@@ -3295,6 +4428,9 @@
         chargeLevel = 0;
         chargeReadyPlayed = false;
         chargeStartHapticDone = false;
+        overchargeWarnPlayed = false;
+        overchargeSparkTimer = 0;
+        AudioEngine.stopOverchargeHum();
         return;
       }
       if (ev.button !== 0) return;
@@ -3342,6 +4478,9 @@
           chargeLevel = 0;
           chargeReadyPlayed = false;
           chargeStartHapticDone = false;
+          overchargeWarnPlayed = false;
+          overchargeSparkTimer = 0;
+          AudioEngine.stopOverchargeHum();
         } else {
           holdActive = true;
           aimX = clampAim(x);
@@ -3393,10 +4532,13 @@
     chargeLevel = 0;
     chargeReadyPlayed = false;
     chargeStartHapticDone = false;
+    overchargeWarnPlayed = false;
+    overchargeSparkTimer = 0;
+    AudioEngine.stopOverchargeHum();
     if (wasCanceled || gameOver) return;
     if (ptType === 'touch') lastTouchTime = performance.now();
     aimX = clampAim(canvasCoordsFromEvent(ev).x);
-    requestDrop(power);
+    requestDrop(power, power > 1.02);
   });
 
   canvas.addEventListener('pointercancel', (ev) => {
@@ -3411,6 +4553,9 @@
     chargeLevel = 0;
     chargeReadyPlayed = false;
     chargeStartHapticDone = false;
+    overchargeWarnPlayed = false;
+    overchargeSparkTimer = 0;
+    AudioEngine.stopOverchargeHum();
   });
 
   function markKeyboardUsed() {
@@ -3466,6 +4611,9 @@
         holdTime = 0;
         chargeLevel = 0;
         chargeReadyPlayed = false;
+        overchargeWarnPlayed = false;
+        overchargeSparkTimer = 0;
+        AudioEngine.stopOverchargeHum();
         updateHintKeyHighlights();
       }
     } else if (code === 'KeyS' || k === 's') {
@@ -3515,7 +4663,10 @@
         holdTime = 0;
         chargeLevel = 0;
         chargeReadyPlayed = false;
-        requestDrop(power);
+        overchargeWarnPlayed = false;
+        overchargeSparkTimer = 0;
+        AudioEngine.stopOverchargeHum();
+        requestDrop(power, power > 1.02);
       }
     }
     updateHintKeyHighlights();
@@ -3541,6 +4692,42 @@
   initStars();
   setupCanvas();
   resetGame();
+
+  if (new URLSearchParams(window.location.search).get('qa') === '1') {
+    window.__JELLY_QA__ = {
+      getState: () => ({
+        lang, inputMode, score, best, maxTier, combo, feverMeter, feverTimer,
+        luckyMeter, dangerTimer, gameOver, dropCooldown, chargeLevel, holdTime,
+        aimX, currentTier, currentKind, nextTier, nextKind, camDipY,
+        bodies: bodies.map((b) => ({
+          id: b.id, x: b.x, y: b.y, vx: b.vx, vy: b.vy, r: b.r, tier: b.tier,
+          kind: b.kind, angle: b.angle, omega: b.omega, dizzyMeter: b.dizzyMeter,
+          dizzyTimer: b.dizzyTimer, dizzyCd: b.dizzyCd, inDanger: b.inDanger,
+          overcharged: b.overcharged, slamAftershock: b.slamAftershock,
+          lookX: b.lookX, lookY: b.lookY
+        }))
+      }),
+      clearBodies: () => {
+        bodies = []; particles = []; rings = []; popups = [];
+        dangerTimer = 0; gameOver = false; gameOverOverlay.classList.remove('show');
+      },
+      spawnBall: (x, y, tier, vx = 0, vy = 0, kind = 'normal') => {
+        const b = makeBody(x, y, tier, vx, vy, kind);
+        b.scaleX = 1; b.scaleY = 1; b.wobbleAmp = 0; b.age = 2.0;
+        bodies.push(b);
+        return b.id;
+      },
+      setBodyProps: (id, props) => {
+        const b = bodies.find((item) => item.id === id);
+        if (b) Object.assign(b, props);
+      },
+      setCurrent: (tier, kind = 'normal') => { currentTier = tier; currentKind = kind; dropCooldown = 0; updateSpecialPill(); },
+      setNext: (tier, kind = 'normal') => { nextTier = tier; nextKind = kind; drawNextPreview(); },
+      triggerShake: () => { shakeCharges = Math.max(1, shakeCharges); triggerShakeJar(); },
+      resetGame: () => resetGame()
+    };
+  }
+
   requestAnimationFrame(frame);
 })();
 </script>
