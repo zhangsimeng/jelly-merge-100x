@@ -51,9 +51,9 @@
 
   .app {
     /* Jar width is derived from the viewport height so the whole case fits without scrolling.
-       Measured chrome around the 3:4 jar: 256px vertical + 16px horizontal, plus case and body padding. */
+       Measured chrome around the 3:4 jar: ~230px vertical (12px gaps) + 16px horizontal, plus case and body padding. */
     --case-pad: clamp(10px, 3vw, 20px);
-    --case-chrome-y: calc(258px + 2 * var(--case-pad) + max(12px, env(safe-area-inset-top)) + max(12px, env(safe-area-inset-bottom)));
+    --case-chrome-y: calc(231px + 2 * var(--case-pad) + max(12px, env(safe-area-inset-top)) + max(12px, env(safe-area-inset-bottom)));
     --case-chrome-x: calc(16px + 2 * var(--case-pad));
     width: min(100%, 470px, max(280px, calc((100vh - var(--case-chrome-y)) * .75 + var(--case-chrome-x))));
     margin-block: auto;
@@ -87,11 +87,10 @@
   .score-panel {
     position: relative;
     isolation: isolate;
-    overflow: hidden;
     display: grid;
-    gap: 6px;
+    align-content: center;
     min-width: 0;
-    padding: 10px 13px 13px;
+    padding: 12px 13px;
   }
 
   .score-reading {
@@ -101,7 +100,7 @@
     gap: 4px 10px;
   }
 
-  .score-label, .best-score, .next-label {
+  .best-score {
     font-size: 14px;
     font-weight: 700;
     color: var(--muted-foreground);
@@ -119,11 +118,14 @@
 
   .best-score strong { color: var(--foreground); font-variant-numeric: tabular-nums; }
 
-  /* Sits beside the score label so showing it never changes the HUD height on narrow phones. */
+  /* Hangs on the panel's bottom edge, in the gap above the jar, so it never covers the score
+     number and never changes the HUD height on narrow phones. */
   .score-combo {
     position: absolute;
-    top: 9px;
+    bottom: -8px;
     right: 10px;
+    z-index: 1;
+    box-shadow: 0 1px 3px #40190e40;
     padding: 3px 7px;
     border-radius: 6px;
     background: #ffc29a;
@@ -139,7 +141,6 @@
     color: #fff7eb;
     box-shadow: 0 0 14px #ec855b52, inset 0 2px 3px #2b110b70;
   }
-  .score-panel.is-hot .score-label { color: #ffdfbd; }
 
   .score-flames {
     position: absolute;
@@ -147,6 +148,7 @@
     z-index: -1;
     width: 100%;
     height: 85%;
+    border-radius: 0 0 14px 14px;
     opacity: 0;
     pointer-events: none;
     transform-origin: bottom;
@@ -577,20 +579,18 @@
 <body>
 <div class="app">
   <header class="hud">
-    <section class="score-panel" id="scorePanel" aria-labelledby="scoreLabel">
+    <section class="score-panel" id="scorePanel" aria-label="本局得分">
       <svg class="score-flames" aria-hidden="true" viewBox="0 0 300 85" preserveAspectRatio="none">
         <path fill="#73312b" d="M0 85V67c23-4 38-14 43-30 14 14 28 26 48 20 29-9 48-18 58-41 16 17 20 36 39 32 23-5 32-25 49-44-1 26 18 40 31 32 13-7 20-18 23-33 6 11 9 22 9 38v44Z"/>
         <path fill="#913b28" d="M58 85c31-4 40-19 68-22 25-3 39 13 63 4 16-6 19-17 36-24 1 14 13 23 26 18 18-7 27-17 37-29 2 17 10 25 12 27v26Z"/>
         <path fill="#a84a2f" d="M185 85c18-3 34-10 41-18 7 4 11 10 24 8 17-3 21-12 34-17 1 12 7 17 16 17v10Z"/>
       </svg>
-      <span class="score-label" id="scoreLabel">本局得分</span>
       <div class="score-reading">
         <strong class="score-value" id="scoreVal">0</strong>
         <span class="score-combo" id="scoreCombo" hidden></span>
       </div>
     </section>
     <div class="next-box" id="nextBox" role="img" aria-label="下一颗果冻">
-      <span class="next-label">下一颗</span>
       <canvas id="nextCanvas" width="60" height="60" aria-hidden="true"></canvas>
     </div>
   </header>
