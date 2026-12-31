@@ -1,10 +1,22 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>JELLY MERGE 100x</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>果冻合成</title>
 <style>
+  :root {
+    color-scheme: light;
+    --background: #e5e1d8;
+    --foreground: #232822;
+    --muted-foreground: #575c50;
+    --rim: #cfc8b9;
+    --panel: #fbf8ef;
+    --cabinet: #f4efe3;
+    --accent: #a14b29;
+    --glass: #111b18;
+  }
+
   *, *::before, *::after {
     box-sizing: border-box;
     -webkit-tap-highlight-color: transparent;
@@ -15,7 +27,7 @@
     padding: 0;
     width: 100%;
     min-height: 100%;
-    font-family: ui-rounded, 'SF Pro Rounded', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Noto Sans CJK SC", "Source Han Sans SC", "Microsoft YaHei", system-ui, sans-serif;
     background: var(--background, #090b16);
     color: var(--foreground, #f5f7ff);
     overflow-x: hidden;
@@ -27,122 +39,154 @@
     display: flex;
     justify-content: center;
     align-items: flex-start;
-    padding: 12px;
+    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    min-height: 100vh;
+    min-height: 100dvh;
+    background-image: radial-gradient(ellipse at 50% 12%, #f7f4ec, transparent 70%),
+      radial-gradient(#a69c8a55 0.65px, transparent 0.65px);
+    background-size: auto, 6px 6px;
     user-select: none;
     -webkit-user-select: none;
   }
 
   .app {
-    width: 100%;
-    max-width: 444px;
+    /* Jar width is derived from the viewport height so the whole case fits without scrolling.
+       Measured chrome around the 3:4 jar: 256px vertical + 16px horizontal, plus case and body padding. */
+    --case-pad: clamp(10px, 3vw, 20px);
+    --case-chrome-y: calc(258px + 2 * var(--case-pad) + max(12px, env(safe-area-inset-top)) + max(12px, env(safe-area-inset-bottom)));
+    --case-chrome-x: calc(16px + 2 * var(--case-pad));
+    width: min(100%, 470px, max(280px, calc((100vh - var(--case-chrome-y)) * .75 + var(--case-chrome-x))));
+    margin-block: auto;
+    padding: var(--case-pad);
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 12px;
+    background: linear-gradient(160deg, #fffcf4 0%, var(--cabinet) 64%, #eee7da 100%);
+    border: 1px solid #c6bdac;
+    border-radius: 30px;
+    box-shadow: 0 4px 0 #c9bfad, 0 6px 0 #b4aa97, 0 23px 52px #50473330, inset 0 1px 0 white;
+  }
+
+  @supports (height: 100dvh) {
+    .app { width: min(100%, 470px, max(280px, calc((100dvh - var(--case-chrome-y)) * .75 + var(--case-chrome-x)))); }
   }
 
   .hud {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 10px 12px;
-    border-radius: 18px;
-    background: var(--card, rgba(20, 24, 46, 0.86));
-    border: 1px solid var(--card-border, rgba(255, 255, 255, 0.12));
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.24);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(76px, 23%, 98px);
+    gap: 10px;
   }
 
-  .brand {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
+  .score-panel, .next-box {
+    border: 1px solid var(--rim);
+    border-radius: 15px;
+    background: var(--panel);
+    box-shadow: inset 0 2px 3px #4b423214, 0 1px 0 #fff;
+  }
+
+  .score-panel {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: grid;
+    gap: 6px;
     min-width: 0;
+    padding: 10px 13px 13px;
   }
 
-  .title {
-    margin: 0;
-    font-size: 16px;
-    line-height: 1.05;
+  .score-reading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+  }
+
+  .score-label, .best-score, .next-label {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--muted-foreground);
+  }
+
+  .score-value {
+    font-family: system-ui, sans-serif;
+    font-size: clamp(2.65rem, 11vw, 3.65rem);
     font-weight: 900;
-    letter-spacing: 0.04em;
-    background: linear-gradient(90deg, #ff7eb6, #ffd166, #4ef2c9, #7aa7ff);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+    font-variant-numeric: tabular-nums;
+    line-height: .94;
+    letter-spacing: -.075em;
+    overflow-wrap: anywhere;
+  }
+
+  .best-score strong { color: var(--foreground); font-variant-numeric: tabular-nums; }
+
+  /* Sits beside the score label so showing it never changes the HUD height on narrow phones. */
+  .score-combo {
+    position: absolute;
+    top: 9px;
+    right: 10px;
+    padding: 3px 7px;
+    border-radius: 6px;
+    background: #ffc29a;
+    color: #40190e;
+    font-weight: 900;
+    font-size: 12px;
     white-space: nowrap;
   }
 
-  .scores {
-    display: flex;
-    align-items: baseline;
-    gap: 12px;
-    margin-top: 2px;
+  .score-panel.is-hot {
+    background: #421f1c;
+    border-color: #aa572f;
+    color: #fff7eb;
+    box-shadow: 0 0 14px #ec855b52, inset 0 2px 3px #2b110b70;
+  }
+  .score-panel.is-hot .score-label { color: #ffdfbd; }
+
+  .score-flames {
+    position: absolute;
+    inset: auto 0 0;
+    z-index: -1;
+    width: 100%;
+    height: 85%;
+    opacity: 0;
+    pointer-events: none;
+    transform-origin: bottom;
+    transition: opacity 160ms ease;
   }
 
-  .stat {
-    display: flex;
-    align-items: baseline;
-    gap: 4px;
+  .score-panel.is-hot .score-flames {
+    opacity: 1;
+    animation: stoke 650ms ease-in-out infinite alternate;
   }
 
-  .stat-label {
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    color: var(--muted-foreground, rgba(224, 232, 255, 0.62));
-    text-transform: uppercase;
-  }
-
-  .stat-val {
-    font-size: 18px;
-    font-weight: 900;
-    font-variant-numeric: tabular-nums;
-    line-height: 1;
-    color: var(--foreground, #f5f7ff);
-  }
-
-  .stat-val.best {
-    font-size: 14px;
-    color: #ffd166;
-  }
-
-  .hud-right {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    flex-shrink: 0;
+  @keyframes stoke {
+    from { transform: scaleY(.8); }
+    to { transform: scaleY(1.12); }
   }
 
   .next-box {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    padding: 4px 8px;
-    border-radius: 12px;
-    background: rgba(128, 148, 255, 0.12);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-  }
-
-  .next-label {
-    font-size: 10px;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    color: var(--muted-foreground, rgba(224, 232, 255, 0.68));
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 3px;
+    background: #ede7d9;
   }
 
   #nextCanvas {
-    width: 30px;
-    height: 30px;
+    width: 42px;
+    height: 42px;
     display: block;
+    border-radius: 50%;
+    background: radial-gradient(circle, #fffaf0 42%, #dbd3c3 44%, #f7f1e5 49%, transparent 51%);
   }
 
   .icon-btn {
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
     border-radius: 12px;
-    border: 1px solid var(--border, rgba(255, 255, 255, 0.14));
-    background: rgba(255, 255, 255, 0.07);
-    color: var(--foreground, #f5f7ff);
+    border: 1px solid #bfb7a7;
+    background: #faf5e9;
+    color: var(--foreground);
+    box-shadow: 0 2px 0 #cfc4b1, inset 0 1px 0 white;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -153,25 +197,22 @@
   }
 
   .icon-btn:hover {
-    background: rgba(255, 255, 255, 0.14);
+    background: #fffdf7;
   }
 
   .icon-btn:active {
     transform: scale(0.92);
   }
 
-  .icon-btn:focus-visible,
-  .shake-btn:focus-visible,
-  .play-btn:focus-visible {
-    outline: 2px solid rgba(255, 224, 102, 0.9);
+  :is(.icon-btn, .shake-btn, .play-btn):focus-visible {
+    outline: 2px solid #9d4b27;
     outline-offset: 2px;
   }
 
   .icon-btn.key-pulse,
   .shake-btn.key-pulse {
     transform: scale(0.92);
-    border-color: rgba(255, 224, 102, 0.9);
-    box-shadow: 0 0 14px rgba(255, 224, 102, 0.48);
+    border-color: #a14b29;
   }
 
   .icon-btn svg {
@@ -184,37 +225,24 @@
     stroke-linejoin: round;
   }
 
-  .lang-btn {
-    width: auto;
-    min-width: 40px;
-    padding: 0 9px;
-    font-size: 11px;
-    font-weight: 900;
-    letter-spacing: 0.04em;
-    color: var(--foreground, #f5f7ff);
-  }
-
   .meters-row {
     display: grid;
-    grid-template-columns: 1.15fr 0.85fr;
-    gap: 8px;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 14px;
     padding: 0 2px;
   }
 
   .fever-wrap, .lucky-wrap {
-    display: flex;
-    align-items: center;
-    gap: 6px;
+    display: grid;
+    gap: 5px;
     min-width: 0;
   }
 
   .fever-track, .lucky-track {
     position: relative;
-    flex: 1;
-    height: 9px;
+    height: 6px;
     border-radius: 999px;
-    background: rgba(130, 145, 205, 0.18);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: #dbd3c4;
     overflow: hidden;
   }
 
@@ -222,8 +250,7 @@
     height: 100%;
     width: 0%;
     border-radius: 999px;
-    background: linear-gradient(90deg, #ff5f9e, #ffae42, #fff066, #4ef2c9, #7aa7ff, #d07dff);
-    background-size: 200% 100%;
+    background: #ba693d;
     transition: width 0.12s ease-out;
   }
 
@@ -231,67 +258,85 @@
     height: 100%;
     width: 0%;
     border-radius: 999px;
-    background: linear-gradient(90deg, #5ef2d6, #ffd166, #ff85b3);
-    background-size: 200% 100%;
+    background: #807d70;
     transition: width 0.16s ease-out;
   }
 
-  .lucky-track.pop .lucky-fill {
-    animation: rainbowSlide 0.45s linear infinite;
-    box-shadow: 0 0 12px rgba(94, 242, 214, 0.85);
-  }
-
   .fever-track.active .fever-fill {
-    animation: rainbowSlide 0.8s linear infinite;
-    box-shadow: 0 0 14px rgba(255, 214, 102, 0.85);
-  }
-
-  @keyframes rainbowSlide {
-    0% { background-position: 0% 50%; }
-    100% { background-position: 200% 50%; }
+    background: linear-gradient(90deg, #d66152, #e69944 45%, #8174c0 76%, #559c86);
   }
 
   .fever-badge, .lucky-badge {
-    font-size: 10px;
-    font-weight: 900;
-    letter-spacing: 0.04em;
-    color: var(--muted-foreground, rgba(224, 232, 255, 0.72));
+    order: -1;
+    font-size: 14px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted-foreground);
     white-space: nowrap;
     flex-shrink: 0;
   }
 
-  .fever-badge.active {
-    color: #ffe066;
-    text-shadow: 0 0 10px rgba(255, 200, 60, 0.7);
+  .fever-badge { color: var(--accent); }
+
+  .instrument {
+    position: relative;
+    isolation: isolate;
+    padding: 6px;
+    background: #30382e;
+    border: 1px solid #514d40;
+    border-radius: 22px;
+    box-shadow: 0 2px 0 #fffdf4, inset 0 1px 0 #777a68, 0 5px 10px #2c352629;
   }
 
-  .lucky-badge.pop {
-    color: #6ef7dc;
-    text-shadow: 0 0 10px rgba(94, 242, 214, 0.65);
+  .instrument::before {
+    content: '';
+    position: absolute;
+    inset: 2px;
+    border-radius: 19px;
+    z-index: -1;
+    pointer-events: none;
+    background: conic-gradient(from 22deg, #f7cc86, #e98676, #cfa8ff, #82d1bb, #f7cc86);
+    opacity: 0;
+    transition: opacity 200ms ease;
   }
+
+  .instrument.is-fever::before { opacity: .8; }
+  .instrument.is-prismatic::before { opacity: 1; }
+  .instrument.is-prismatic { box-shadow: 0 0 18px #e89d6b91, 0 0 28px #69a69469; }
 
   .stage-wrap {
-    --chrome-reserve: 200px;
     position: relative;
-    width: 100%;
-    margin: 0 auto;
-    max-width: min(100%, max(250px, calc((100vh - var(--chrome-reserve)) * 0.75)));
-    border-radius: 22px;
+    border-radius: 16px;
     overflow: hidden;
-    background: #0b0e1e;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.36);
+    background: var(--glass);
+    border: 1px solid #111814;
   }
 
-  :root[data-input-mode="mouse"] .stage-wrap,
-  :root[data-input-mode="keyboard"] .stage-wrap {
-    --chrome-reserve: 234px;
+  .instrument-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 3px 8px;
+    border-top: 1px solid #d3cabb;
+    padding: 5px 2px 0;
   }
 
-  @supports (height: 100dvh) {
-    .stage-wrap {
-      max-width: min(100%, max(250px, calc((100dvh - var(--chrome-reserve)) * 0.75)));
-    }
+  .instrument-mark {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted-foreground);
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .instrument-mark svg { width: 17px; height: 17px; color: var(--accent); }
+
+  @media (max-width: 360px) {
+    body { padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right)); }
+    .app { gap: 9px; border-radius: 24px; }
+    .stage-wrap .overlay { padding: 10px; }
   }
 
   .special-pill {
@@ -306,11 +351,11 @@
     gap: 5px;
     padding: 4px 11px;
     border-radius: 999px;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 900;
     letter-spacing: 0.04em;
     color: #fff;
-    background: rgba(16, 20, 42, 0.76);
+    background: #18261f;
     border: 1px solid rgba(255, 255, 255, 0.25);
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
@@ -327,20 +372,16 @@
   .special-pill.charge {
     border-color: rgba(255, 214, 102, 0.75);
     color: #ffe88a;
-    box-shadow: 0 0 14px rgba(255, 209, 102, 0.32);
   }
 
   .special-pill.bouncy {
     border-color: rgba(78, 242, 201, 0.8);
     color: #8fffdf;
-    box-shadow: 0 0 14px rgba(78, 242, 201, 0.32);
   }
 
   .special-pill.wild {
     border-color: rgba(255, 160, 235, 0.85);
-    background: linear-gradient(90deg, rgba(255, 95, 158, 0.36), rgba(124, 247, 255, 0.36));
-    color: #ffffff;
-    box-shadow: 0 0 16px rgba(180, 140, 255, 0.42);
+    color: #ffd7ee;
   }
 
   #gameCanvas {
@@ -353,6 +394,8 @@
     cursor: crosshair;
   }
 
+  .overlay[hidden] { display: none; }
+
   .overlay {
     position: absolute;
     inset: 0;
@@ -360,7 +403,7 @@
     align-items: center;
     justify-content: center;
     padding: 20px;
-    background: rgba(8, 10, 22, 0.76);
+    background: #0b160fc2;
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     opacity: 0;
@@ -376,13 +419,15 @@
   .modal {
     width: 100%;
     max-width: 320px;
+    max-height: 100%;
+    overflow-y: auto;
     border-radius: 24px;
     padding: 22px 20px;
     text-align: center;
-    background: linear-gradient(165deg, rgba(30, 34, 64, 0.96), rgba(14, 17, 36, 0.98));
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.52);
-    color: #f5f7ff;
+    background: var(--panel);
+    border: 1px solid var(--rim);
+    box-shadow: 0 12px 36px #0006;
+    color: var(--foreground);
   }
 
   .modal h2 {
@@ -390,16 +435,13 @@
     font-size: 26px;
     font-weight: 900;
     letter-spacing: 0.04em;
-    background: linear-gradient(90deg, #ff7eb6, #ffd166, #4ef2c9);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+    color: var(--foreground);
   }
 
   .modal-sub {
     margin: 0 0 16px;
-    font-size: 13px;
-    color: rgba(224, 232, 255, 0.72);
+    font-size: 14px;
+    color: var(--muted-foreground);
   }
 
   .modal-grid {
@@ -412,15 +454,15 @@
   .modal-cell {
     padding: 10px 8px;
     border-radius: 14px;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.09);
+    background: #eee8da;
+    border: 1px solid #d9d0bf;
   }
 
   .modal-cell .k {
-    font-size: 10px;
+    font-size: 14px;
     font-weight: 800;
     letter-spacing: 0.08em;
-    color: rgba(224, 232, 255, 0.6);
+    color: var(--muted-foreground);
     text-transform: uppercase;
   }
 
@@ -445,17 +487,17 @@
 
   .play-btn {
     width: 100%;
+    min-height: 44px;
     border: none;
     border-radius: 16px;
     padding: 13px 18px;
     font-size: 15px;
     font-weight: 900;
     letter-spacing: 0.06em;
-    color: #0b0e1e;
-    background: linear-gradient(90deg, #ff7eb6, #ffd166, #4ef2c9);
+    color: #fff8ec;
+    background: #303e32;
     cursor: pointer;
     touch-action: manipulation;
-    box-shadow: 0 10px 24px rgba(255, 160, 120, 0.3);
     transition: transform 0.12s ease, filter 0.12s ease;
   }
 
@@ -468,62 +510,26 @@
   }
 
   .bottom-bar {
-    display: flex;
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
     align-items: center;
-    justify-content: space-between;
     gap: 8px;
-    padding: 8px 10px;
-    border-radius: 16px;
-    background: var(--card, rgba(20, 24, 46, 0.86));
-    border: 1px solid var(--card-border, rgba(255, 255, 255, 0.12));
-  }
-
-  .evo-strip {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    padding: 4px 2px;
-    scrollbar-width: none;
-  }
-
-  .evo-strip::-webkit-scrollbar {
-    display: none;
-  }
-
-  .evo-dot {
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    flex-shrink: 0;
-    opacity: 0.36;
-    transition: transform 0.2s ease, opacity 0.2s ease, box-shadow 0.2s ease;
-    border: 1.5px solid rgba(255, 255, 255, 0.3);
-  }
-
-  .evo-dot.unlocked {
-    opacity: 0.92;
-  }
-
-  .evo-dot.max {
-    opacity: 1;
-    transform: scale(1.22);
-    border-color: #ffffff;
-    box-shadow: 0 0 10px currentColor;
   }
 
   .shake-btn {
     flex-shrink: 0;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 6px;
+    min-height: 44px;
     padding: 8px 12px;
     border-radius: 12px;
-    border: 1px solid rgba(255, 209, 102, 0.45);
-    background: linear-gradient(135deg, rgba(255, 130, 180, 0.22), rgba(255, 209, 102, 0.24));
-    color: var(--foreground, #f5f7ff);
-    font-size: 12px;
+    border: 1px solid var(--rim);
+    background: #303e32;
+    color: #fff8ec;
+    box-shadow: 0 2px 0 #203027, inset 0 1px 0 #657262;
+    font-size: 14px;
     font-weight: 900;
     letter-spacing: 0.05em;
     cursor: pointer;
@@ -533,7 +539,7 @@
   }
 
   .shake-btn:hover:not(:disabled) {
-    box-shadow: 0 0 16px rgba(255, 209, 102, 0.36);
+    background: #3a4b3d;
   }
 
   .shake-btn:active:not(:disabled) {
@@ -541,10 +547,11 @@
   }
 
   .shake-btn:disabled {
-    opacity: 0.38;
     cursor: not-allowed;
-    border-color: rgba(255, 255, 255, 0.12);
-    background: rgba(255, 255, 255, 0.05);
+    color: var(--muted-foreground);
+    border-color: #cbc1b0;
+    background: #e6dfd1;
+    box-shadow: 0 2px 0 #ccc1ae;
   }
 
   .shake-count {
@@ -555,208 +562,114 @@
     height: 18px;
     padding: 0 5px;
     border-radius: 999px;
-    font-size: 11px;
-    background: #ffd166;
-    color: #0b0e1e;
+    font-size: 12px;
+    background: #faf2e4;
+    color: #303e32;
     font-variant-numeric: tabular-nums;
   }
 
-  .hint-line {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    width: max-content;
-    max-width: calc(100vw - 24px);
-    align-self: center;
-    min-height: 22px;
-    text-align: center;
-    font-size: 11px;
-    color: var(--muted-foreground, rgba(224, 232, 255, 0.62));
-    letter-spacing: 0.02em;
-    padding-bottom: 2px;
-  }
-
-  .hint-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 6px 10px;
-  }
-
-  .hint-row.secondary {
-    opacity: 0.78;
-    font-size: 10.5px;
-  }
-
-  .hint-chip {
-    display: inline-flex;
-    align-items: center;
-    padding: 3px 9px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.11);
-    color: rgba(232, 238, 255, 0.8);
-    font-size: 11px;
-    font-weight: 600;
-    line-height: 1.2;
-    white-space: nowrap;
-  }
-
-  .hint-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    white-space: nowrap;
-  }
-
-  .hint-keys {
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-  }
-
-  .hint-kbd {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 18px;
-    height: 18px;
-    padding: 0 5px;
-    border-radius: 5px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 10px;
-    font-weight: 800;
-    line-height: 1;
-    color: rgba(245, 247, 255, 0.92);
-    background: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
-    transition: background 0.1s ease, border-color 0.1s ease, color 0.1s ease, transform 0.1s ease;
-  }
-
-  .hint-kbd.active {
-    background: rgba(255, 224, 102, 0.28);
-    border-color: rgba(255, 224, 102, 0.9);
-    color: #ffe885;
-    transform: translateY(1px);
-  }
-
-  .hint-sep {
-    opacity: 0.45;
-    font-size: 10px;
-  }
-
-  @media (max-width: 390px) {
-    body { padding: 8px; }
-    .hud { padding: 8px 10px; }
-    .title { font-size: 14px; }
-    .stat-val { font-size: 16px; }
-    .evo-dot { width: 12px; height: 12px; }
-    .shake-btn { padding: 7px 9px; font-size: 11px; }
-    .hint-chip { padding: 3px 8px; font-size: 10.5px; }
+  @media (prefers-reduced-motion: reduce) {
+    .score-panel.is-hot .score-flames { animation: none; }
+    *, *::before, *::after { transition: none !important; }
   }
 </style>
 </head>
 <body>
 <div class="app">
   <header class="hud">
-    <div class="brand">
-      <h1 class="title" id="appTitle">JELLY MERGE 100x</h1>
-      <div class="scores">
-        <div class="stat">
-          <span class="stat-label" id="scoreLabel">Score</span>
-          <span class="stat-val" id="scoreVal">0</span>
-        </div>
-        <div class="stat">
-          <span class="stat-label" id="bestLabel">Best</span>
-          <span class="stat-val best" id="bestVal">0</span>
-        </div>
+    <section class="score-panel" id="scorePanel" aria-labelledby="scoreLabel">
+      <svg class="score-flames" aria-hidden="true" viewBox="0 0 300 85" preserveAspectRatio="none">
+        <path fill="#73312b" d="M0 85V67c23-4 38-14 43-30 14 14 28 26 48 20 29-9 48-18 58-41 16 17 20 36 39 32 23-5 32-25 49-44-1 26 18 40 31 32 13-7 20-18 23-33 6 11 9 22 9 38v44Z"/>
+        <path fill="#913b28" d="M58 85c31-4 40-19 68-22 25-3 39 13 63 4 16-6 19-17 36-24 1 14 13 23 26 18 18-7 27-17 37-29 2 17 10 25 12 27v26Z"/>
+        <path fill="#a84a2f" d="M185 85c18-3 34-10 41-18 7 4 11 10 24 8 17-3 21-12 34-17 1 12 7 17 16 17v10Z"/>
+      </svg>
+      <span class="score-label" id="scoreLabel">本局得分</span>
+      <div class="score-reading">
+        <strong class="score-value" id="scoreVal">0</strong>
+        <span class="score-combo" id="scoreCombo" hidden></span>
       </div>
-    </div>
-    <div class="hud-right">
-      <div class="next-box" id="nextBox" title="Next Jelly">
-        <span class="next-label" id="nextLabel">NEXT</span>
-        <canvas id="nextCanvas" width="60" height="60"></canvas>
-      </div>
-      <button class="icon-btn lang-btn" id="langBtn" type="button" aria-label="Switch Language" title="Language / 语言">中</button>
-      <button class="icon-btn" id="soundBtn" type="button" aria-label="Toggle Sound" title="Sound">
-        <svg id="soundIconOn" viewBox="0 0 24 24">
-          <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
-          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
-        </svg>
-        <svg id="soundIconOff" viewBox="0 0 24 24" style="display:none">
-          <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
-          <line x1="23" y1="9" x2="17" y2="15"></line>
-          <line x1="17" y1="9" x2="23" y2="15"></line>
-        </svg>
-      </button>
-      <button class="icon-btn" id="restartBtn" type="button" aria-label="Restart" title="Restart">
-        <svg viewBox="0 0 24 24">
-          <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
-          <path d="M3 3v5h5"></path>
-        </svg>
-      </button>
+    </section>
+    <div class="next-box" id="nextBox" role="img" aria-label="下一颗果冻">
+      <span class="next-label">下一颗</span>
+      <canvas id="nextCanvas" width="60" height="60" aria-hidden="true"></canvas>
     </div>
   </header>
 
+  <div class="instrument" id="instrument">
+    <div class="stage-wrap">
+      <div class="special-pill" id="specialPill"></div>
+      <canvas id="gameCanvas" width="420" height="560" aria-label="游戏罐"></canvas>
+      <div class="overlay" id="gameOverOverlay" role="dialog" aria-modal="true" aria-labelledby="goTitle" hidden>
+        <div class="modal">
+          <h2 id="goTitle">瓶子满啦！</h2>
+          <p class="modal-sub" id="goSub"></p>
+          <div class="modal-grid">
+            <div class="modal-cell">
+              <div class="k">得分</div>
+              <div class="v" id="goScore">0</div>
+            </div>
+            <div class="modal-cell">
+              <div class="k">最高</div>
+              <div class="v" id="goBest">0</div>
+            </div>
+            <div class="modal-cell">
+              <div class="k">最高果冻</div>
+              <div class="v"><span class="tier-dot-inline" id="goTierDot"></span><span id="goTierName">1 阶</span></div>
+            </div>
+            <div class="modal-cell">
+              <div class="k">最高连击</div>
+              <div class="v" id="goCombo">×1</div>
+            </div>
+          </div>
+          <button class="play-btn" id="playAgainBtn" type="button">再来一局</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="meters-row">
     <div class="fever-wrap">
-      <div class="fever-track" id="feverTrack">
+      <div class="fever-track" id="feverTrack" role="progressbar" aria-label="狂热" aria-valuenow="0">
         <div class="fever-fill" id="feverFill"></div>
       </div>
-      <div class="fever-badge" id="feverBadge">FEVER 0%</div>
+      <div class="fever-badge" id="feverBadge" aria-hidden="true">狂热 0%</div>
     </div>
-    <div class="lucky-wrap" id="luckyWrap" title="Auto-opens at 100% — no picking!">
-      <div class="lucky-track" id="luckyTrack">
+    <div class="lucky-wrap">
+      <div class="lucky-track" id="luckyTrack" role="progressbar" aria-label="幸运罐" aria-valuenow="0">
         <div class="lucky-fill" id="luckyFill"></div>
       </div>
-      <div class="lucky-badge" id="luckyBadge">🎁 0%</div>
+      <div class="lucky-badge" id="luckyBadge" aria-hidden="true">幸运罐 0%</div>
     </div>
   </div>
 
-  <div class="stage-wrap">
-    <div class="special-pill" id="specialPill"></div>
-    <canvas id="gameCanvas" width="420" height="560"></canvas>
-    <div class="overlay" id="gameOverOverlay" role="dialog" aria-modal="true" aria-labelledby="goTitle">
-      <div class="modal">
-        <h2 id="goTitle">JAR OVERFLOW!</h2>
-        <p class="modal-sub" id="goSub">Nice jelly physics run!</p>
-        <div class="modal-grid">
-          <div class="modal-cell">
-            <div class="k" id="goScoreLabel">Score</div>
-            <div class="v" id="goScore">0</div>
-          </div>
-          <div class="modal-cell">
-            <div class="k" id="goBestLabel">Best</div>
-            <div class="v" id="goBest" style="color:#ffd166">0</div>
-          </div>
-          <div class="modal-cell">
-            <div class="k" id="goTierLabel">Top Jelly</div>
-            <div class="v"><span class="tier-dot-inline" id="goTierDot"></span><span id="goTierName">T1</span></div>
-          </div>
-          <div class="modal-cell">
-            <div class="k" id="goComboLabel">Max Combo</div>
-            <div class="v" id="goCombo">x1</div>
-          </div>
-        </div>
-        <button class="play-btn" id="playAgainBtn" type="button">PLAY AGAIN</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="bottom-bar">
-    <div class="evo-strip" id="evoStrip" aria-label="Jelly Evolution Tiers"></div>
-    <button class="shake-btn" id="shakeBtn" type="button" title="Shake Jar">
-      <span id="shakeLabel">SHAKE</span>
+  <div class="bottom-bar" id="gameControls">
+    <button class="icon-btn" id="soundBtn" type="button" aria-label="静音" aria-pressed="false">
+      <svg id="soundIconOn" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+      </svg>
+      <svg id="soundIconOff" viewBox="0 0 24 24" aria-hidden="true" style="display:none">
+        <path d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6m0-6 6 6"></path>
+      </svg>
+    </button>
+    <button class="shake-btn" id="shakeBtn" type="button" disabled>
+      <span>摇一摇</span>
       <span class="shake-count" id="shakeCount">1</span>
     </button>
+    <button class="icon-btn" id="restartBtn" type="button" aria-label="重新开始">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"></path>
+      </svg>
+    </button>
   </div>
-
-  <div class="hint-line" id="hintLine" aria-live="polite"></div>
+  <div class="instrument-foot">
+    <span class="instrument-mark">
+      <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M7 3h6m-5 0v6l-4 5a2 2 0 0 0 2 3h8a2 2 0 0 0 2-3l-4-5V3M6 13h8"/>
+      </svg>
+      实验罐 01
+    </span>
+    <span class="best-score">最高 <strong id="bestVal">0</strong></span>
+  </div>
 </div>
 
 <script>
@@ -769,7 +682,6 @@
   const FIXED_DT = 1 / 120;
   const GRAVITY = 1760;
   const STORAGE_KEY = 'jelly_merge_100x_best';
-  const LANG_KEY = 'jelly_merge_100x_lang';
   const SPAWN_WEIGHTS = [34, 28, 20, 12, 6];
   const FEVER_DURATION = 10.0;
   const SHAKE_RECHARGE_STEP = 1500;
@@ -783,140 +695,38 @@
   const TOUCH_CANCEL_ABOVE_PX = 32;
   const DROP_BUFFER_WINDOW = 0.16;
   const MAX_BOUNCE_CHARGES = 8;
+  const UI_FONT = getComputedStyle(document.body).fontFamily;
 
-  const I18N = {
-    en: {
-      docTitle: 'JELLY MERGE 100x',
-      title: 'JELLY MERGE 100x',
-      score: 'Score',
-      best: 'Best',
-      next: 'NEXT',
-      nextTitle: 'Next Jelly',
-      langBtn: '中',
-      langTitle: 'Switch to Chinese (L)',
-      langTitleTouch: 'Switch to Chinese',
-      soundTitle: 'Sound (M)',
-      soundTitleTouch: 'Sound',
-      restartTitle: 'Restart (R)',
-      restartTitleTouch: 'Restart',
-      fever: (pct) => `FEVER ${Math.round(pct)}%`,
-      feverActive: (sec) => `2x ${sec.toFixed(1)}s`,
-      lucky: (pct) => `🎁 ${Math.round(pct)}%`,
-      luckyTitle: 'Lucky Jar · Auto-opens at 100% (no picking!)',
-      luckyPop: '🎁 LUCKY POP!',
-      luckyBouncy: '🎁 +BOUNCY BALL!',
-      luckyCharge: '🎁 +CHARGE BALL!',
-      luckyWild: '🎁 +WILD ORB!',
-      luckyShake: '🎁 +1 SHAKE!',
-      luckyFever: '🎁 FEVER BOOST!',
-      shake: 'SHAKE',
-      shakeTitle: 'Shake Jar (S)',
-      shakeTitleTouch: 'Shake Jar',
-      touchHints: ['Slide to aim', 'Release to drop', 'Hold still to slam'],
-      mouseHint: 'Move to aim · Click to drop · Hold to slam · Right-click cancel',
-      kMove: 'Move',
-      kFine: 'Precision',
-      kDrop: 'Charge / Drop',
-      kDropHold: 'Hold to charge',
-      kCancel: 'Cancel',
-      kShake: 'Shake',
-      kLang: 'Lang',
-      kMute: 'Mute',
-      kRestart: 'Restart',
-      chargeMax: '⚡ MAX!',
-      touchCancel: '↑ Release to cancel',
-      goTitle: 'JAR OVERFLOW!',
-      goSubBest: 'New personal record smashed!',
-      goSubHighest: (name) => `Highest: ${name}`,
-      goTier: 'Top Jelly',
-      goCombo: 'Max Combo',
-      playAgain: 'PLAY AGAIN',
-      newBest: 'NEW BEST!',
-      plusShake: '+1 SHAKE!',
-      shakeShout: 'SHAKE!!',
-      feverShout: 'FEVER x2!!',
-      supernova: (pts) => `SUPERNOVA! +${pts}`,
-      combo: (n) => `x${n} COMBO!`,
-      slam: 'SLAM!',
-      boing: 'BOING!',
-      wildPop: 'WILD MERGE!',
-      badgeCharge: '⚡ CHARGE BALL · Impact shockwave',
-      badgeBouncy: '🫧 BOUNCY BALL · Super elastic',
-      badgeWild: '🌈 WILD ORB · Merges with anything',
-      tiers: ['Dewdrop Coral', 'Berry Rose', 'Tangerine', 'Lemon Fizz', 'Neon Lime', 'Mint Aqua', 'Sapphire', 'Amethyst', 'Sakura', 'Solar Gold', 'Prismatic']
-    },
-    zh: {
-      docTitle: 'Q弹果冻合成 100x',
-      title: 'Q弹果冻合成',
-      score: '得分',
-      best: '最高',
-      next: '下一个',
-      nextTitle: '下一个果冻',
-      langBtn: 'EN',
-      langTitle: '切换为英文 (L)',
-      langTitleTouch: '切换为英文',
-      soundTitle: '音效开关 (M)',
-      soundTitleTouch: '音效开关',
-      restartTitle: '重新开始 (R)',
-      restartTitleTouch: '重新开始',
-      fever: (pct) => `狂热 ${Math.round(pct)}%`,
-      feverActive: (sec) => `双倍 ${sec.toFixed(1)}s`,
-      lucky: (pct) => `🎁 ${Math.round(pct)}%`,
-      luckyTitle: '幸运罐 · 满格自动开盒，无需选择！',
-      luckyPop: '🎁 自动开盒！',
-      luckyBouncy: '🎁 送出高弹球！',
-      luckyCharge: '🎁 送出蓄力球！',
-      luckyWild: '🎁 送出万能球！',
-      luckyShake: '🎁 摇一摇 +1！',
-      luckyFever: '🎁 狂热充能！',
-      shake: '摇一摇',
-      shakeTitle: '摇晃瓶子 (S)',
-      shakeTitleTouch: '摇晃瓶子',
-      touchHints: ['滑动瞄准', '松手投放', '停住蓄力下砸'],
-      mouseHint: '移动瞄准 · 点击投放 · 按住蓄力下砸 · 右键取消',
-      kMove: '移动',
-      kFine: '微调',
-      kDrop: '蓄力投放',
-      kDropHold: '按住蓄力投放',
-      kCancel: '取消',
-      kShake: '摇一摇',
-      kLang: '语言',
-      kMute: '静音',
-      kRestart: '重开',
-      chargeMax: '⚡ 满力!',
-      touchCancel: '↑ 松手取消',
-      goTitle: '瓶子满啦！',
-      goSubBest: '刷新个人最高纪录！',
-      goSubHighest: (name) => `最高合成：${name}`,
-      goTier: '最高果冻',
-      goCombo: '最高连击',
-      playAgain: '再来一局',
-      newBest: '新纪录！',
-      plusShake: '+1 摇一摇！',
-      shakeShout: '摇起来！',
-      feverShout: '双倍狂热！',
-      supernova: (pts) => `超级新星！+${pts}`,
-      combo: (n) => `x${n} 连击！`,
-      slam: '蓄力冲击！',
-      boing: '高弹！',
-      wildPop: '万能合成！',
-      badgeCharge: '⚡ 蓄力球 · 落地冲击波',
-      badgeBouncy: '🫧 高弹球 · 超强回弹',
-      badgeWild: '🌈 万能球 · 碰谁都能合',
-      tiers: ['珊瑚露珠', '莓果玫瑰', '甜橙汽水', '柠檬气泡', '荧光青柠', '薄荷海盐', '蓝莓晶冻', '紫葡萄冻', '樱花蜜桃', '芒果金星', '彩虹皇冠']
-    }
+  const COPY = {
+    fever: (pct) => `狂热 ${Math.round(pct)}%`,
+    feverActive: (sec) => `双倍 ${sec.toFixed(1)} 秒`,
+    lucky: (pct) => `幸运罐 ${Math.round(pct)}%`,
+    luckyPop: '🎁 自动开盒！',
+    luckyBouncy: '🎁 送出高弹球！',
+    luckyCharge: '🎁 送出蓄力球！',
+    luckyWild: '🎁 送出万能球！',
+    luckyShake: '🎁 摇一摇 +1！',
+    luckyFever: '🎁 狂热充能！',
+    chargeMax: '⚡ 满力！',
+    touchCancel: '已取消投放',
+    goSubBest: '刷新个人最高纪录！',
+    goSubHighest: (name) => `最高合成：${name}`,
+    newBest: '新纪录！',
+    plusShake: '+1 摇一摇！',
+    shakeShout: '摇起来！',
+    feverShout: '双倍狂热！',
+    supernova: (pts) => `超级新星！+${pts}`,
+    combo: (n) => `连击 ×${n}`,
+    slam: '蓄力冲击！',
+    boing: '高弹！',
+    wildPop: '万能合成！',
+    badgeCharge: '⚡ 蓄力球 · 落地冲击波',
+    badgeBouncy: '🫧 高弹球 · 超强回弹',
+    badgeWild: '🌈 万能球 · 碰谁都能合',
+    tiers: ['珊瑚露珠', '莓果玫瑰', '甜橙汽水', '柠檬气泡', '荧光青柠', '薄荷海盐', '蓝莓晶冻', '紫葡萄冻', '樱花蜜桃', '芒果金星', '彩虹皇冠']
   };
 
-  function detectLang() {
-    try {
-      const saved = localStorage.getItem(LANG_KEY);
-      if (saved === 'zh' || saved === 'en') return saved;
-    } catch {}
-    return (navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en';
-  }
-
-  let lang = detectLang();
-  const tr = () => I18N[lang];
+  const tr = () => COPY;
 
   const TIERS = [
     { name: 'Dewdrop Coral', r: 15,  pts: 2,    hi: '#ffc2d1', mid: '#ff5d8f', lo: '#b5174a', glow: 'rgba(255, 93, 143, 0.55)', cheek: 'rgba(255, 220, 232, 0.65)' },
@@ -946,44 +756,34 @@
   const ctx = canvas.getContext('2d');
   const nextCanvas = document.getElementById('nextCanvas');
   const nextCtx = nextCanvas.getContext('2d');
-  const appTitleEl = document.getElementById('appTitle');
-  const scoreLabelEl = document.getElementById('scoreLabel');
-  const bestLabelEl = document.getElementById('bestLabel');
-  const nextLabelEl = document.getElementById('nextLabel');
+  const scorePanel = document.getElementById('scorePanel');
+  const instrument = document.getElementById('instrument');
+  const scoreCombo = document.getElementById('scoreCombo');
   const nextBoxEl = document.getElementById('nextBox');
-  const langBtn = document.getElementById('langBtn');
   const scoreEl = document.getElementById('scoreVal');
   const bestEl = document.getElementById('bestVal');
   const feverTrackEl = document.getElementById('feverTrack');
   const feverFillEl = document.getElementById('feverFill');
   const feverBadgeEl = document.getElementById('feverBadge');
-  const luckyWrapEl = document.getElementById('luckyWrap');
   const luckyTrackEl = document.getElementById('luckyTrack');
   const luckyFillEl = document.getElementById('luckyFill');
   const luckyBadgeEl = document.getElementById('luckyBadge');
   const specialPillEl = document.getElementById('specialPill');
-  const evoStripEl = document.getElementById('evoStrip');
   const shakeBtn = document.getElementById('shakeBtn');
-  const shakeLabelEl = document.getElementById('shakeLabel');
   const shakeCountEl = document.getElementById('shakeCount');
   const soundBtn = document.getElementById('soundBtn');
   const soundIconOn = document.getElementById('soundIconOn');
   const soundIconOff = document.getElementById('soundIconOff');
   const restartBtn = document.getElementById('restartBtn');
+  const gameControls = document.getElementById('gameControls');
   const gameOverOverlay = document.getElementById('gameOverOverlay');
-  const goTitleEl = document.getElementById('goTitle');
   const goSub = document.getElementById('goSub');
-  const goScoreLabelEl = document.getElementById('goScoreLabel');
-  const goBestLabelEl = document.getElementById('goBestLabel');
-  const goTierLabelEl = document.getElementById('goTierLabel');
-  const goComboLabelEl = document.getElementById('goComboLabel');
   const goScore = document.getElementById('goScore');
   const goBest = document.getElementById('goBest');
   const goTierDot = document.getElementById('goTierDot');
   const goTierName = document.getElementById('goTierName');
   const goCombo = document.getElementById('goCombo');
   const playAgainBtn = document.getElementById('playAgainBtn');
-  const hintLineEl = document.getElementById('hintLine');
 
   // Crisp DPR setup
   function setupCanvas() {
@@ -998,31 +798,9 @@
     drawNextPreview();
   }
 
-  // Build evolution strip dots
-  const evoDots = TIERS.map((t, i) => {
-    const dot = document.createElement('span');
-    dot.className = 'evo-dot';
-    if (t.prismatic) {
-      dot.style.background = 'conic-gradient(#ff6bb5, #ffd166, #4ef2c9, #69a7ff, #c084fc, #ff6bb5)';
-      dot.style.color = '#a8e6ff';
-    } else {
-      dot.style.background = `radial-gradient(circle at 32% 30%, ${t.hi}, ${t.mid} 55%, ${t.lo})`;
-      dot.style.color = t.mid;
-    }
-    evoStripEl.appendChild(dot);
-    return dot;
-  });
-
-  function updateEvoStrip() {
-    evoDots.forEach((dot, i) => {
-      dot.classList.toggle('unlocked', i <= maxTier);
-      dot.classList.toggle('max', i === maxTier);
-      dot.title = `T${i + 1}: ${tierName(i)} (+${TIERS[i].pts})`;
-    });
-  }
-
   const coarseMQ = window.matchMedia?.('(pointer: coarse)');
   const hoverNoneMQ = window.matchMedia?.('(hover: none)');
+  const reducedMotionMQ = window.matchMedia?.('(prefers-reduced-motion: reduce)');
 
   function isTouchPrimaryDevice() {
     const hasTouch = navigator.maxTouchPoints > 0 || 'ontouchstart' in window;
@@ -1035,7 +813,6 @@
   document.documentElement.dataset.inputMode = inputMode;
   let lastTouchTime = -Infinity;
   let lastKeyTime = -Infinity;
-  let hintKbdNodes = [];
   const pulseTimers = new WeakMap();
 
   function haptic(ms) {
@@ -1059,136 +836,10 @@
     pulseTimers.set(el, tid);
   }
 
-  function applyButtonTitles() {
-    const t = tr();
-    const isTouch = inputMode === 'touch';
-    langBtn.title = isTouch ? t.langTitleTouch : t.langTitle;
-    soundBtn.title = isTouch ? t.soundTitleTouch : t.soundTitle;
-    restartBtn.title = isTouch ? t.restartTitleTouch : t.restartTitle;
-    shakeBtn.title = isTouch ? t.shakeTitleTouch : t.shakeTitle;
-  }
-
-  function createKbd(label, group) {
-    const el = document.createElement('kbd');
-    el.className = 'hint-kbd';
-    el.textContent = label;
-    if (group) hintKbdNodes.push([el, group]);
-    return el;
-  }
-
-  function createHintItem(keySpecs, label) {
-    const item = document.createElement('span');
-    item.className = 'hint-item';
-    const keysWrap = document.createElement('span');
-    keysWrap.className = 'hint-keys';
-    keySpecs.forEach((spec, idx) => {
-      if (spec === '/') {
-        const sep = document.createElement('span');
-        sep.className = 'hint-sep';
-        sep.textContent = '/';
-        keysWrap.appendChild(sep);
-      } else {
-        keysWrap.appendChild(createKbd(spec.text, spec.group));
-      }
-    });
-    item.appendChild(keysWrap);
-    const txt = document.createElement('span');
-    txt.textContent = label;
-    item.appendChild(txt);
-    return item;
-  }
-
-  function renderHintBar() {
-    const t = tr();
-    hintKbdNodes = [];
-    hintLineEl.textContent = '';
-
-    if (inputMode === 'touch') {
-      const row = document.createElement('div');
-      row.className = 'hint-row';
-      t.touchHints.forEach((label) => {
-        const chip = document.createElement('span');
-        chip.className = 'hint-chip';
-        chip.textContent = label;
-        row.appendChild(chip);
-      });
-      hintLineEl.appendChild(row);
-      return;
-    }
-
-    if (inputMode === 'mouse') {
-      const row1 = document.createElement('div');
-      row1.className = 'hint-row';
-      row1.textContent = t.mouseHint;
-      hintLineEl.appendChild(row1);
-
-      const row2 = document.createElement('div');
-      row2.className = 'hint-row secondary';
-      row2.appendChild(createHintItem([
-        { text: '←', group: 'left' },
-        { text: '→', group: 'right' },
-        '/',
-        { text: 'A', group: 'left' },
-        { text: 'D', group: 'right' }
-      ], t.kMove));
-      row2.appendChild(createHintItem([
-        { text: 'Space', group: 'drop' },
-        '/',
-        { text: '↓', group: 'drop' }
-      ], t.kDrop));
-      row2.appendChild(createHintItem([{ text: 'S', group: null }], t.kShake));
-      row2.appendChild(createHintItem([{ text: 'L', group: null }], t.kLang));
-      row2.appendChild(createHintItem([{ text: 'M', group: null }], t.kMute));
-      row2.appendChild(createHintItem([{ text: 'R', group: null }], t.kRestart));
-      hintLineEl.appendChild(row2);
-    } else {
-      const row1 = document.createElement('div');
-      row1.className = 'hint-row';
-      row1.appendChild(createHintItem([
-        { text: '←', group: 'left' },
-        { text: '→', group: 'right' },
-        '/',
-        { text: 'A', group: 'left' },
-        { text: 'D', group: 'right' }
-      ], t.kMove));
-      row1.appendChild(createHintItem([{ text: 'Shift', group: 'fine' }], t.kFine));
-      row1.appendChild(createHintItem([
-        { text: 'Space', group: 'drop' },
-        '/',
-        { text: '↓', group: 'drop' }
-      ], t.kDropHold));
-      row1.appendChild(createHintItem([{ text: 'Esc', group: null }], t.kCancel));
-      hintLineEl.appendChild(row1);
-
-      const row2 = document.createElement('div');
-      row2.className = 'hint-row secondary';
-      row2.appendChild(createHintItem([{ text: 'S', group: null }], t.kShake));
-      row2.appendChild(createHintItem([{ text: 'L', group: null }], t.kLang));
-      row2.appendChild(createHintItem([{ text: 'M', group: null }], t.kMute));
-      row2.appendChild(createHintItem([{ text: 'R', group: null }], t.kRestart));
-      hintLineEl.appendChild(row2);
-    }
-
-    updateHintKeyHighlights();
-  }
-
-  function updateHintKeyHighlights() {
-    for (const [el, group] of hintKbdNodes) {
-      let active = false;
-      if (group === 'left') active = keys.left;
-      else if (group === 'right') active = keys.right;
-      else if (group === 'fine') active = keys.fine;
-      else if (group === 'drop') active = keyDropHeld;
-      el.classList.toggle('active', active);
-    }
-  }
-
   function setInputMode(nextMode) {
     if (nextMode === inputMode) return;
     inputMode = nextMode;
     document.documentElement.dataset.inputMode = inputMode;
-    applyButtonTitles();
-    renderHintBar();
   }
 
   function handlePointerMQChange() {
@@ -1196,41 +847,6 @@
   }
   coarseMQ?.addEventListener?.('change', handlePointerMQChange);
   hoverNoneMQ?.addEventListener?.('change', handlePointerMQChange);
-
-  function applyLanguage() {
-    const t = tr();
-    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
-    document.title = t.docTitle;
-    appTitleEl.textContent = t.title;
-    scoreLabelEl.textContent = t.score;
-    bestLabelEl.textContent = t.best;
-    nextLabelEl.textContent = t.next;
-    nextBoxEl.title = t.nextTitle;
-    langBtn.textContent = t.langBtn;
-    luckyWrapEl.title = t.luckyTitle;
-    shakeLabelEl.textContent = t.shake;
-    applyButtonTitles();
-    renderHintBar();
-    goTitleEl.textContent = t.goTitle;
-    goScoreLabelEl.textContent = t.score;
-    goBestLabelEl.textContent = t.best;
-    goTierLabelEl.textContent = t.goTier;
-    goComboLabelEl.textContent = t.goCombo;
-    playAgainBtn.textContent = t.playAgain;
-    if (gameOver) {
-      goSub.textContent = newBestShown ? t.goSubBest : t.goSubHighest(tierName(maxTier));
-    }
-    updateEvoStrip();
-    updateFeverUI();
-    updateLuckyUI();
-    updateSpecialPill();
-  }
-
-  function toggleLanguage() {
-    lang = lang === 'zh' ? 'en' : 'zh';
-    try { localStorage.setItem(LANG_KEY, lang); } catch {}
-    applyLanguage();
-  }
 
   // Procedural Web Audio API engine
   const AudioEngine = {
@@ -1252,6 +868,7 @@
 
     toggleMute() {
       this.muted = !this.muted;
+      soundBtn.setAttribute('aria-pressed', String(this.muted));
       soundIconOn.style.display = this.muted ? 'none' : '';
       soundIconOff.style.display = this.muted ? '' : 'none';
       if (!this.muted) this.unlock();
@@ -1547,7 +1164,6 @@
   let rings = [];
   let popups = [];
   let wallFlashes = [];
-  let stars = [];
   let nextBodyId = 1;
 
   let score = 0;
@@ -1560,6 +1176,7 @@
   let maxCombo = 1;
   let feverMeter = 0;
   let feverTimer = 0;
+  let prismTimer = 0;
   let luckyMeter = 0;
   let luckyPopTimer = 0;
   let dropCount = 0;
@@ -1582,7 +1199,6 @@
   let time = 0;
   let accumulator = 0;
   let lastFrameTime = performance.now();
-  let isLightTheme = false;
   let pointerDragging = false;
   let activePointerId = null;
   let activePointerType = null;
@@ -1618,14 +1234,7 @@
     chargeReadyPlayed = false;
     chargeStartHapticDone = false;
     bufferedDrop = null;
-    updateHintKeyHighlights();
   }
-
-  function detectTheme() {
-    isLightTheme = document.documentElement.classList.contains('light');
-  }
-  detectTheme();
-  window.addEventListener('themechange', detectTheme);
 
   function loadBest() {
     try {
@@ -1658,16 +1267,6 @@
     if (roll < 0.085) return 'bouncy';
     if (roll < 0.16) return 'charge';
     return 'normal';
-  }
-
-  function initStars() {
-    stars = Array.from({ length: 28 }, () => ({
-      x: Math.random() * W,
-      y: Math.random() * H,
-      r: 0.9 + Math.random() * 1.8,
-      p: Math.random() * Math.PI * 2,
-      s: 0.4 + Math.random() * 1.1
-    }));
   }
 
   function getPreviewRadius(tier, kind) {
@@ -1850,32 +1449,45 @@
 
   function updateShakeUI() {
     shakeCountEl.textContent = String(shakeCharges);
+    shakeBtn.setAttribute('aria-label', `摇一摇，剩余 ${shakeCharges} 次`);
     shakeBtn.disabled = shakeCharges <= 0 || gameOver || bodies.length === 0;
+  }
+
+  function updateComboUI() {
+    const hot = !gameOver && combo >= 2;
+    scorePanel.classList.toggle('is-hot', hot);
+    scoreCombo.hidden = !hot;
+    scoreCombo.textContent = hot ? tr().combo(combo) : '';
+  }
+
+  function syncMeter(track, fill, label, pct, text, valueText = null) {
+    const visualWidth = `${pct}%`;
+    if (fill.style.width !== visualWidth) fill.style.width = visualWidth;
+    const value = String(Math.round(pct));
+    if (track.getAttribute('aria-valuenow') !== value) track.setAttribute('aria-valuenow', value);
+    if (valueText && track.getAttribute('aria-valuetext') !== valueText) track.setAttribute('aria-valuetext', valueText);
+    else if (!valueText && track.hasAttribute('aria-valuetext')) track.removeAttribute('aria-valuetext');
+    if (label.textContent !== text) label.textContent = text;
   }
 
   function updateFeverUI() {
     const t = tr();
+    instrument.classList.toggle('is-fever', feverTimer > 0 && !gameOver);
     if (feverTimer > 0) {
       const pct = Math.max(0, Math.min(100, (feverTimer / FEVER_DURATION) * 100));
-      feverFillEl.style.width = `${pct}%`;
       feverTrackEl.classList.add('active');
-      feverBadgeEl.classList.add('active');
-      feverBadgeEl.textContent = t.feverActive(feverTimer);
+      const text = t.feverActive(feverTimer);
+      syncMeter(feverTrackEl, feverFillEl, feverBadgeEl, pct, text, text);
     } else {
       const pct = Math.max(0, Math.min(100, feverMeter));
-      feverFillEl.style.width = `${pct}%`;
       feverTrackEl.classList.remove('active');
-      feverBadgeEl.classList.remove('active');
-      feverBadgeEl.textContent = t.fever(pct);
+      syncMeter(feverTrackEl, feverFillEl, feverBadgeEl, pct, t.fever(pct));
     }
   }
 
   function updateLuckyUI() {
-    const pct = Math.max(0, Math.min(100, luckyMeter));
-    luckyFillEl.style.width = `${luckyPopTimer > 0 ? 100 : pct}%`;
-    luckyTrackEl.classList.toggle('pop', luckyPopTimer > 0);
-    luckyBadgeEl.classList.toggle('pop', luckyPopTimer > 0);
-    luckyBadgeEl.textContent = tr().lucky(luckyPopTimer > 0 ? 100 : pct);
+    const pct = luckyPopTimer > 0 ? 100 : Math.max(0, Math.min(100, luckyMeter));
+    syncMeter(luckyTrackEl, luckyFillEl, luckyBadgeEl, pct, tr().lucky(pct));
   }
 
   function updateSpecialPill() {
@@ -1900,8 +1512,8 @@
     luckyPopTimer = 1.25;
     AudioEngine.playLuckyPop();
     trauma = Math.min(1, trauma + 0.32);
-    spawnBurst(W / 2, 170, 9, 28, false, true);
-    spawnRing(W / 2, 170, 14, 170, '#7cf7ff', 5, 0.48);
+    spawnBurst(W / 2, 170, 9, 14);
+    spawnRing(W / 2, 170, 14, 170, '#a7d8bd', 3, 0.48);
     spawnPopup(W / 2, 150, tr().luckyPop, '#7efce0', 24);
 
     // Pick an instant fun reward automatically — zero user decision required
@@ -1992,6 +1604,7 @@
   }
 
   function resetGame() {
+    const wasGameOver = gameOver;
     bodies = [];
     particles = [];
     rings = [];
@@ -2006,6 +1619,8 @@
     maxCombo = 1;
     feverMeter = 0;
     feverTimer = 0;
+    prismTimer = 0;
+    instrument.classList.remove('is-prismatic');
     luckyMeter = 0;
     luckyPopTimer = 0;
     dropCount = 0;
@@ -2029,14 +1644,24 @@
     scoreEl.textContent = '0';
     bestEl.textContent = String(best);
     gameOverOverlay.classList.remove('show');
-    applyLanguage();
+    gameOverOverlay.hidden = true;
+    gameControls.inert = false;
+    updateComboUI();
+    updateFeverUI();
+    updateLuckyUI();
+    updateSpecialPill();
     updateShakeUI();
     drawNextPreview();
+    if (wasGameOver) restartBtn.focus({ preventScroll: true });
   }
 
   function endGame() {
     if (gameOver) return;
     gameOver = true;
+    updateComboUI();
+    updateFeverUI();
+    prismTimer = 0;
+    instrument.classList.remove('is-prismatic');
     clearInputState();
     AudioEngine.playGameOver();
     trauma = Math.min(1, trauma + 0.55);
@@ -2047,12 +1672,20 @@
     goTierDot.style.background = t.prismatic
       ? 'conic-gradient(#ff6bb5, #ffd166, #4ef2c9, #69a7ff, #c084fc, #ff6bb5)'
       : `radial-gradient(circle at 32% 30%, ${t.hi}, ${t.mid} 55%, ${t.lo})`;
-    goTierName.textContent = `T${maxTier + 1}`;
-    goCombo.textContent = `x${maxCombo}`;
+    goTierName.textContent = `${maxTier + 1} 阶`;
+    goCombo.textContent = `×${maxCombo}`;
     goSub.textContent = newBestShown ? tr().goSubBest : tr().goSubHighest(tierName(maxTier));
+    gameOverOverlay.hidden = false;
     gameOverOverlay.classList.add('show');
+    gameControls.inert = true;
+    playAgainBtn.focus({ preventScroll: true });
     updateSpecialPill();
     updateShakeUI();
+  }
+
+  function lightPrism() {
+    prismTimer = .85;
+    instrument.classList.add('is-prismatic');
   }
 
   // Merge handler
@@ -2071,6 +1704,7 @@
 
     combo = comboTimer > 0 ? combo + 1 : 1;
     comboTimer = 1.7;
+    updateComboUI();
     if (combo > maxCombo) maxCombo = combo;
 
     const feverMult = feverTimer > 0 ? 2 : 1;
@@ -2079,6 +1713,7 @@
 
     // Tier 10 + Tier 10 => SUPERNOVA!
     if (baseTier === TIERS.length - 1) {
+      lightPrism();
       const gained = Math.round(2500 * comboMult * feverMult * chargeMult);
       hitstopTimer = 0.068;
       trauma = 1;
@@ -2105,9 +1740,9 @@
     }
 
     const nt = Math.min(TIERS.length - 1, baseTier + 1);
+    if (nt === TIERS.length - 1) lightPrism();
     if (nt > maxTier) {
       maxTier = nt;
-      updateEvoStrip();
       if (nt >= 5) {
         spawnPopup(mx, my - 46, `${tierName(nt)}!`, TIERS[nt].hi, 18);
       }
@@ -2167,8 +1802,9 @@
     else AudioEngine.playMerge(nt, combo, false);
 
     const t = TIERS[nt];
-    const pCount = Math.min(48, 16 + nt * 3 + (hasChargeBonus ? 8 : 0));
-    spawnBurst(mx, my, nt, pCount, false, isWildMerge);
+    const showSpectrum = combo >= 2 || feverTimer > 0 || prismTimer > 0;
+    const pCount = showSpectrum ? Math.min(48, 16 + nt * 3 + (hasChargeBonus ? 8 : 0)) : 8 + nt;
+    spawnBurst(mx, my, nt, pCount, false, showSpectrum && (isWildMerge || nt === TIERS.length - 1));
     spawnRing(mx, my, t.r * 0.6, t.r * 2.25, isWildMerge ? '#fface6' : t.hi, 3.5 + nt * 0.35, 0.4);
     if (nt >= 5 || combo >= 3 || hasChargeBonus) {
       spawnRing(mx, my, t.r * 0.4, t.r * 3.05, hasChargeBonus ? '#ffe066' : t.mid, 2.8, 0.52);
@@ -2474,10 +2110,17 @@
 
     if (comboTimer > 0) {
       comboTimer -= dt;
-      if (comboTimer <= 0) combo = 0;
+      if (comboTimer <= 0) {
+        combo = 0;
+        updateComboUI();
+      }
     }
     if (feverTimer > 0) {
       feverTimer = Math.max(0, feverTimer - dt);
+    }
+    if (prismTimer > 0) {
+      prismTimer = Math.max(0, prismTimer - dt);
+      if (prismTimer === 0) instrument.classList.remove('is-prismatic');
     }
     if (luckyPopTimer > 0) {
       luckyPopTimer = Math.max(0, luckyPopTimer - dt);
@@ -2646,17 +2289,19 @@
     const danger = opts.danger ?? false;
     const flash = opts.flash ?? 0;
     const alpha = opts.alpha ?? 1;
+    const spectrum = !gameOver && (combo >= 2 || feverTimer > 0 || prismTimer > 0);
+    const hueTime = reducedMotionMQ?.matches ? 0 : time;
 
     g.save();
     g.globalAlpha = alpha;
     g.translate(x, y);
 
     // Lightweight soft outer chromatic glow (no expensive shadowBlur)
-    if (!opts.minimal) {
+    if (!opts.minimal && spectrum) {
       const auraR = r * (isCharge || isWild || isBouncy ? 1.52 : 1.38);
       const aura = g.createRadialGradient(0, 0, r * 0.6, 0, 0, auraR);
       if (t.prismatic || isWild) {
-        const h = (time * 120) % 360;
+        const h = (hueTime * 120) % 360;
         aura.addColorStop(0, `hsla(${h}, 96%, 72%, 0.46)`);
         aura.addColorStop(1, `hsla(${(h + 90) % 360}, 95%, 70%, 0)`);
       } else if (isCharge) {
@@ -2682,12 +2327,16 @@
 
     // Layered gummy body (organic soft-body contour!)
     const bodyGrad = g.createRadialGradient(-r * 0.3, -r * 0.32, r * 0.08, 0, 0, r * 1.04);
-    if (t.prismatic || isWild) {
-      const hue = (time * (isWild ? 130 : 75)) % 360;
+    if ((t.prismatic || isWild) && spectrum && !opts.minimal) {
+      const hue = (hueTime * (isWild ? 130 : 75)) % 360;
       bodyGrad.addColorStop(0, '#ffffff');
       bodyGrad.addColorStop(0.28, `hsl(${hue}, 96%, 78%)`);
       bodyGrad.addColorStop(0.66, `hsl(${(hue + 85) % 360}, 92%, 62%)`);
       bodyGrad.addColorStop(1, `hsl(${(hue + 190) % 360}, 85%, 44%)`);
+    } else if (t.prismatic || isWild) {
+      bodyGrad.addColorStop(0, '#fffaf3');
+      bodyGrad.addColorStop(.48, isWild ? '#d78eab' : '#a9d2c3');
+      bodyGrad.addColorStop(1, isWild ? '#643951' : '#42645c');
     } else {
       bodyGrad.addColorStop(0, t.hi);
       bodyGrad.addColorStop(0.45, t.mid);
@@ -2711,7 +2360,7 @@
     // Impact white sheen flash
     if (flash > 0) {
       g.save();
-      g.globalAlpha = alpha * Math.min(0.75, flash * 4.5);
+      g.globalAlpha = alpha * Math.min(spectrum ? .72 : .25, flash * (spectrum ? 4.5 : 2));
       g.fillStyle = '#ffffff';
       traceJellyBlob(g, r * 0.96, wobblePhase, wobbleAmp);
       g.fill();
@@ -2885,6 +2534,7 @@
   }
 
   function drawNextPreview() {
+    nextBoxEl.setAttribute('aria-label', `下一颗果冻：${tierName(nextTier)}`);
     nextCtx.clearRect(0, 0, 30, 30);
     const previewR = 11;
     drawJelly(nextCtx, 15, 15, previewR, nextTier, { minimal: true, kind: nextKind });
@@ -2913,83 +2563,77 @@
     ctx.save();
 
     // Camera trauma shake + jar tilt
-    const shake = trauma * trauma;
+    const still = reducedMotionMQ?.matches;
+    const shake = still ? 0 : trauma * trauma;
     const sx = (Math.random() * 2 - 1) * 11 * shake;
     const sy = (Math.random() * 2 - 1) * 9 * shake;
-    const sRot = jarTilt * 0.045 + (Math.random() * 2 - 1) * 0.015 * shake;
+    const sRot = (still ? 0 : jarTilt * .045) + (Math.random() * 2 - 1) * .015 * shake;
     ctx.translate(W / 2 + sx, H / 2 + sy);
     ctx.rotate(sRot);
     ctx.translate(-W / 2, -H / 2);
 
-    // Dynamic ambient aurora backdrop
-    const feverGlow = feverTimer > 0 ? 1 : 0;
-    const comboBoost = Math.min(1, combo / 6);
+    // Ink-green glass: a fixed highlight, engraved scale and a quiet center.
+    const feverGlow = !gameOver && feverTimer > 0;
+    const prismGlow = !gameOver && prismTimer > 0;
+    const comboGlow = !gameOver && combo >= 2;
     const bg = ctx.createLinearGradient(0, 0, 0, H);
-    if (isLightTheme) {
-      bg.addColorStop(0, feverGlow ? '#2b1e4d' : '#1b2244');
-      bg.addColorStop(0.55, feverGlow ? '#311c52' : '#161b38');
-      bg.addColorStop(1, '#10142a');
-    } else {
-      bg.addColorStop(0, feverGlow ? '#201440' : '#0f142d');
-      bg.addColorStop(0.58, feverGlow ? '#25143c' : '#0b0e20');
-      bg.addColorStop(1, '#070914');
-    }
+    bg.addColorStop(0, '#25342c');
+    bg.addColorStop(.18, '#18251f');
+    bg.addColorStop(.78, '#0e1714');
+    bg.addColorStop(1, '#16241e');
     ctx.fillStyle = bg;
     ctx.fillRect(-20, -20, W + 40, H + 40);
 
-    // Shifting aurora orbs
-    const orb1Hue = feverGlow ? (time * 90) % 360 : 285 + Math.sin(time * 0.4) * 28;
-    const orb2Hue = feverGlow ? (time * 90 + 140) % 360 : 192 + Math.cos(time * 0.35) * 26;
-    const orbAlpha = 0.14 + comboBoost * 0.10 + feverGlow * 0.14;
-
-    const a1 = ctx.createRadialGradient(
-      W * (0.28 + Math.sin(time * 0.5) * 0.12), H * 0.25, 10,
-      W * 0.28, H * 0.25, 220
-    );
-    a1.addColorStop(0, `hsla(${orb1Hue}, 95%, 65%, ${orbAlpha})`);
-    a1.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = a1;
+    const reflection = ctx.createLinearGradient(0, 0, W, 0);
+    reflection.addColorStop(0, '#050a0860');
+    reflection.addColorStop(.09, '#d8ebcd19');
+    reflection.addColorStop(.22, '#c4e1b808');
+    reflection.addColorStop(.39, '#b6d9be00');
+    reflection.addColorStop(.74, '#b6d9be00');
+    reflection.addColorStop(.93, '#b2d4b418');
+    reflection.addColorStop(1, '#050a0860');
+    ctx.fillStyle = reflection;
     ctx.fillRect(0, 0, W, H);
 
-    const a2 = ctx.createRadialGradient(
-      W * (0.74 + Math.cos(time * 0.45) * 0.12), H * 0.68, 10,
-      W * 0.74, H * 0.68, 240
-    );
-    a2.addColorStop(0, `hsla(${orb2Hue}, 95%, 62%, ${orbAlpha})`);
-    a2.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = a2;
-    ctx.fillRect(0, 0, W, H);
-
-    // Twinkling stars
-    for (const st of stars) {
-      const tw = 0.2 + 0.55 * (0.5 + 0.5 * Math.sin(time * st.s * 2 + st.p));
-      ctx.fillStyle = feverGlow
-        ? `hsla(${(time * 120 + st.x) % 360}, 95%, 80%, ${tw})`
-        : `rgba(220, 235, 255, ${tw * 0.65})`;
-      ctx.beginPath();
-      ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
-      ctx.fill();
+    if (feverGlow || prismGlow || comboGlow) {
+      const hue = still ? 32 : (time * 95) % 360;
+      const power = prismGlow ? .62 * Math.min(1, prismTimer * 4) : feverGlow ? .32 : .19;
+      const ambient = ctx.createRadialGradient(W * .5, H * .63, 20, W * .5, H * .63, H * .72);
+      ambient.addColorStop(0, `hsla(${prismGlow || feverGlow ? hue : 28}, 92%, 64%, ${power})`);
+      ambient.addColorStop(.55, `hsla(${prismGlow || feverGlow ? (hue + 112) % 360 : 6}, 88%, 68%, ${power * .6})`);
+      ambient.addColorStop(1, 'transparent');
+      ctx.fillStyle = ambient;
+      ctx.fillRect(0, 0, W, H);
     }
 
-    // Subtle frosted glass floor reflection
-    const floorGlow = ctx.createLinearGradient(0, H - 64, 0, H);
-    floorGlow.addColorStop(0, 'rgba(180, 215, 255, 0)');
-    floorGlow.addColorStop(1, feverGlow ? 'rgba(255, 215, 110, 0.16)' : 'rgba(140, 190, 255, 0.10)');
-    ctx.fillStyle = floorGlow;
-    ctx.fillRect(0, H - 64, W, 64);
+    // The 100 mark aligns with the existing overflow line.
+    ctx.save();
+    ctx.font = '600 18px ui-monospace, monospace';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    for (let i = 0; i <= 16; i++) {
+      const y = DANGER_Y + i * (H - 16 - DANGER_Y) / 16;
+      const major = i % 4 === 0;
+      const length = major ? 14 : 7;
+      ctx.fillStyle = i === 0 ? '#e3a675' : major ? '#a4b4a1' : '#687e70';
+      ctx.fillRect(10, y, length, 1.25);
+      ctx.fillRect(W - 10 - length, y, length, 1.25);
+      if (major) ctx.fillText(String(100 - i * 6.25), W - 31, y);
+    }
+    ctx.restore();
 
     // Danger line (pulses red & shows fill bar when jellies sit above it)
     const dangerRatio = Math.min(1, dangerTimer / 2.2);
-    const pulse = 0.5 + 0.5 * Math.sin(time * (dangerRatio > 0 ? 12 : 2.5));
+    const pulse = still ? .5 : .5 + .5 * Math.sin(time * 12);
     ctx.save();
     ctx.strokeStyle = dangerRatio > 0
       ? `rgba(255, 82, 110, ${0.55 + pulse * 0.45})`
-      : 'rgba(255, 120, 150, 0.26)';
+      : '#d2a67870';
     ctx.lineWidth = dangerRatio > 0 ? 2.5 : 1.5;
     ctx.setLineDash([7, 7]);
     ctx.beginPath();
-    ctx.moveTo(10, DANGER_Y);
-    ctx.lineTo(W - 10, DANGER_Y);
+    ctx.moveTo(29, DANGER_Y);
+    ctx.lineTo(W - 72, DANGER_Y);
     ctx.stroke();
     ctx.setLineDash([]);
 
@@ -3084,7 +2728,7 @@
         : (chargeLevel > 0.05 ? (chargeLevel >= 0.98 ? tr().chargeMax : `⚡ ${Math.round(chargeLevel * 100)}%`) : '');
       if (badgeText) {
         ctx.save();
-        ctx.font = '900 11px ui-rounded, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        ctx.font = `900 14px ${UI_FONT}`;
         const tw = ctx.measureText(badgeText).width;
         const bw = tw + 16;
         const bh = 20;
@@ -3191,7 +2835,7 @@
       ctx.translate(pop.x, pop.y);
       ctx.scale(s, s);
       ctx.globalAlpha = Math.max(0, a);
-      ctx.font = `900 ${pop.size}px ui-rounded, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+      ctx.font = `900 ${pop.size}px ${UI_FONT}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.lineWidth = 4.5;
@@ -3218,23 +2862,18 @@
       ctx.restore();
     }
 
-    // Frosted glass walls specular edges
-    const leftEdge = ctx.createLinearGradient(0, 0, 14, 0);
-    leftEdge.addColorStop(0, feverGlow ? 'rgba(255, 228, 130, 0.35)' : 'rgba(200, 230, 255, 0.22)');
-    leftEdge.addColorStop(1, 'rgba(255, 255, 255, 0)');
-    ctx.fillStyle = leftEdge;
-    ctx.fillRect(0, 0, 14, H);
+    ctx.restore();
 
-    const rightEdge = ctx.createLinearGradient(W, 0, W - 14, 0);
-    rightEdge.addColorStop(0, feverGlow ? 'rgba(255, 228, 130, 0.32)' : 'rgba(200, 230, 255, 0.18)');
-    rightEdge.addColorStop(1, 'rgba(255, 255, 255, 0)');
-    ctx.fillStyle = rightEdge;
-    ctx.fillRect(W - 14, 0, 14, H);
-
-    // Bottom glass lip
-    ctx.fillStyle = feverGlow ? 'rgba(255, 224, 120, 0.38)' : 'rgba(210, 235, 255, 0.28)';
-    ctx.fillRect(0, H - 3, W, 3);
-
+    // The stationary glass rim stays sharp while the jelly camera shakes.
+    ctx.save();
+    ctx.strokeStyle = '#bdd4b940';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(12, 16);
+    ctx.quadraticCurveTo(W * .5, -1, W - 12, 16);
+    ctx.moveTo(12, H - 16);
+    ctx.quadraticCurveTo(W * .5, H + 1, W - 12, H - 16);
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -3424,9 +3063,15 @@
     const code = ev.code || '';
     const k = (ev.key || '').toLowerCase();
 
+    if (gameOver && k === 'tab') {
+      ev.preventDefault();
+      playAgainBtn.focus({ preventScroll: true });
+      return;
+    }
+    if (ev.target instanceof HTMLButtonElement && (k === 'enter' || k === ' ')) return;
+
     if (k === 'shift' || code === 'ShiftLeft' || code === 'ShiftRight') {
       keys.fine = true;
-      updateHintKeyHighlights();
       return;
     }
 
@@ -3435,13 +3080,11 @@
       markKeyboardUsed();
       if (!keys.left) lastMoveDir = -1;
       keys.left = true;
-      updateHintKeyHighlights();
     } else if (code === 'ArrowRight' || code === 'KeyD' || k === 'arrowright' || k === 'd') {
       ev.preventDefault();
       markKeyboardUsed();
       if (!keys.right) lastMoveDir = 1;
       keys.right = true;
-      updateHintKeyHighlights();
     } else if (code === 'Space' || code === 'ArrowDown' || code === 'Enter' || k === ' ' || k === 'arrowdown' || k === 'enter') {
       ev.preventDefault();
       markKeyboardUsed();
@@ -3455,7 +3098,6 @@
         holdTime = 0;
         chargeLevel = 0;
         chargeReadyPlayed = false;
-        updateHintKeyHighlights();
       }
     } else if (code === 'Escape' || k === 'escape') {
       if (keyDropHeld || pointerDragging) {
@@ -3466,7 +3108,6 @@
         holdTime = 0;
         chargeLevel = 0;
         chargeReadyPlayed = false;
-        updateHintKeyHighlights();
       }
     } else if (code === 'KeyS' || k === 's') {
       if (ev.repeat) return;
@@ -3474,12 +3115,6 @@
       markKeyboardUsed();
       triggerShakeJar();
       pulseButton(shakeBtn);
-    } else if (code === 'KeyL' || k === 'l') {
-      if (ev.repeat) return;
-      ev.preventDefault();
-      markKeyboardUsed();
-      toggleLanguage();
-      pulseButton(langBtn);
     } else if (code === 'KeyM' || k === 'm') {
       if (ev.repeat) return;
       ev.preventDefault();
@@ -3518,7 +3153,6 @@
         requestDrop(power);
       }
     }
-    updateHintKeyHighlights();
   });
 
   window.addEventListener('blur', clearInputState);
@@ -3530,7 +3164,6 @@
     if (ev.detail > 0) ev.currentTarget.blur();
   }
 
-  langBtn.addEventListener('click', (ev) => { blurIfPointerClick(ev); toggleLanguage(); });
   soundBtn.addEventListener('click', (ev) => { blurIfPointerClick(ev); AudioEngine.toggleMute(); });
   restartBtn.addEventListener('click', (ev) => { blurIfPointerClick(ev); AudioEngine.unlock(); resetGame(); });
   playAgainBtn.addEventListener('click', (ev) => { blurIfPointerClick(ev); AudioEngine.unlock(); resetGame(); });
@@ -3538,7 +3171,6 @@
   window.addEventListener('resize', setupCanvas);
 
   // Boot
-  initStars();
   setupCanvas();
   resetGame();
   requestAnimationFrame(frame);
