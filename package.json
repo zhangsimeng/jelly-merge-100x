@@ -4,9 +4,21 @@
   "private": true,
   "description": "A 100x juiced physics jelly merge HTML5 web game with squash-and-stretch physics, Web Audio pentatonic combo sound, and particle effects.",
   "scripts": {
+    "build": "esbuild combo-vfx.js --bundle --format=esm --minify --external:debug-vfx --outfile=public/combo-vfx.js",
+    "prestart": "npm run build",
     "start": "node server.js"
   },
   "engines": {
     "node": ">=20"
+  },
+  "dependencies": {
+    "@react-three/fiber": "9.8.2",
+    "r3f-vfx": "0.6.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "three": "0.182.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
   }
 }

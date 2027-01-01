@@ -1,8 +1,8 @@
 # Jelly Merge 100x
 
-一款主打极致视听爽感（Juice）的纯前端物理果冻合成小游戏 Demo，零外部依赖、加载极快，兼容桌面鼠标/键盘与手机触控。
+一款支持桌面鼠标、键盘与手机触控的物理果冻合成小游戏。达到 20 连击时，合成点会迸发星芒，背景随之流动。
 
-A zero-dependency, ultra-juiced HTML5 physics jelly merge game demo with crisp desktop and mobile touch support.
+An HTML5 jelly merge game with desktop and mobile touch support and on-demand r3f-vfx particles.
 
 ## Features / 核心特色
 
@@ -29,5 +29,8 @@ A zero-dependency, ultra-juiced HTML5 physics jelly merge game demo with crisp d
 ## Run Locally / 本地运行
 
 ```bash
+npm ci
 npm start
 ```
+
+静态部署前运行 `npm run build`，然后发布 `public/` 目录。

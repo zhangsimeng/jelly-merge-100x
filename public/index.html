@@ -221,8 +221,7 @@
     outline-offset: 2px;
   }
 
-  .icon-btn.key-pulse,
-  .shake-btn.key-pulse {
+  .icon-btn.key-pulse {
     transform: scale(0.92);
     border-color: #a14b29;
   }
@@ -293,6 +292,7 @@
   .instrument {
     position: relative;
     isolation: isolate;
+    transform: rotate(0deg) scale(1);
     padding: 6px;
     background: #30382e;
     border: 1px solid #514d40;
@@ -396,7 +396,23 @@
     color: #ffd7ee;
   }
 
+  #comboLayer, #comboLayer canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  #comboLayer .swirl {
+    width: 200%;
+    height: 150%;
+    inset: -33% 0 0 -50%;
+    transform: rotate(0deg);
+  }
+
   #gameCanvas {
+    position: relative;
     display: block;
     width: 100%;
     height: auto;
@@ -566,6 +582,14 @@
     box-shadow: 0 2px 0 #ccc1ae;
   }
 
+  .shake-btn.is-shaking {
+    transition: none;
+    color: #303e32;
+    background: #ffdb80;
+    border-color: #bd782d;
+    box-shadow: 0 2px 0 #bd782d, 0 0 14px #ffba4880;
+  }
+
   .shake-count {
     display: inline-flex;
     align-items: center;
@@ -607,6 +631,7 @@
 
   <div class="instrument" id="instrument">
     <div class="stage-wrap">
+      <div id="comboLayer" hidden aria-hidden="true"></div>
       <div class="special-pill" id="specialPill"></div>
       <canvas id="gameCanvas" width="420" height="560" aria-label="游戏罐"></canvas>
       <div class="overlay" id="gameOverOverlay" role="dialog" aria-modal="true" aria-labelledby="goTitle" hidden>
@@ -696,6 +721,9 @@
   const FEVER_DURATION = 10.0;
   const SHAKE_RECHARGE_STEP = 1500;
   const MAX_SHAKES = 2;
+  const SHAKE_DURATION = 1.5;
+  const SHAKE_REBOUND = 0.3;
+  const VFX_COMBO = 20;
   const MOUSE_CHARGE_DELAY = 0.15;
   const KEY_CHARGE_DELAY = 0.15;
   const TOUCH_CHARGE_DELAY = 0.30;
@@ -769,6 +797,7 @@
   const scorePanel = document.getElementById('scorePanel');
   const instrument = document.getElementById('instrument');
   const scoreCombo = document.getElementById('scoreCombo');
+  const comboLayer = document.getElementById('comboLayer');
   const nextBoxEl = document.getElementById('nextBox');
   const scoreEl = document.getElementById('scoreVal');
   const bestEl = document.getElementById('bestVal');
@@ -1183,6 +1212,8 @@
   let maxTier = 0;
   let combo = 0;
   let comboTimer = 0;
+  let comboFxStart = 0;
+  let swirl, sparks, sparksLoading;
   let maxCombo = 1;
   let feverMeter = 0;
   let feverTimer = 0;
@@ -1203,7 +1234,7 @@
   let hitstopTimer = 0;
   let trauma = 0;
   let jarTilt = 0;
-  let jarTiltVel = 0;
+  let shakeTimer = 0;
   let dangerTimer = 0;
   let gameOver = false;
   let time = 0;
@@ -1305,7 +1336,7 @@
       slamPower: kind === 'charge' ? 0.85 : 0,
       slamUsed: false,
       angle: (Math.random() - 0.5) * 0.25,
-      omega: 0,
+      omega: (Math.random() < 0.5 ? -1 : 1) * (7 + Math.random() * 2),
       scaleX: 0.55,
       scaleY: 0.55,
       scaleVelX: 8.5,
@@ -1452,16 +1483,40 @@
   }
 
   function updateShakeUI() {
+    shakeBtn.classList.toggle('is-shaking', shakeTimer > 0);
+    if (!shakeTimer) shakeBtn.style.transform = '';
     shakeCountEl.textContent = String(shakeCharges);
     shakeBtn.setAttribute('aria-label', `摇一摇，剩余 ${shakeCharges} 次`);
-    shakeBtn.disabled = shakeCharges <= 0 || gameOver || bodies.length === 0;
+    shakeBtn.disabled = shakeCharges <= 0 || shakeTimer > 0 || gameOver || bodies.length === 0;
   }
 
   function updateComboUI() {
     const hot = !gameOver && combo >= 2;
+    if (!hot) sparks?.clear();
     scorePanel.classList.toggle('is-hot', hot);
     scoreCombo.hidden = !hot;
     scoreCombo.textContent = hot ? tr().combo(combo) : '';
+  }
+
+  function comboBurst(x, y, tier) {
+    if (reducedMotionMQ?.matches) return;
+    // Preload before the milestone, without blocking a merge on module or GPU setup.
+    if (combo >= 12 && !sparksLoading) {
+      sparksLoading = import('./combo-vfx.js')
+        .then(module => module.createSparks(W, H))
+        .then(effect => {
+          sparks = effect;
+          comboLayer.append(effect.canvas);
+        })
+        .catch(error => console.warn('Using Canvas particles', error));
+    }
+    if (combo < VFX_COMBO) return;
+    if (combo === VFX_COMBO) comboFxStart = time;
+    if (sparks) {
+      sparks.burst(x, y, combo === VFX_COMBO ? 120 : 64);
+    } else {
+      spawnBurst(x, y, tier, 32, true, true);
+    }
   }
 
   function syncMeter(track, fill, label, pct, text, valueText = null) {
@@ -1587,20 +1642,22 @@
   }
 
   function triggerShakeJar() {
-    if (shakeCharges <= 0 || gameOver || bodies.length === 0) return;
+    if (shakeCharges <= 0 || shakeTimer > 0 || gameOver || bodies.length === 0) return;
     AudioEngine.unlock();
+    releaseCaptureSafe(activePointerId);
+    clearInputState();
     shakeCharges--;
-    trauma = Math.min(1, trauma + 0.78);
-    jarTiltVel = (Math.random() > 0.5 ? 1 : -1) * 1.75;
+    shakeTimer = SHAKE_DURATION;
     AudioEngine.playShake();
     haptic(14);
     spawnPopup(W / 2, H * 0.45, tr().shakeShout, '#ffd166', 28);
     spawnRing(W / 2, H * 0.58, 24, 250, 'rgba(255, 224, 102, 0.7)', 5, 0.45);
     for (const b of bodies) {
-      const dir = (Math.random() - 0.5) * 2;
-      b.vx += dir * (210 + Math.random() * 170);
-      b.vy -= 260 + Math.random() * 240;
-      b.omega += dir * 4.2;
+      const dir = b.x < W / 2 ? 1 : -1;
+      const lift = Math.max(60, b.y - b.r) * (0.54 + Math.random() * 0.18);
+      b.vx = dir * (300 + Math.random() * 220);
+      b.vy = -Math.sqrt(2 * GRAVITY * lift);
+      b.omega = dir * 10;
       triggerSquash(b, 1.26, 0.76, dir * 0.45, 0.14);
     }
     updateShakeUI();
@@ -1640,7 +1697,8 @@
     hitstopTimer = 0;
     trauma = 0;
     jarTilt = 0;
-    jarTiltVel = 0;
+    shakeTimer = 0;
+    instrument.style.transform = '';
     dangerTimer = 0;
     gameOver = false;
 
@@ -1708,6 +1766,7 @@
     combo = comboTimer > 0 ? combo + 1 : 1;
     comboTimer = 1.7;
     updateComboUI();
+    comboBurst(mx, my, baseTier);
     if (combo > maxCombo) maxCombo = combo;
 
     const feverMult = feverTimer > 0 ? 2 : 1;
@@ -1842,13 +1901,17 @@
     }
 
     // Integrate velocities & positions
+    const gravityX = GRAVITY * Math.sin(jarTilt);
+    const gravityY = GRAVITY * Math.cos(jarTilt);
     for (const b of bodies) {
       const gMult = b.kind === 'bouncy' && b.bounceCharges > 0 ? 0.94 : 1;
-      b.vy += GRAVITY * gMult * dt;
+      b.vx += gravityX * gMult * dt;
+      b.vy += gravityY * gMult * dt;
       b.vx *= 0.9988;
       b.vy *= 0.9988;
-      b.omega *= 0.98;
-      if (Math.abs(b.omega) < 0.025) b.omega = 0;
+      // At 120 Hz even the strongest spin coasts to rest in 3.5 seconds.
+      const spin = Math.min(10, Math.abs(b.omega));
+      b.omega = Math.sign(b.omega) * Math.max(0, spin * 0.995 - 0.007);
       b.x += b.vx * dt;
       b.y += b.vy * dt;
       b.angle += b.omega * dt;
@@ -1932,11 +1995,10 @@
             }
             b.vy = -b.vy * floorRest;
             b.vx *= isBouncy ? 0.96 : 0.91;
-            b.omega = b.vx / b.r;
+            if (Math.abs(b.vx) > Math.abs(b.omega) * b.r) b.omega = b.vx / b.r;
           } else {
             b.vy = 0;
             b.vx *= 0.94;
-            b.omega = b.vx / b.r;
           }
         }
         if (b.y < b.r) {
@@ -2060,7 +2122,7 @@
     // Danger line check
     let anyDanger = false;
     for (const b of bodies) {
-      b.inDanger = b.age > 1.2 && b.y - b.r < DANGER_Y;
+      b.inDanger = !shakeTimer && b.age > 1.2 && b.y - b.r < DANGER_Y;
       if (b.inDanger) anyDanger = true;
     }
     if (anyDanger) {
@@ -2132,9 +2194,21 @@
     updateLuckyUI();
 
     trauma = Math.max(0, trauma - dt * 1.85);
-    const tiltAcc = -180 * jarTilt - 18 * jarTiltVel;
-    jarTiltVel += tiltAcc * dt;
-    jarTilt += jarTiltVel * dt;
+    if (shakeTimer > 0) {
+      shakeTimer = Math.max(0, shakeTimer - dt);
+      const phase = Math.PI * Math.min(1, (SHAKE_DURATION - shakeTimer) / (SHAKE_DURATION - SHAKE_REBOUND));
+      jarTilt = shakeTimer > SHAKE_REBOUND ? 1.12 * Math.sin(phase) * Math.sin(2 * phase) : 0;
+      const t = Math.max(0, 1 - shakeTimer / SHAKE_REBOUND);
+      const rebound = -0.09 * Math.sin(2 * Math.PI * t) * Math.sin(Math.PI * t) * (1 - 0.6 * t);
+      // Keep all four corners inside the phone screen through both swings.
+      const swing = 1 - Math.cos(phase) ** 8;
+      const animate = shakeTimer && !reducedMotionMQ?.matches;
+      instrument.style.transform = animate
+        ? `rotate(${jarTilt}rad) scale(${1 - 0.4 * swing + rebound})` : '';
+      shakeBtn.style.transform = animate
+        ? `translateX(${5 * jarTilt}px) rotate(${3 * jarTilt}deg) scale(${1 - 0.06 * swing + rebound})` : '';
+      if (!shakeTimer) updateShakeUI();
+    }
 
     // Rolling score counter
     if (displayScore < score) {
@@ -2393,7 +2467,7 @@
 
     if (isWild) {
       drawStar(g, 0, 0, r * 0.61, still ? 0 : time * 1.4, '#fff1ba');
-    } else {
+    } else if (!opts.guide) {
       g.rotate((opts.angle ?? 0) * 0.35);
       drawJellyFace(g, r, tier, opts.animatePreview);
 
@@ -2466,24 +2540,118 @@
     g.restore();
   }
 
-  function render() {
+  // Redraw the guide only when progress changes.
+  const tierGuide = document.createElement('canvas');
+  const guideWidth = 34;
+  const guideHeight = H - DANGER_Y - 24;
+  tierGuide.width = guideWidth * 2;
+  tierGuide.height = guideHeight * 2;
+  let guideTier = -1;
+
+  function drawTierGuide() {
+    if (guideTier !== maxTier) {
+      const g = tierGuide.getContext('2d');
+      g.setTransform(2, 0, 0, 2, 0, 0);
+      g.clearRect(0, 0, guideWidth, guideHeight);
+      g.strokeStyle = '#d5ebd642';
+      g.lineWidth = 1;
+      g.setLineDash([3, 5]);
+      g.beginPath();
+      g.moveTo(guideWidth - 1, 0);
+      g.lineTo(guideWidth - 1, guideHeight);
+      g.stroke();
+      g.setLineDash([]);
+      TIERS.forEach((tier, i) => {
+        const y = guideHeight - (i + 0.5) * guideHeight / TIERS.length;
+        const r = 6.5 + tier.r * 0.05;
+        drawJelly(g, 16, y, r, i, { guide: true, alpha: i <= maxTier ? 0.9 : 0.32 });
+        if (i === maxTier) {
+          g.strokeStyle = '#fffaf0';
+          g.lineWidth = 1.3;
+          g.beginPath();
+          g.arc(16, y, r + 2.5, 0, Math.PI * 2);
+          g.stroke();
+        }
+      });
+      guideTier = maxTier;
+    }
+    ctx.drawImage(tierGuide, 0, DANGER_Y + 5, guideWidth, guideHeight);
+  }
+
+  // Paint once and rotate the texture independently of the particle canvas.
+  function createSwirl() {
+    const texture = document.createElement('canvas');
+    texture.width = texture.height = 2 * W;
+    texture.className = 'swirl';
+    const g = texture.getContext('2d');
+    g.translate(W, W);
+    g.fillStyle = '#102539';
+    g.fillRect(-W, -W, 2 * W, 2 * W);
+    const bands = ['#172d49', '#19515c', '#318a80', '#1b626d', '#173854',
+      '#212642', '#462947', '#9f4652', '#db705c', '#794151', '#302d49', '#102539'];
+    for (let arm = 0; arm < 3; arm++) {
+      const offset = arm * 2 * Math.PI / 3;
+      for (let i = 0; i < bands.length; i++) {
+        g.beginPath();
+        for (let edge = 0; edge <= 1; edge++) {
+          const a = offset + (i + edge) * Math.PI / 18;
+          for (let j = 0; j <= 70; j++) {
+            const r = (edge ? 70 - j : j) * 7;
+            const angle = a + r * 0.012 + 0.32 * Math.sin(r * 0.024 + a * 3);
+            g.lineTo(r * Math.cos(angle), r * Math.sin(angle));
+          }
+        }
+        g.fillStyle = bands[i];
+        g.fill();
+      }
+    }
+    const shade = g.createRadialGradient(0, 0, 30, 0, 0, 295);
+    shade.addColorStop(0, '#0b142424');
+    shade.addColorStop(1, '#051725b8');
+    g.fillStyle = shade;
+    g.fillRect(-W, -W, 2 * W, 2 * W);
+    comboLayer.prepend(texture);
+    return texture;
+  }
+
+  function drawComboSky(dt) {
+    const age = time - comboFxStart;
+    swirl ??= createSwirl();
+    swirl.style.transform = `rotate(${age * 0.55}rad) scale(${1 + 0.06 * (comboTimer / 1.7) ** 5})`;
+    comboLayer.style.opacity = Math.min(1, age * 5, comboTimer * 2.5);
+    sparks?.draw(dt).catch(error => {
+      sparks?.canvas.remove();
+      sparks = null;
+      console.warn('Using Canvas particles', error);
+    });
+  }
+
+  function render(dt) {
     ctx.save();
 
-    // Camera trauma shake + jar tilt
+    // Camera shake
     const still = reducedMotionMQ?.matches;
     const shake = still ? 0 : trauma * trauma;
     const sx = (Math.random() * 2 - 1) * 11 * shake;
     const sy = (Math.random() * 2 - 1) * 9 * shake;
-    const sRot = (still ? 0 : jarTilt * .045) + (Math.random() * 2 - 1) * .015 * shake;
+    const sRot = (Math.random() * 2 - 1) * .015 * shake;
     ctx.translate(W / 2 + sx, H / 2 + sy);
     ctx.rotate(sRot);
     ctx.translate(-W / 2, -H / 2);
 
-    const bg = ctx.createLinearGradient(0, 0, 0, H);
-    bg.addColorStop(0, '#233b31');
-    bg.addColorStop(1, '#14271f');
-    ctx.fillStyle = bg;
-    ctx.fillRect(-20, -20, W + 40, H + 40);
+    const showSky = combo >= VFX_COMBO && !gameOver && !still;
+    if (comboLayer.hidden === showSky) comboLayer.hidden = !showSky;
+    if (showSky) {
+      ctx.clearRect(-20, -20, W + 40, H + 40);
+      drawComboSky(dt);
+    } else {
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#233b31');
+      bg.addColorStop(1, '#14271f');
+      ctx.fillStyle = bg;
+      ctx.fillRect(-20, -20, W + 40, H + 40);
+    }
+    drawTierGuide();
 
     // The 100 mark aligns with the existing overflow line.
     ctx.save();
@@ -2495,7 +2663,6 @@
       const major = i % 4 === 0;
       const length = major ? 14 : 7;
       ctx.fillStyle = i === 0 ? '#e3a675' : major ? '#a4b4a1' : '#687e70';
-      ctx.fillRect(10, y, length, 1.25);
       ctx.fillRect(W - 10 - length, y, length, 1.25);
       if (major) ctx.fillText(String(100 - i * 6.25), W - 31, y);
     }
@@ -2525,7 +2692,7 @@
     ctx.restore();
 
     // Aim raycast laser & ghost landing circle
-    if (!gameOver && !pointerCanceled && dropCooldown <= 0.18) {
+    if (!gameOver && !shakeTimer && !pointerCanceled && dropCooldown <= 0.18) {
       const x = clampAim(aimX, currentTier, currentKind);
       const sy0 = getSpawnY(currentTier, currentKind);
       const landY = findLandingY(x, currentTier, currentKind);
@@ -2566,7 +2733,7 @@
     }
 
     // Held jelly preview + live charge gauge arc & readout / cancel badge
-    if (!gameOver && dropCooldown <= 0.22) {
+    if (!gameOver && !shakeTimer && dropCooldown <= 0.22) {
       const jitter = !pointerCanceled && chargeLevel > 0.08 ? (Math.random() - 0.5) * 3.5 * chargeLevel : 0;
       const x = clampAim(aimX, currentTier, currentKind) + jitter;
       const y = getSpawnY(currentTier, currentKind) + (!pointerCanceled && chargeLevel > 0.08 ? (Math.random() - 0.5) * 2 * chargeLevel : 0);
@@ -2772,7 +2939,7 @@
 
     visualUpdate(dt);
     if (!reducedMotionMQ?.matches) paintNextPreview();
-    render();
+    render(dt);
     requestAnimationFrame(frame);
   }
 
@@ -2819,7 +2986,7 @@
       }
     }
 
-    if (gameOver) return;
+    if (gameOver || shakeTimer) return;
     if (activePointerId !== null && activePointerId !== ev.pointerId) return;
 
     AudioEngine.unlock();
@@ -2967,7 +3134,7 @@
       markKeyboardUsed();
       if (gameOver) {
         if (!ev.repeat) resetGame();
-      } else if (!keyDropHeld && !ev.repeat) {
+      } else if (!shakeTimer && !keyDropHeld && !ev.repeat) {
         keyDropHeld = true;
         activePointerType = null;
         pointerCanceled = false;
@@ -2991,7 +3158,6 @@
       ev.preventDefault();
       markKeyboardUsed();
       triggerShakeJar();
-      pulseButton(shakeBtn);
     } else if (code === 'KeyM' || k === 'm') {
       if (ev.repeat) return;
       ev.preventDefault();
