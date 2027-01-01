@@ -870,13 +870,6 @@
 
   const tierName = (i) => tr().tiers[i] || TIERS[i].name;
 
-  // Pentatonic C-major scale across 3 octaves (Hz)
-  const PENTATONIC = [
-    261.63, 293.66, 329.63, 392.00, 440.00,
-    523.25, 587.33, 659.25, 783.99, 880.00,
-    1046.50, 1174.66, 1318.51, 1567.98, 1760.00
-  ];
-
   // DOM references
   const canvas = document.getElementById('gameCanvas');
   const ctx = canvas.getContext('2d');
@@ -981,6 +974,7 @@
     ctx: null,
     muted: false,
     lastBoingAt: 0,
+    lastMergeAt: -1,
 
     unlock() {
       if (this.muted) return;
@@ -1047,34 +1041,33 @@
     playMerge(tier, combo, isSupernova) {
       if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
       const now = this.ctx.currentTime;
-      const idx = Math.min(PENTATONIC.length - 1, Math.max(0, tier + Math.min(combo - 1, 5)));
-      const freq = PENTATONIC[idx] * (feverTimer > 0 ? 1.06 : 1);
+      // Keep simultaneous merges on the same beat without stacking full-volume hits.
+      const level = now - this.lastMergeAt < .025 ? .35 : 1;
+      this.lastMergeAt = now;
+      const strike = (hz, peak, decay, tap = false) => {
+        if (peak < .001) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = tap ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(hz, now);
+        if (tap) osc.frequency.exponentialRampToValueAtTime(1350, now + .018);
+        gain.gain.setValueAtTime(0, now);
+        gain.gain.linearRampToValueAtTime(peak * level, now + (tap ? .001 : .005));
+        gain.gain.exponentialRampToValueAtTime(.0001, now + decay);
+        osc.connect(gain).connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + decay);
+      };
 
-      // Main bell tone
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now);
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.18, now + 0.012);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
-      osc.connect(gain);
-      gain.connect(this.ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.44);
-
-      // Shimmer overtone
-      const over = this.ctx.createOscillator();
-      const oGain = this.ctx.createGain();
-      over.type = 'triangle';
-      over.frequency.setValueAtTime(freq * 2, now);
-      oGain.gain.setValueAtTime(0.001, now);
-      oGain.gain.linearRampToValueAtTime(0.075, now + 0.008);
-      oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-      over.connect(oGain);
-      oGain.connect(this.ctx.destination);
-      over.start(now);
-      over.stop(now + 0.26);
+      // First octave climbs directly, then Shepard-style octave crossfades hide the wrap.
+      const phase = ((combo - 1) % 12) / 12;
+      const freq = 293.66 * 2 ** phase;
+      const angle = combo <= 12 ? Math.PI / 2 : phase * Math.PI / 2;
+      const low = Math.sin(angle), high = Math.cos(angle);
+      strike(2850 + tier * 45, .085, .032, true);
+      strike(freq, .145 * low, .29);
+      strike(freq * 2, .145 * high + .036 * low, .29);
+      strike(freq * 4, .036 * high, .29);
 
       // Sub-bass punch for Tier 5+ or Supernova
       if (tier >= 4 || isSupernova) {
@@ -1084,7 +1077,7 @@
         sub.frequency.setValueAtTime(isSupernova ? 160 : 128, now);
         sub.frequency.exponentialRampToValueAtTime(42, now + (isSupernova ? 0.48 : 0.22));
         sGain.gain.setValueAtTime(0.001, now);
-        sGain.gain.linearRampToValueAtTime(isSupernova ? 0.28 : 0.2, now + 0.01);
+        sGain.gain.linearRampToValueAtTime(level * (isSupernova ? 0.28 : 0.2), now + 0.01);
         sGain.gain.exponentialRampToValueAtTime(0.001, now + (isSupernova ? 0.52 : 0.26));
         sub.connect(sGain);
         sGain.connect(this.ctx.destination);
@@ -1258,7 +1251,7 @@
         osc.type = 'triangle';
         osc.frequency.setValueAtTime(f, t0);
         gain.gain.setValueAtTime(0.001, t0);
-        gain.gain.linearRampToValueAtTime(0.12, t0 + 0.008);
+        gain.gain.linearRampToValueAtTime(0.065, t0 + 0.008);
         gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.28);
         osc.connect(gain);
         gain.connect(this.ctx.destination);
@@ -1947,6 +1940,8 @@
 
     combo = comboTimer > 0 ? combo + 1 : 1;
     comboTimer = 1.7;
+    const nt = Math.min(TIERS.length - 1, baseTier + 1);
+    AudioEngine.playMerge(nt, combo, baseTier === TIERS.length - 1);
     updateComboUI(combo >= 2);
     comboBurst(mx, my, baseTier);
     if (combo > maxCombo) maxCombo = combo;
@@ -1961,7 +1956,6 @@
       const gained = Math.round(2500 * comboMult * feverMult * chargeMult);
       hitstopTimer = 0.068;
       trauma = 1;
-      AudioEngine.playMerge(10, combo, true);
       spawnBurst(mx, my, 10, 52, true);
       spawnRing(mx, my, 20, 300, '#ffffff', 9, 0.55);
       spawnRing(mx, my, 10, 220, '#ffd166', 6, 0.48);
@@ -1983,7 +1977,6 @@
       return;
     }
 
-    const nt = Math.min(TIERS.length - 1, baseTier + 1);
     if (nt === TIERS.length - 1) lightPrism();
     if (nt > maxTier) {
       maxTier = nt;
@@ -2042,7 +2035,6 @@
     }
     trauma = Math.min(1, trauma + 0.14 + nt * 0.055 + (combo > 1 ? 0.05 : 0) + (hasChargeBonus ? 0.12 : 0));
     if (isWildMerge) AudioEngine.playWildMerge();
-    else AudioEngine.playMerge(nt, combo, false);
 
     const t = TIERS[nt];
     const showSpectrum = combo >= 2 || feverTimer > 0 || prismTimer > 0;

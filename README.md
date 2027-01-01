@@ -17,7 +17,7 @@ An HTML5 jelly merge game with desktop and mobile touch support and on-demand r3
 - **11-Tier Translucent Jellies / 11 级晶透果冻**：从珊瑚露珠到彩虹皇冠（双 10 级满阶碰撞触发 **超级新星 SUPERNOVA** 清场大爆炸 +2500 分）。
 - **Fever x2 Mode / 狂热双倍模式**：连续合成充能，满格触发 10 秒 2 倍得分与动态极光氛围。
 - **Shake Jar / 摇晃瓶子道具**：开局自带 1 次，每 1500 分充能 +1（最多 2 次），关键时刻晃动果冻触发连锁合成。
-- **Web Audio Pentatonic Chimes / 合成音阶音效**：纯浏览器实时合成 C 大调五声音阶连击和弦、弹性碰撞、下砸低音、自动开盒音效与静音开关。
+- **Web Audio / 连击音效**：每次合成以清脆的敲击声起音，连击每次升半音，长连击通过八度交叉淡化延续上升感。支持弹性碰撞、下砸低音、自动开盒音效与静音开关。
 - **Local Best Score / 本地最高分**：自动通过 `localStorage` 保存最佳成绩。
 
 ## Controls / 操作方式

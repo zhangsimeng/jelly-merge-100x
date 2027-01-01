@@ -2,7 +2,7 @@
   "name": "jelly-merge-100x",
   "version": "0.1.0",
   "private": true,
-  "description": "A 100x juiced physics jelly merge HTML5 web game with squash-and-stretch physics, Web Audio pentatonic combo sound, and particle effects.",
+  "description": "A 100x juiced physics jelly merge HTML5 web game with squash-and-stretch physics, rising Web Audio combo chimes, and particle effects.",
   "scripts": {
     "build": "esbuild combo-vfx.js --bundle --format=esm --minify --external:debug-vfx --outfile=public/combo-vfx.js",
     "prestart": "npm run build",
