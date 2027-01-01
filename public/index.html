@@ -152,28 +152,21 @@
     box-shadow: 0 0 14px #ec855b52, inset 0 2px 3px #2b110b70;
   }
 
-  .score-flames {
+  .score-panel.is-hot .score-value {
+    text-shadow: 0 2px 2px #310d05, 0 0 6px #400b04;
+  }
+
+  #scoreFire {
     position: absolute;
-    inset: auto 0 0;
+    inset: 0;
     z-index: -1;
     width: 100%;
-    height: 85%;
-    border-radius: 0 0 14px 14px;
-    opacity: 0;
+    height: 100%;
+    border-radius: inherit;
     pointer-events: none;
-    transform-origin: bottom;
-    transition: opacity 160ms ease;
   }
 
-  .score-panel.is-hot .score-flames {
-    opacity: 1;
-    animation: stoke 650ms ease-in-out infinite alternate;
-  }
-
-  @keyframes stoke {
-    from { transform: scaleY(.8); }
-    to { transform: scaleY(1.12); }
-  }
+  .score-panel:not(.is-hot) #scoreFire { display: none; }
 
   .next-box {
     display: grid;
@@ -404,12 +397,7 @@
     pointer-events: none;
   }
 
-  #comboLayer .swirl {
-    width: 200%;
-    height: 150%;
-    inset: -33% 0 0 -50%;
-    transform: rotate(0deg);
-  }
+  #comboLayer { background: linear-gradient(#1b0e1b, #9e341b); }
 
   #gameCanvas {
     position: relative;
@@ -605,7 +593,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .score-panel.is-hot .score-flames { animation: none; }
+    #scoreFire { display: none; }
     *, *::before, *::after { transition: none !important; }
   }
 </style>
@@ -614,11 +602,7 @@
 <div class="app">
   <header class="hud">
     <section class="score-panel" id="scorePanel" aria-label="本局得分">
-      <svg class="score-flames" aria-hidden="true" viewBox="0 0 300 85" preserveAspectRatio="none">
-        <path fill="#73312b" d="M0 85V67c23-4 38-14 43-30 14 14 28 26 48 20 29-9 48-18 58-41 16 17 20 36 39 32 23-5 32-25 49-44-1 26 18 40 31 32 13-7 20-18 23-33 6 11 9 22 9 38v44Z"/>
-        <path fill="#913b28" d="M58 85c31-4 40-19 68-22 25-3 39 13 63 4 16-6 19-17 36-24 1 14 13 23 26 18 18-7 27-17 37-29 2 17 10 25 12 27v26Z"/>
-        <path fill="#a84a2f" d="M185 85c18-3 34-10 41-18 7 4 11 10 24 8 17-3 21-12 34-17 1 12 7 17 16 17v10Z"/>
-      </svg>
+      <canvas id="scoreFire" width="256" height="80" aria-hidden="true"></canvas>
       <div class="score-reading">
         <strong class="score-value" id="scoreVal">0</strong>
         <span class="score-combo" id="scoreCombo" hidden></span>
@@ -631,7 +615,9 @@
 
   <div class="instrument" id="instrument">
     <div class="stage-wrap">
-      <div id="comboLayer" hidden aria-hidden="true"></div>
+      <div id="comboLayer" hidden aria-hidden="true">
+        <canvas id="jarFire" width="192" height="256"></canvas>
+      </div>
       <div class="special-pill" id="specialPill"></div>
       <canvas id="gameCanvas" width="420" height="560" aria-label="游戏罐"></canvas>
       <div class="overlay" id="gameOverOverlay" role="dialog" aria-modal="true" aria-labelledby="goTitle" hidden>
@@ -707,6 +693,7 @@
   </div>
 </div>
 
+<script defer src="./fire.js"></script>
 <script>
 (() => {
   'use strict';
@@ -907,6 +894,7 @@
 
     toggleMute() {
       this.muted = !this.muted;
+      if (this.muted) this.syncCharge(0);
       soundBtn.setAttribute('aria-pressed', String(this.muted));
       soundIconOn.style.display = this.muted ? 'none' : '';
       soundIconOff.style.display = this.muted ? '' : 'none';
@@ -1177,6 +1165,32 @@
       });
     },
 
+    syncCharge(level) {
+      if (this.muted || !level || level >= 0.99) {
+        if (this.charge) {
+          const now = this.ctx.currentTime;
+          this.charge.gain.gain.setTargetAtTime(0, now, 0.006);
+          this.charge.osc.stop(now + 0.035);
+          this.charge = null;
+        }
+        return;
+      }
+      if (this.ctx?.state !== 'running') return;
+      const now = this.ctx.currentTime;
+      if (!this.charge) {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.value = 165;
+        gain.gain.value = 0;
+        osc.connect(gain).connect(this.ctx.destination);
+        osc.start(now);
+        this.charge = { osc, gain };
+      }
+      this.charge.osc.frequency.setTargetAtTime(165 * 4 ** level, now, 0.018);
+      this.charge.gain.gain.setTargetAtTime(0.018 + 0.05 * level, now, 0.015);
+    },
+
     playChargeReady() {
       if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
       const now = this.ctx.currentTime;
@@ -1213,7 +1227,8 @@
   let combo = 0;
   let comboTimer = 0;
   let comboFxStart = 0;
-  let swirl, sparks, sparksLoading;
+  let sparkElapsed = 0;
+  let drawJarFire, drawScoreFire, sparks, sparksLoading;
   let maxCombo = 1;
   let feverMeter = 0;
   let feverTimer = 0;
@@ -1259,6 +1274,7 @@
   let keyDropHeld = false;
 
   function clearInputState() {
+    AudioEngine.syncCharge(0);
     keys.left = false;
     keys.right = false;
     keys.fine = false;
@@ -1511,7 +1527,10 @@
         .catch(error => console.warn('Using Canvas particles', error));
     }
     if (combo < VFX_COMBO) return;
-    if (combo === VFX_COMBO) comboFxStart = time;
+    if (combo === VFX_COMBO) {
+      comboFxStart = time;
+      sparkElapsed = 0;
+    }
     if (sparks) {
       sparks.burst(x, y, combo === VFX_COMBO ? 120 : 64);
     } else {
@@ -2172,6 +2191,7 @@
     } else {
       chargeLevel = Math.max(0, chargeLevel - dt * 9);
     }
+    AudioEngine.syncCharge(holdActive && !pointerCanceled ? chargeLevel : 0);
 
     if (comboTimer > 0) {
       comboTimer -= dt;
@@ -2197,14 +2217,13 @@
     if (shakeTimer > 0) {
       shakeTimer = Math.max(0, shakeTimer - dt);
       const phase = Math.PI * Math.min(1, (SHAKE_DURATION - shakeTimer) / (SHAKE_DURATION - SHAKE_REBOUND));
-      jarTilt = shakeTimer > SHAKE_REBOUND ? 1.12 * Math.sin(phase) * Math.sin(2 * phase) : 0;
+      jarTilt = shakeTimer > SHAKE_REBOUND ? 1.48 * Math.sin(phase) * Math.sin(2 * phase) : 0;
       const t = Math.max(0, 1 - shakeTimer / SHAKE_REBOUND);
       const rebound = -0.09 * Math.sin(2 * Math.PI * t) * Math.sin(Math.PI * t) * (1 - 0.6 * t);
-      // Keep all four corners inside the phone screen through both swings.
       const swing = 1 - Math.cos(phase) ** 8;
       const animate = shakeTimer && !reducedMotionMQ?.matches;
       instrument.style.transform = animate
-        ? `rotate(${jarTilt}rad) scale(${1 - 0.4 * swing + rebound})` : '';
+        ? `translateX(${6 * jarTilt}%) rotate(${jarTilt}rad) scale(${1 - 0.14 * swing + rebound})` : '';
       shakeBtn.style.transform = animate
         ? `translateX(${5 * jarTilt}px) rotate(${3 * jarTilt}deg) scale(${1 - 0.06 * swing + rebound})` : '';
       if (!shakeTimer) updateShakeUI();
@@ -2578,52 +2597,18 @@
     ctx.drawImage(tierGuide, 0, DANGER_Y + 5, guideWidth, guideHeight);
   }
 
-  // Paint once and rotate the texture independently of the particle canvas.
-  function createSwirl() {
-    const texture = document.createElement('canvas');
-    texture.width = texture.height = 2 * W;
-    texture.className = 'swirl';
-    const g = texture.getContext('2d');
-    g.translate(W, W);
-    g.fillStyle = '#102539';
-    g.fillRect(-W, -W, 2 * W, 2 * W);
-    const bands = ['#172d49', '#19515c', '#318a80', '#1b626d', '#173854',
-      '#212642', '#462947', '#9f4652', '#db705c', '#794151', '#302d49', '#102539'];
-    for (let arm = 0; arm < 3; arm++) {
-      const offset = arm * 2 * Math.PI / 3;
-      for (let i = 0; i < bands.length; i++) {
-        g.beginPath();
-        for (let edge = 0; edge <= 1; edge++) {
-          const a = offset + (i + edge) * Math.PI / 18;
-          for (let j = 0; j <= 70; j++) {
-            const r = (edge ? 70 - j : j) * 7;
-            const angle = a + r * 0.012 + 0.32 * Math.sin(r * 0.024 + a * 3);
-            g.lineTo(r * Math.cos(angle), r * Math.sin(angle));
-          }
-        }
-        g.fillStyle = bands[i];
-        g.fill();
-      }
-    }
-    const shade = g.createRadialGradient(0, 0, 30, 0, 0, 295);
-    shade.addColorStop(0, '#0b142424');
-    shade.addColorStop(1, '#051725b8');
-    g.fillStyle = shade;
-    g.fillRect(-W, -W, 2 * W, 2 * W);
-    comboLayer.prepend(texture);
-    return texture;
-  }
-
   function drawComboSky(dt) {
     const age = time - comboFxStart;
-    swirl ??= createSwirl();
-    swirl.style.transform = `rotate(${age * 0.55}rad) scale(${1 + 0.06 * (comboTimer / 1.7) ** 5})`;
     comboLayer.style.opacity = Math.min(1, age * 5, comboTimer * 2.5);
-    sparks?.draw(dt).catch(error => {
+    if (!sparks) return;
+    sparkElapsed += dt;
+    if (dt > .025 && sparkElapsed <= .05) return;
+    sparks.draw(sparkElapsed).catch(error => {
       sparks?.canvas.remove();
       sparks = null;
       console.warn('Using Canvas particles', error);
     });
+    sparkElapsed = 0;
   }
 
   function render(dt) {
@@ -2640,6 +2625,14 @@
     ctx.translate(-W / 2, -H / 2);
 
     const showSky = combo >= VFX_COMBO && !gameOver && !still;
+    if (combo >= 2 && !gameOver && !still && typeof createFire === 'function') {
+      drawScoreFire ??= createFire(document.getElementById('scoreFire'), true);
+      drawScoreFire(time, showSky, dt);
+      if (showSky) {
+        drawJarFire ??= createFire(document.getElementById('jarFire'), false);
+        drawJarFire(time, showSky, dt);
+      }
+    }
     if (comboLayer.hidden === showSky) comboLayer.hidden = !showSky;
     if (showSky) {
       ctx.clearRect(-20, -20, W + 40, H + 40);
