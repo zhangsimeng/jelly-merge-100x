@@ -13,9 +13,21 @@
     unicode-range: U+0030-0039;
   }
 
-  button { font-family: inherit; }
+  /* Handwritten text face, subset to the game's own characters (no digits) by
+     scripts/subset-xiaolai.py. Re-run that script after adding new Chinese text. */
+  @font-face {
+    font-family: Xiaolai;
+    src: url("./Xiaolai-subset.woff") format("woff");
+    font-weight: 400;
+    font-display: swap;
+  }
+
+  /* Buttons keep the system face; everything else uses Xiaolai. Digits always come from ShanghaiModeng. */
+  button { font-family: var(--font-system); }
 
   :root {
+    --font-system: ShanghaiModeng, -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Noto Sans CJK SC", "Source Han Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+    --font-text: ShanghaiModeng, Xiaolai, -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Noto Sans CJK SC", "Source Han Sans SC", "Microsoft YaHei", system-ui, sans-serif;
     color-scheme: light;
     --background: #e5e1d8;
     --foreground: #232822;
@@ -37,7 +49,7 @@
     padding: 0;
     width: 100%;
     min-height: 100%;
-    font-family: ShanghaiModeng, -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Noto Sans CJK SC", "Source Han Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+    font-family: var(--font-text);
     background: var(--background, #090b16);
     color: var(--foreground, #f5f7ff);
     overflow-x: hidden;
@@ -273,6 +285,7 @@
 
   .fever-badge, .lucky-badge {
     order: -1;
+    font-family: var(--font-system);
     font-size: 14px;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
@@ -706,7 +719,7 @@
       <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
         <path d="M7 3h6m-5 0v6l-4 5a2 2 0 0 0 2 3h8a2 2 0 0 0 2-3l-4-5V3M6 13h8"/>
       </svg>
-      实验罐 01
+      果冻合成
     </span>
     <span class="best-score">最高 <strong id="bestVal">0</strong></span>
   </div>
