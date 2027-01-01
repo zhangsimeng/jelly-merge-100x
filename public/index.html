@@ -990,7 +990,10 @@
 
     toggleMute() {
       this.muted = !this.muted;
-      if (this.muted) this.syncCharge(0);
+      if (this.muted) {
+        this.syncCharge(0);
+        this.stopShake();
+      }
       soundBtn.setAttribute('aria-pressed', String(this.muted));
       soundIconOn.style.display = this.muted ? 'none' : '';
       soundIconOff.style.display = this.muted ? '' : 'none';
@@ -1123,30 +1126,68 @@
       });
     },
 
+    stopShake() {
+      this.shakeOutput?.disconnect();
+      this.shakeOutput = null;
+    },
+
     playShake() {
-      if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
-      const now = this.ctx.currentTime;
-      const len = Math.floor(this.ctx.sampleRate * 0.28);
-      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-      const data = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) {
-        data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      const ctx = this.ctx;
+      if (this.muted || !ctx || ctx.state === 'closed') return;
+      this.stopShake();
+      const now = ctx.currentTime;
+      const swing = SHAKE_DURATION - SHAKE_REBOUND;
+      const out = this.shakeOutput = ctx.createStereoPanner?.() ?? ctx.createGain();
+      out.connect(ctx.destination);
+
+      const pop = (at, hz, endHz, volume, length) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(hz, at);
+        osc.frequency.exponentialRampToValueAtTime(endHz, at + length * .55);
+        gain.gain.setValueAtTime(0, at);
+        gain.gain.linearRampToValueAtTime(volume, at + .003);
+        if (endHz > hz) gain.gain.linearRampToValueAtTime(volume * .65, at + length * .46);
+        gain.gain.exponentialRampToValueAtTime(.0001, at + length);
+        osc.connect(gain).connect(out);
+        osc.start(at);
+        osc.stop(at + length);
+      };
+      pop(now, 1750, 530, .12, .055);
+      pop(now, 470, 155, .21, .16);
+
+      // The two turns of sin(phase) * sin(2*phase) occur at 30.4% and 69.6%.
+      const noise = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * swing * .5), ctx.sampleRate);
+      const data = noise.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      out.pan?.setValueAtTime(0, now);
+      for (const dir of [1, -1]) {
+        const turn = now + swing * (.5 - dir * .196);
+        const start = turn - swing * .27;
+        const end = turn + swing * .20;
+        out.pan?.linearRampToValueAtTime(dir * .55, turn);
+        const src = ctx.createBufferSource();
+        src.buffer = noise;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(420, start);
+        filter.frequency.exponentialRampToValueAtTime(1700 - dir * 260, turn - .07);
+        filter.frequency.exponentialRampToValueAtTime(510, end);
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0, start);
+        gain.gain.linearRampToValueAtTime(.33, turn - .07);
+        gain.gain.exponentialRampToValueAtTime(.001, end);
+        src.connect(filter).connect(gain).connect(out);
+        src.start(start);
+        src.stop(end);
+        pop(turn, 610 - dir * 70, 190, .18, .17);
+        pop(turn + .046, 830 - dir * 80, 320, .10, .12);
       }
-      const src = this.ctx.createBufferSource();
-      src.buffer = buf;
-      const filter = this.ctx.createBiquadFilter();
-      filter.type = 'bandpass';
-      filter.frequency.setValueAtTime(220, now);
-      filter.frequency.linearRampToValueAtTime(680, now + 0.14);
-      filter.frequency.linearRampToValueAtTime(240, now + 0.28);
-      filter.Q.value = 1.6;
-      const gain = this.ctx.createGain();
-      gain.gain.setValueAtTime(0.16, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
-      src.connect(filter);
-      filter.connect(gain);
-      gain.connect(this.ctx.destination);
-      src.start(now);
+      const settle = now + swing;
+      out.pan?.linearRampToValueAtTime(0, settle);
+      pop(settle, 390, 145, .2, SHAKE_REBOUND * .6);
+      pop(settle + SHAKE_REBOUND * .26, 245, 810, .18, SHAKE_REBOUND * .74);
     },
 
     playGameOver() {
@@ -1888,6 +1929,7 @@
     trauma = 0;
     jarTilt = 0;
     shakeTimer = 0;
+    AudioEngine.stopShake();
     instrument.style.transform = '';
     dangerTimer = 0;
     gameOver = false;
@@ -2412,7 +2454,10 @@
         ? `translateX(${6 * jarTilt}%) rotate(${jarTilt}rad) scale(${1 - 0.14 * swing + rebound})` : '';
       shakeBtn.style.transform = animate
         ? `translateX(${5 * jarTilt}px) rotate(${3 * jarTilt}deg) scale(${1 - 0.06 * swing + rebound})` : '';
-      if (!shakeTimer) updateShakeUI();
+      if (!shakeTimer) {
+        AudioEngine.stopShake();
+        updateShakeUI();
+      }
     }
 
     // Rolling score counter
@@ -3620,7 +3665,10 @@
 
   window.addEventListener('blur', clearInputState);
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) clearInputState();
+    if (document.hidden) {
+      clearInputState();
+      AudioEngine.stopShake();
+    }
   });
 
   function blurIfPointerClick(ev) {
