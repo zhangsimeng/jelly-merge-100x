@@ -394,15 +394,17 @@
     position: absolute;
     inset: 6px;
     border-radius: 16px;
-    background: linear-gradient(#07392e, #0a8f59);
+    background: linear-gradient(#233b31, #14271f);
     box-shadow: 0 0 12px 6px #20ec9c88;
     pointer-events: none;
   }
 
+  #comboLayer.red-rim { box-shadow: 0 0 12px 6px #ff303588; }
   #comboLayer:not([hidden]) + .stage-wrap { background: transparent; }
 
   #comboLayer canvas {
     position: absolute;
+    opacity: var(--fx-opacity);
     inset: 0;
     width: 100%;
     height: 100%;
@@ -728,6 +730,7 @@
   const SHAKE_DURATION = 1.5;
   const SHAKE_REBOUND = 0.3;
   const VFX_COMBO = 20;
+  const RED_RIM_COMBO = 30;
   const MOUSE_CHARGE_DELAY = 0.15;
   const KEY_CHARGE_DELAY = 0.15;
   const TOUCH_CHARGE_DELAY = 0.30;
@@ -1527,6 +1530,7 @@
     const hot = !gameOver && combo >= 2;
     if (!hot) sparks?.clear();
     scorePanel.classList.toggle('is-hot', hot);
+    comboLayer.classList.toggle('red-rim', combo >= RED_RIM_COMBO);
     scoreCombo.hidden = !hot;
     scoreCombo.textContent = hot ? tr().combo(combo) : '';
   }
@@ -2614,9 +2618,9 @@
     ctx.drawImage(tierGuide, 0, DANGER_Y + 5, guideWidth, guideHeight);
   }
 
-  function drawComboSky(dt) {
+  function drawComboFx(dt) {
     const age = time - comboFxStart;
-    comboLayer.style.opacity = Math.min(1, age * 5, comboTimer * 2.5);
+    comboLayer.style.setProperty('--fx-opacity', Math.min(1, age * 5, comboTimer * 2.5));
     if (!sparks) return;
     sparkElapsed += dt;
     if (dt > .025 && sparkElapsed <= .05) return;
@@ -2641,19 +2645,19 @@
     ctx.rotate(sRot);
     ctx.translate(-W / 2, -H / 2);
 
-    const showSky = combo >= VFX_COMBO && !gameOver && !still;
+    const showComboFx = combo >= VFX_COMBO && !gameOver && !still;
     if (combo >= 2 && !gameOver && !still && typeof createFire === 'function') {
       drawScoreFire ??= createFire(document.getElementById('scoreFire'), true);
-      drawScoreFire(time, showSky, dt);
-      if (showSky) {
+      drawScoreFire(time, showComboFx, dt);
+      if (showComboFx) {
         drawJarFire ??= createFire(document.getElementById('jarFire'), false);
-        drawJarFire(time, showSky, dt);
+        drawJarFire(time, combo >= RED_RIM_COMBO, dt);
       }
     }
-    if (comboLayer.hidden === showSky) comboLayer.hidden = !showSky;
-    if (showSky) {
+    if (comboLayer.hidden === showComboFx) comboLayer.hidden = !showComboFx;
+    if (showComboFx) {
       ctx.clearRect(-20, -20, W + 40, H + 40);
-      drawComboSky(dt);
+      drawComboFx(dt);
     } else {
       const bg = ctx.createLinearGradient(0, 0, 0, H);
       bg.addColorStop(0, '#233b31');

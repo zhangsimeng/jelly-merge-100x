@@ -23,35 +23,21 @@ function createFire(canvas, score) {
       gl_Position = vec4(uv * 2. - 1., 0., 1.);
     }`);
   const jarFire = `
-    // The same pass extends beyond the glass to light the rounded rim.
     vec2 p = (uv - .5) * vec2(1.12, 1.08) * vec2(324., 432.);
     vec2 q = abs(p) - vec2(146., 200.);
     float rim = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - 16.;
-    if (rim > -3.) {
-      vec2 flow = p * vec2(.090, .052) - vec2(0., t*4.);
-      float heat = .7*noise2(flow) + .3*noise2(flow*2.3);
-      float reach = 5. + 12. * heat;
-      float alpha = smoothstep(-3., 0., rim) * (1. - smoothstep(reach-3., reach, rim));
-      vec3 glow = mix(vec3(.02,.88,.48), vec3(.84,1.,.63),
-                      smoothstep(.12,.84,heat + .22 - rim*.05));
-      color = vec4(glow * alpha, alpha);
+    if (rim <= 0.) {
+      color = vec4(0.);
       return;
     }
-    vec2 pos = vec2(uv.x, uv.y * .72 - t * .3125) * 10.;
-    float n = (16.*noise2(pos) + 8.*noise2(pos*2.) + 4.*noise2(pos*4.)
-              + 2.*noise2(pos*8.) + noise2(pos*16.)) / 31.;
-    float gradient = 1. - uv.y + (0.5 - n) * .52;
-    float edge = smoothstep(0., n, gradient);
-    float mid = smoothstep(0., n, gradient - .2);
-    float core = smoothstep(0., n, gradient - .4);
-    vec3 pine = vec3(.012,.19,.15);
-    vec3 flame = mix(pine, vec3(.01,.50,.32), edge);
-    flame = mix(flame, vec3(.015,.74,.42), mid);
-    flame = mix(flame, vec3(.32,1.,.58), core);
-    // Keep the guide, scale and resting jellies legible against the hottest layer.
-    float sides = smoothstep(.32, .45, abs(uv.x - .5));
-    float light = .48 + .52 * smoothstep(.09, .48, uv.y);
-    color = vec4(mix(pine, flame, light * (1. - .55*sides)), 1.);
+    vec2 flow = p * vec2(.090, .052) - vec2(0., t*4.);
+    float heat = .7*noise2(flow) + .3*noise2(flow*2.3);
+    float reach = 5. + 12. * heat;
+    float alpha = 1. - smoothstep(reach-3., reach, rim);
+    vec3 edge = mix(vec3(.02,.88,.48), vec3(1.,.035,.075), boost);
+    vec3 core = mix(vec3(.84,1.,.63), vec3(1.,.59,.25), boost);
+    vec3 glow = mix(edge, core, smoothstep(.12,.84,heat + .22 - rim*.05));
+    color = vec4(glow * alpha, alpha);
   `;
   const scoreFire = `
     float fuel = 1. - .55 * abs(2.*uv.x - 1.);
@@ -100,14 +86,15 @@ function createFire(canvas, score) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   const noise = Uint8Array.from({ length: 128 * 128 }, () => Math.random() * 256);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 128, 128, 0, gl.RED, gl.UNSIGNED_BYTE, noise);
-  let lastDraw = -1;
+  let lastDraw = -1, lastStrong;
   return (seconds, strong, dt) => {
     // Leave more time for input and physics when frames take over 25 ms.
     const fps = dt > .025 ? 15 : 30;
-    if (seconds - lastDraw < 1 / fps - .001) return;
+    if (strong === lastStrong && seconds - lastDraw < 1 / fps - .001) return;
+    lastStrong = strong;
     lastDraw = seconds;
     gl.uniform1f(time, seconds);
-    if (score) gl.uniform1f(boost, strong ? 1 : 0);
+    gl.uniform1f(boost, strong ? 1 : 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
 }
