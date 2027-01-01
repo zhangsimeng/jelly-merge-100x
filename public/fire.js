@@ -4,7 +4,7 @@
 // of evaluating random gradients or 3D simplex noise for each pixel.
 function createFire(canvas, score) {
   const gl = canvas.getContext('webgl2', {
-    antialias: false, depth: false, alpha: false, powerPreference: 'low-power'
+    antialias: false, depth: false, alpha: !score, powerPreference: 'low-power'
   });
   if (!gl) return () => {};
 
@@ -23,6 +23,20 @@ function createFire(canvas, score) {
       gl_Position = vec4(uv * 2. - 1., 0., 1.);
     }`);
   const jarFire = `
+    // The same pass extends beyond the glass to light the rounded rim.
+    vec2 p = (uv - .5) * vec2(1.12, 1.08) * vec2(324., 432.);
+    vec2 q = abs(p) - vec2(146., 200.);
+    float rim = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - 16.;
+    if (rim > -3.) {
+      vec2 flow = p * vec2(.090, .052) - vec2(0., t*4.);
+      float heat = .7*noise2(flow) + .3*noise2(flow*2.3);
+      float reach = 5. + 12. * heat;
+      float alpha = smoothstep(-3., 0., rim) * (1. - smoothstep(reach-3., reach, rim));
+      vec3 glow = mix(vec3(.02,.88,.48), vec3(.84,1.,.63),
+                      smoothstep(.12,.84,heat + .22 - rim*.05));
+      color = vec4(glow * alpha, alpha);
+      return;
+    }
     vec2 pos = vec2(uv.x, uv.y * .72 - t * .3125) * 10.;
     float n = (16.*noise2(pos) + 8.*noise2(pos*2.) + 4.*noise2(pos*4.)
               + 2.*noise2(pos*8.) + noise2(pos*16.)) / 31.;
@@ -30,12 +44,14 @@ function createFire(canvas, score) {
     float edge = smoothstep(0., n, gradient);
     float mid = smoothstep(0., n, gradient - .2);
     float core = smoothstep(0., n, gradient - .4);
-    vec3 gold = vec3(1., .65, .1);
-    vec3 red = vec3(1., 0., .15);
-    vec3 flame = mix(gold, red, edge - mid);
-    flame = mix(flame, (red + gold) * .5, mid - core);
-    // Keep the danger line and the jelly silhouettes clear.
-    color = vec4(mix(vec3(.105,.055,.105), flame, edge * (.76 - .44*uv.y)), 1.);
+    vec3 pine = vec3(.012,.19,.15);
+    vec3 flame = mix(pine, vec3(.01,.50,.32), edge);
+    flame = mix(flame, vec3(.015,.74,.42), mid);
+    flame = mix(flame, vec3(.32,1.,.58), core);
+    // Keep the guide, scale and resting jellies legible against the hottest layer.
+    float sides = smoothstep(.32, .45, abs(uv.x - .5));
+    float light = .48 + .52 * smoothstep(.09, .48, uv.y);
+    color = vec4(mix(pine, flame, light * (1. - .55*sides)), 1.);
   `;
   const scoreFire = `
     float fuel = 1. - .55 * abs(2.*uv.x - 1.);
