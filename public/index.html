@@ -147,14 +147,58 @@
     bottom: -8px;
     right: 10px;
     z-index: 1;
+    overflow: hidden;
     box-shadow: 0 1px 3px #40190e40;
-    padding: 3px 7px;
-    border-radius: 6px;
-    background: #ffc29a;
-    color: #40190e;
+    padding: 3px 8px 5px;
+    border-radius: 7px;
+    background: #ffe3a8;
+    color: #533010;
     font-weight: 900;
     font-size: 12px;
     white-space: nowrap;
+    transform-origin: center;
+    transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .score-combo::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2.5px;
+    background: currentColor;
+    opacity: 0.42;
+    transform-origin: left center;
+    transform: scaleX(var(--combo-pct, 1));
+  }
+
+  @keyframes comboPop {
+    0% { transform: scale(0.84) rotate(-2deg); }
+    45% { transform: scale(1.16) rotate(1.5deg); }
+    100% { transform: scale(1) rotate(0deg); }
+  }
+
+  .score-combo.combo-pop {
+    animation: comboPop 0.26s cubic-bezier(0.22, 1.4, 0.36, 1);
+  }
+
+  .score-combo[data-combo-tier="2"] {
+    background: #9ef3d8;
+    color: #103b2f;
+    box-shadow: 0 2px 8px #3bd1a666;
+  }
+
+  .score-combo[data-combo-tier="3"] {
+    background: linear-gradient(135deg, #ffd88a, #ff99b8);
+    color: #421520;
+    box-shadow: 0 2px 10px #ff859d70;
+  }
+
+  .score-combo[data-combo-tier="4"] {
+    background: linear-gradient(135deg, #fff1a8, #9df7e5 52%, #e4b5ff);
+    color: #241538;
+    box-shadow: 0 2px 12px #ffd88580;
   }
 
   .score-panel.is-hot {
@@ -167,6 +211,17 @@
 
   .score-panel.is-hot .score-value {
     text-shadow: 0 2px 2px #310d05, 0 0 6px #400b04;
+  }
+
+  .score-panel.is-blue-fire {
+    background: #0c1c36;
+    border-color: #4ea8ff;
+    color: #f4fbff;
+    box-shadow: 0 0 18px #3b9eff85, 0 0 30px #63d8ff40, inset 0 2px 3px #050f2490;
+  }
+
+  .score-panel.is-blue-fire .score-value {
+    text-shadow: 0 2px 3px #041029, 0 0 10px #5ec8ff99;
   }
 
   #scoreFire {
@@ -263,6 +318,11 @@
     overflow: hidden;
   }
 
+  .lucky-track {
+    background: #e3ddd0;
+    box-shadow: inset 0 1px 1.5px #4b423214;
+  }
+
   .fever-fill {
     height: 100%;
     width: 0%;
@@ -275,8 +335,14 @@
     height: 100%;
     width: 0%;
     border-radius: 999px;
-    background: #807d70;
-    transition: width 0.16s ease-out;
+    background: #63b59d;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42);
+    transition: width 0.16s ease-out, background 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .lucky-track.is-popping .lucky-fill {
+    background: #7cd4ba;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 0 8px #63b59d66;
   }
 
   .fever-track.active .fever-fill {
@@ -295,6 +361,7 @@
   }
 
   .fever-badge { color: var(--accent); }
+  .lucky-wrap.is-popping .lucky-badge { color: #3d7464; }
 
   .instrument {
     position: relative;
@@ -626,7 +693,7 @@
 
   @media (prefers-reduced-motion: reduce) {
     #scoreFire { display: none; }
-    *, *::before, *::after { transition: none !important; }
+    *, *::before, *::after { transition: none !important; animation: none !important; }
   }
 </style>
 </head>
@@ -742,6 +809,7 @@
   const MAX_SHAKES = 2;
   const SHAKE_DURATION = 1.5;
   const SHAKE_REBOUND = 0.3;
+  const BLUE_FIRE_COMBO = 15;
   const VFX_COMBO = 20;
   const RED_RIM_COMBO = 30;
   const MOUSE_CHARGE_DELAY = 0.15;
@@ -825,6 +893,7 @@
   const feverFillEl = document.getElementById('feverFill');
   const feverBadgeEl = document.getElementById('feverBadge');
   const luckyTrackEl = document.getElementById('luckyTrack');
+  const luckyWrapEl = luckyTrackEl.parentElement;
   const luckyFillEl = document.getElementById('luckyFill');
   const luckyBadgeEl = document.getElementById('luckyBadge');
   const specialPillEl = document.getElementById('specialPill');
@@ -1260,6 +1329,7 @@
   let combo = 0;
   let comboTimer = 0;
   let rimHitTime = 0;
+  let comboPopAnim = 0;
   let sparkElapsed = 0;
   let drawJarFire, drawScoreFire, sparks, sparksLoading;
   let maxCombo = 1;
@@ -1492,16 +1562,21 @@
     }
   }
 
-  function spawnPopup(x, y, text, color = '#ffffff', size = 20) {
+  function spawnPopup(x, y, text, color = '#ffffff', size = 20, extra = null) {
+    const marginX = extra?.isCombo ? 74 : 58;
     popups.push({
-      x: Math.max(58, Math.min(W - 58, x)),
-      y: Math.max(40, Math.min(H - 40, y)),
+      x: Math.max(marginX, Math.min(W - marginX, x)),
+      y: Math.max(48, Math.min(H - 40, y)),
       text,
       color,
       size,
-      vy: -72,
+      vy: extra?.isCombo ? -28 : -72,
       life: 0,
-      maxLife: 0.96
+      maxLife: extra?.isCombo ? 0.84 : 0.96,
+      isCombo: Boolean(extra?.isCombo),
+      comboCount: extra?.comboCount || 0,
+      echo: extra?.echo || '#ff5a2a',
+      tilt: extra?.tilt || 0
     });
   }
 
@@ -1539,17 +1614,69 @@
     shakeBtn.disabled = shakeCharges <= 0 || shakeTimer > 0 || gameOver || bodies.length === 0;
   }
 
-  function updateComboUI() {
-    const hot = !gameOver && combo >= 2;
+  function getComboBadgeTier(n) {
+    if (n < 2) return 0;
+    if (n < 4) return 1;
+    if (n < 7) return 2;
+    if (n < 12) return 3;
+    return 4;
+  }
+
+  function updateComboUI(triggerPop = false) {
+    const tier = gameOver ? 0 : getComboBadgeTier(combo);
+    const hot = tier >= 1;
+    const blueFire = !gameOver && combo >= BLUE_FIRE_COMBO;
     if (!hot) sparks?.clear();
     scorePanel.classList.toggle('is-hot', hot);
+    scorePanel.classList.toggle('is-blue-fire', blueFire);
     comboLayer.classList.toggle('red-rim', combo >= RED_RIM_COMBO);
     scoreCombo.hidden = !hot;
+    scoreCombo.dataset.comboTier = String(tier);
     scoreCombo.textContent = hot ? tr().combo(combo) : '';
+    if (hot) {
+      scoreCombo.style.setProperty('--combo-pct', String(Math.max(0, Math.min(1, comboTimer / 1.7))));
+      if (triggerPop && !reducedMotionMQ?.matches) {
+        scoreCombo.classList.remove('combo-pop');
+        void scoreCombo.offsetWidth;
+        scoreCombo.classList.add('combo-pop');
+      }
+    }
+  }
+
+  function spawnComboEmbers(x, y, n) {
+    const count = Math.min(20, 6 + Math.floor(n * 1.1));
+    const hot = n >= 8;
+    for (let i = 0; i < count; i++) {
+      const ang = -Math.PI * 0.5 + (Math.random() - 0.5) * 2.1;
+      const spd = 75 + Math.random() * (145 + Math.min(120, n * 10));
+      const isTongue = i % 3 === 0;
+      particles.push({
+        x: x + (Math.random() - 0.5) * 26,
+        y: y + (Math.random() - 0.5) * 16,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 40,
+        r: isTongue ? 4.2 + Math.random() * 4.2 : 2.2 + Math.random() * 2.8,
+        color: i % 4 === 0 ? '#ffe680' : (hot && i % 3 === 1 ? '#ff4d26' : '#ff8a2b'),
+        core: '#fff7cc',
+        ember: true,
+        tongue: isTongue,
+        phase: Math.random() * Math.PI * 2,
+        freq: 7 + Math.random() * 6,
+        star: false,
+        rot: 0,
+        vrot: 0,
+        life: 0,
+        maxLife: 0.48 + Math.random() * 0.46
+      });
+    }
   }
 
   function comboBurst(x, y, tier) {
     if (reducedMotionMQ?.matches) return;
+    if (combo >= 2) {
+      comboPopAnim = 1;
+      spawnComboEmbers(x, y, combo);
+    }
     // Preload before the milestone, without blocking a merge on module or GPU setup.
     if (combo >= 12 && !sparksLoading) {
       sparksLoading = import('./combo-vfx.js')
@@ -1596,7 +1723,10 @@
   }
 
   function updateLuckyUI() {
-    const pct = luckyPopTimer > 0 ? 100 : Math.max(0, Math.min(100, luckyMeter));
+    const popping = luckyPopTimer > 0;
+    const pct = popping ? 100 : Math.max(0, Math.min(100, luckyMeter));
+    luckyTrackEl.classList.toggle('is-popping', popping);
+    luckyWrapEl.classList.toggle('is-popping', popping);
     syncMeter(luckyTrackEl, luckyFillEl, luckyBadgeEl, pct, tr().lucky(pct));
   }
 
@@ -1727,6 +1857,7 @@
     maxTier = 0;
     combo = 0;
     comboTimer = 0;
+    comboPopAnim = 0;
     maxCombo = 1;
     feverMeter = 0;
     feverTimer = 0;
@@ -1816,7 +1947,7 @@
 
     combo = comboTimer > 0 ? combo + 1 : 1;
     comboTimer = 1.7;
-    updateComboUI();
+    updateComboUI(combo >= 2);
     comboBurst(mx, my, baseTier);
     if (combo > maxCombo) maxCombo = combo;
 
@@ -1928,7 +2059,20 @@
     if (isWildMerge) {
       spawnPopup(mx, my - 26, tr().wildPop, '#ffbef0', 18);
     } else if (combo >= 2) {
-      spawnPopup(mx, my - 26, tr().combo(combo), combo >= 4 ? '#ff7eb6' : '#ffe066', Math.min(27, 16 + combo * 2));
+      const tiltDir = combo % 2 === 0 ? -1 : 1;
+      spawnPopup(
+        mx,
+        my - 28,
+        tr().combo(combo),
+        combo >= 8 ? '#ffbe6b' : '#ffe37a',
+        Math.min(50, 26 + combo * 1.8),
+        {
+          isCombo: true,
+          comboCount: combo,
+          echo: combo >= 8 ? '#ff4626' : '#e86a24',
+          tilt: tiltDir * (0.095 + Math.min(0.055, combo * 0.004))
+        }
+      );
     }
   }
 
@@ -2230,8 +2374,11 @@
       if (comboTimer <= 0) {
         combo = 0;
         updateComboUI();
+      } else if (combo >= 2) {
+        scoreCombo.style.setProperty('--combo-pct', String(Math.max(0, Math.min(1, comboTimer / 1.7))));
       }
     }
+    if (comboPopAnim > 0) comboPopAnim = Math.max(0, comboPopAnim - dt * 3.8);
     if (feverTimer > 0) {
       feverTimer = Math.max(0, feverTimer - dt);
     }
@@ -2293,14 +2440,20 @@
     // Particles
     for (const p of particles) {
       p.life += dt;
-      p.vy += 760 * dt;
-      p.vx *= 0.985;
-      p.x += p.vx * dt;
+      if (p.ember) {
+        p.vy -= 240 * dt;
+        p.vx *= 0.965;
+        p.x += (p.vx + Math.sin(time * p.freq + p.phase) * 34) * dt;
+      } else {
+        p.vy += 760 * dt;
+        p.vx *= 0.985;
+        p.x += p.vx * dt;
+      }
       p.y += p.vy * dt;
       p.rot += p.vrot * dt;
       if (p.x < p.r) { p.x = p.r; p.vx = -p.vx * 0.52; }
       if (p.x > W - p.r) { p.x = W - p.r; p.vx = -p.vx * 0.52; }
-      if (p.y > H - p.r) { p.y = H - p.r; p.vy = -p.vy * 0.45; }
+      if (!p.ember && p.y > H - p.r) { p.y = H - p.r; p.vy = -p.vy * 0.45; }
     }
     particles = particles.filter((p) => p.life < p.maxLife);
 
@@ -2317,7 +2470,7 @@
     for (const pop of popups) {
       pop.life += dt;
       pop.y += pop.vy * dt;
-      pop.vy *= 0.93;
+      pop.vy *= pop.isCombo ? 0.80 : 0.93;
     }
     popups = popups.filter((pop) => pop.life < pop.maxLife);
   }
@@ -2642,6 +2795,77 @@
     sparkElapsed = 0;
   }
 
+  function drawComboWatermark(still) {
+    if (gameOver || combo < 2) return;
+    const fade = Math.min(1, comboTimer * 2.6);
+    const pop = still ? 1 : 1 + Math.sin(comboPopAnim * Math.PI) * 0.15;
+    const numText = String(combo);
+    const numSize = Math.min(126, 86 + Math.min(combo, 15) * 2.6);
+    const xSize = Math.round(numSize * 0.42);
+    const isBlue = combo >= BLUE_FIRE_COMBO;
+    const mainColor = isBlue ? '#9ae8ff' : (combo >= 10 ? '#ff9d5c' : '#ffe39a');
+    const echoColor = isBlue ? '#2274f5' : (combo >= 10 ? '#ff4d24' : '#ff8a3d');
+
+    ctx.save();
+    ctx.translate(W / 2, H * 0.41);
+    ctx.scale(pop, pop);
+    ctx.textBaseline = 'middle';
+
+    ctx.font = `900 ${numSize}px ShanghaiModeng, system-ui, sans-serif`;
+    const digits = [...numText];
+    const track = -numSize * 0.08;
+    const dWidths = digits.map((ch) => ctx.measureText(ch).width);
+    const numW = dWidths.reduce((sum, w) => sum + w, 0) + Math.max(0, digits.length - 1) * track;
+    ctx.font = `900 ${xSize}px ShanghaiModeng, system-ui, sans-serif`;
+    const xW = ctx.measureText('×').width;
+
+    const xPos = -(numW * 0.5) - xW * 0.25 + 6;
+    const numStart = xW * 0.35 + 4 - numW * 0.5;
+
+    ctx.textAlign = 'center';
+    ctx.font = `900 ${numSize}px ShanghaiModeng, system-ui, sans-serif`;
+    let cursor = numStart;
+    digits.forEach((ch, i) => {
+      const cx = cursor + dWidths[i] * 0.5;
+      const cy = 4 + (digits.length > 1 ? (i % 2 === 0 ? -3.5 : 3.5) : 0);
+      ctx.globalAlpha = fade * 0.14;
+      ctx.fillStyle = echoColor;
+      ctx.fillText(ch, cx + 6, cy + 6);
+      ctx.globalAlpha = fade * 0.18;
+      ctx.fillStyle = mainColor;
+      ctx.fillText(ch, cx, cy);
+      ctx.globalAlpha = fade * 0.12;
+      ctx.strokeStyle = isBlue ? '#e6f9ff' : '#fff9e6';
+      ctx.lineWidth = 1.5;
+      ctx.strokeText(ch, cx, cy);
+      cursor += dWidths[i] + track;
+    });
+
+    // Smaller staggered × perched slightly up-left
+    ctx.save();
+    ctx.translate(xPos, -numSize * 0.20);
+    ctx.rotate(-0.1);
+    ctx.font = `900 ${xSize}px ShanghaiModeng, system-ui, sans-serif`;
+    ctx.globalAlpha = fade * 0.2;
+    ctx.fillStyle = mainColor;
+    ctx.fillText('×', 0, 0);
+    ctx.restore();
+    ctx.restore();
+  }
+
+  function getComboStampStyle(n) {
+    if (n >= BLUE_FIRE_COMBO) {
+      return { top: '#f7fdff', bottom: '#8de4ff', block: '#1d6ef5', ink: '#061a40', xCol: '#6ae0ff', depth: 6 };
+    }
+    if (n >= 10) {
+      return { top: '#ffd8b8', bottom: '#ff5d42', block: '#851824', ink: '#22080c', xCol: '#ffe285', depth: 5.5 };
+    }
+    if (n >= 6) {
+      return { top: '#fff6c2', bottom: '#ffcf48', block: '#d63b32', ink: '#290f0c', xCol: '#fff0b3', depth: 5 };
+    }
+    return { top: '#fffdf5', bottom: '#ffedc2', block: '#d9642c', ink: '#24140e', xCol: '#ffd480', depth: 4.5 };
+  }
+
   function render(dt) {
     ctx.save();
 
@@ -2658,7 +2882,9 @@
     const showComboFx = combo >= VFX_COMBO && !gameOver && !still;
     if (combo >= 2 && !gameOver && !still && typeof createFire === 'function') {
       drawScoreFire ??= createFire(document.getElementById('scoreFire'), true);
-      drawScoreFire(time, showComboFx, dt);
+      const blueFire = combo >= BLUE_FIRE_COMBO ? 1 : 0;
+      const scoreBoost = blueFire ? 1 : (combo >= 8 ? 0.55 : 0);
+      drawScoreFire(time, scoreBoost, dt, blueFire);
       if (showComboFx) {
         drawJarFire ??= createFire(document.getElementById('jarFire'), false);
         drawJarFire(time, combo >= RED_RIM_COMBO, dt, Math.max(0, 1 - (time - rimHitTime) / .1));
@@ -2691,6 +2917,9 @@
       if (major) ctx.fillText(String(100 - i * 6.25), W - 31, y);
     }
     ctx.restore();
+
+    // Giant translucent combo watermark behind the jellies
+    drawComboWatermark(still);
 
     // Danger line (pulses red & shows fill bar when jellies sit above it)
     const dangerRatio = Math.min(1, dangerTimer / 2.2);
@@ -2882,7 +3111,34 @@
       const a = 1 - p.life / p.maxLife;
       ctx.save();
       ctx.globalAlpha = a;
-      if (p.star) {
+      if (p.ember) {
+        const rad = p.r * (0.35 + 0.65 * a);
+        ctx.translate(p.x, p.y);
+        if (p.tongue) {
+          // Teardrop rising flame wisp
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.moveTo(0, -rad * 1.9);
+          ctx.quadraticCurveTo(rad * 1.15, -rad * 0.1, 0, rad * 1.1);
+          ctx.quadraticCurveTo(-rad * 1.15, -rad * 0.1, 0, -rad * 1.9);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = p.core;
+          ctx.beginPath();
+          ctx.arc(0, rad * 0.1, rad * 0.42, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Glowing ember spark
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(0, 0, rad * 1.35, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = p.core;
+          ctx.beginPath();
+          ctx.arc(0, 0, rad * 0.55, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (p.star) {
         drawStar(ctx, p.x, p.y, p.r * (0.5 + 0.5 * a), p.rot, p.color);
       } else {
         ctx.fillStyle = p.color;
@@ -2896,20 +3152,136 @@
     // Floating score & combo popups
     for (const pop of popups) {
       const t = pop.life / pop.maxLife;
-      const a = t < 0.7 ? 1 : (1 - t) / 0.3;
-      const s = t < 0.14 ? 0.55 + (t / 0.14) * 0.58 : (t < 0.25 ? 1.13 - ((t - 0.14) / 0.11) * 0.13 : 1);
+      let a, s;
+      if (pop.isCombo) {
+        // Balatro-style stamp-pop: explosive slam-in -> crisp hold -> snappy shrink-out
+        a = t < 0.74 ? 1 : (1 - t) / 0.26;
+        if (t < 0.10) s = 0.35 + (t / 0.10) * 1.02;
+        else if (t < 0.20) s = 1.37 - ((t - 0.10) / 0.10) * 0.37;
+        else if (t < 0.74) s = 1;
+        else s = 1 - ((t - 0.74) / 0.26) * 0.28;
+      } else {
+        a = t < 0.7 ? 1 : (1 - t) / 0.3;
+        s = t < 0.14 ? 0.55 + (t / 0.14) * 0.58 : (t < 0.25 ? 1.13 - ((t - 0.14) / 0.11) * 0.13 : 1);
+      }
       ctx.save();
-      ctx.translate(pop.x, pop.y);
+      const jitterX = (pop.isCombo && pop.comboCount >= 10 && !still && t >= 0.12 && t < 0.74)
+        ? (Math.random() - 0.5) * 2.2 : 0;
+      const jitterY = (pop.isCombo && pop.comboCount >= 10 && !still && t >= 0.12 && t < 0.74)
+        ? (Math.random() - 0.5) * 2.2 : 0;
+      ctx.translate(pop.x + jitterX, pop.y + jitterY);
+      if (pop.tilt) ctx.rotate(pop.tilt);
       ctx.scale(s, s);
       ctx.globalAlpha = Math.max(0, a);
-      ctx.font = `900 ${pop.size}px ${UI_FONT}`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.lineWidth = 4.5;
-      ctx.strokeStyle = 'rgba(10, 12, 28, 0.86)';
-      ctx.strokeText(pop.text, 0, 0);
-      ctx.fillStyle = pop.color;
-      ctx.fillText(pop.text, 0, 0);
+      if (pop.isCombo && pop.comboCount) {
+        // Direction A + C: Balatro hard-edge 3D block stamp + tightened, slightly staggered multi-digits
+        const style = getComboStampStyle(pop.comboCount);
+        const numText = String(pop.comboCount);
+        const digits = [...numText];
+        const showLabel = pop.comboCount < 10;
+        const numSize = showLabel ? pop.size : Math.min(54, pop.size + 4);
+        const xSize = Math.round(numSize * 0.52);
+        const labelSize = Math.max(13, Math.round(numSize * 0.36));
+
+        ctx.font = `900 ${numSize}px ShanghaiModeng, system-ui, sans-serif`;
+        const track = -numSize * 0.085;
+        const dWidths = digits.map((ch) => ctx.measureText(ch).width);
+        const numW = dWidths.reduce((sum, w) => sum + w, 0) + Math.max(0, digits.length - 1) * track;
+        ctx.font = `900 ${xSize}px ShanghaiModeng, system-ui, sans-serif`;
+        const xW = ctx.measureText('×').width;
+
+        const numY = 5;
+        const numCenterX = xW * 0.34 + 3;
+        const numStart = numCenterX - numW * 0.5;
+        const xX = numStart - xW * 0.36;
+        const xY = -numSize * 0.14;
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineJoin = 'round';
+
+        const digitSlots = [];
+        let cursor = numStart;
+        digits.forEach((ch, i) => {
+          const staggerY = digits.length > 1 ? (i % 2 === 0 ? -2.6 : 2.6) : 0;
+          const microRot = digits.length > 1 ? (i % 2 === 0 ? -0.035 : 0.035) : 0;
+          digitSlots.push({ ch, x: cursor + dWidths[i] * 0.5, y: numY + staggerY, rot: microRot });
+          cursor += dWidths[i] + track;
+        });
+
+        // 1. Crisp hard-edge 3D block extrusion behind each digit (zero blur)
+        ctx.font = `900 ${numSize}px ShanghaiModeng, system-ui, sans-serif`;
+        const d = style.depth;
+        for (const step of [1, 0.55]) {
+          const ox = d * step;
+          const oy = d * step;
+          for (const slot of digitSlots) {
+            ctx.save();
+            ctx.translate(slot.x + ox, slot.y + oy);
+            if (slot.rot) ctx.rotate(slot.rot);
+            ctx.lineWidth = 3.8;
+            ctx.strokeStyle = style.ink;
+            ctx.strokeText(slot.ch, 0, 0);
+            ctx.fillStyle = style.block;
+            ctx.fillText(slot.ch, 0, 0);
+            ctx.restore();
+          }
+        }
+
+        // 2. Main crisp enamel digit faces
+        const gNum = ctx.createLinearGradient(0, numY - numSize * 0.48, 0, numY + numSize * 0.48);
+        gNum.addColorStop(0, style.top);
+        gNum.addColorStop(1, style.bottom);
+        for (const slot of digitSlots) {
+          ctx.save();
+          ctx.translate(slot.x, slot.y);
+          if (slot.rot) ctx.rotate(slot.rot);
+          ctx.lineWidth = 3.6;
+          ctx.strokeStyle = style.ink;
+          ctx.strokeText(slot.ch, 0, 0);
+          ctx.fillStyle = gNum;
+          ctx.fillText(slot.ch, 0, 0);
+          ctx.restore();
+        }
+
+        // 3. Tilted solid "×" mark tucked upper-left with matching mini hard block shadow
+        ctx.save();
+        ctx.translate(xX, xY);
+        ctx.rotate(-0.12);
+        ctx.font = `900 ${xSize}px ShanghaiModeng, system-ui, sans-serif`;
+        ctx.lineWidth = 3.0;
+        ctx.strokeStyle = style.ink;
+        ctx.strokeText('×', 2.6, 2.6);
+        ctx.fillStyle = style.block;
+        ctx.fillText('×', 2.6, 2.6);
+        ctx.strokeText('×', 0, 0);
+        ctx.fillStyle = style.xCol;
+        ctx.fillText('×', 0, 0);
+        ctx.restore();
+
+        // 4. Small "连击" label only below 10 combos (10+ shows pure numbers)
+        if (showLabel) {
+          ctx.save();
+          ctx.translate(xX - 2, -numSize * 0.50);
+          ctx.rotate(-0.08);
+          ctx.font = `700 ${labelSize}px ${UI_FONT}`;
+          ctx.shadowColor = 'rgba(10, 18, 15, 0.65)';
+          ctx.shadowBlur = 4;
+          ctx.shadowOffsetY = 1.5;
+          ctx.fillStyle = '#ffe5bf';
+          ctx.fillText('连击', 0, 0);
+          ctx.restore();
+        }
+      } else {
+        ctx.font = `900 ${pop.size}px ${UI_FONT}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineWidth = 4.5;
+        ctx.strokeStyle = 'rgba(10, 12, 28, 0.86)';
+        ctx.strokeText(pop.text, 0, 0);
+        ctx.fillStyle = pop.color;
+        ctx.fillText(pop.text, 0, 0);
+      }
       ctx.restore();
     }
 

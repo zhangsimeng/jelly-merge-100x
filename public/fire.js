@@ -62,27 +62,34 @@ function createFire(canvas, score) {
     }
   `;
   const scoreFire = `
+    float blue = clamp(pulse, 0., 1.);
+    float flowSpeed = 1. + .35 * blue;
     float fuel = 1. - .55 * abs(2.*uv.x - 1.);
     float y = uv.y / (2.0 + .9 * boost);
-    vec2 p = uv * vec2(11., 2.8) - vec2(0., 2.4*t);
+    vec2 p = uv * vec2(11., 2.8) - vec2(0., 2.4 * flowSpeed * t);
     p.x += (0.5 - uv.x) * 3. * pow(1.-y, 4.);
     p += .85 * vec2(noise2(p*1.7 + t), noise2(p*1.7 + 27.));
     float n = .60*noise2(p) + .28*noise2(p*2.) + .12*noise2(p*4.);
     float flames = pow(y * n, .9 * fuel);
     float f = 1.55 * pow(1. - flames, 8.);
     float hot = f*f*f;
-    vec3 fire = vec3(f, .38*hot, .04*hot*hot);
+    vec3 orangeFire = vec3(f, .38*hot, .04*hot*hot);
+    vec3 blueFire = vec3(.14*hot + .16*hot*hot, .54*f + .38*hot, 1.12*f + .28*hot);
+    vec3 fire = mix(orangeFire, blueFire, blue);
     float smoke = fuel * uv.y * (.16 * noise2(p*.4) + .05*(1.-n));
 
-    vec2 grid = uv*vec2(13.,4.) - vec2(0., 3.5*t);
+    vec2 grid = uv*vec2(13.,4.) - vec2(0., 3.5 * flowSpeed * t);
     grid.x += .6*noise2(grid*.5 + t);
     float seed = noise2(floor(grid));
     float angle = 47.*seed + 2.*t;
     vec2 offset = .33*vec2(sin(angle), cos(angle));
     float d = length(fract(grid) - .5 + offset);
     float spark = (1. - smoothstep(0., .055 + .13*seed, d)) * seed;
-    vec3 embers = vec3(1., .54, .10) * spark * (1. + boost);
-    color = vec4(vec3(.105,.035,.05) + smoke + max(fire, embers), 1.);
+    vec3 emberCol = mix(vec3(1., .54, .10), vec3(.44, .88, 1.), blue);
+    vec3 embers = emberCol * spark * (1. + boost);
+    vec3 baseCol = mix(vec3(.105,.035,.05), vec3(.025,.065,.165), blue);
+    vec3 smokeCol = mix(vec3(smoke), vec3(smoke * .45, smoke * .78, smoke * 1.25), blue);
+    color = vec4(baseCol + smokeCol + max(fire, embers), 1.);
   `;
   attach(gl.FRAGMENT_SHADER, `
     precision highp float;
@@ -118,8 +125,8 @@ function createFire(canvas, score) {
     lastStrong = strong;
     lastDraw = seconds;
     gl.uniform1f(time, seconds);
-    gl.uniform1f(boost, strong ? 1 : 0);
-    if (!score) gl.uniform1f(pulse, hit);
+    gl.uniform1f(boost, typeof strong === 'number' ? strong : (strong ? 1 : 0));
+    gl.uniform1f(pulse, hit);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
 }
