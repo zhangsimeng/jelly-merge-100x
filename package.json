@@ -5,6 +5,8 @@
   "description": "A 100x juiced physics jelly merge HTML5 web game with squash-and-stretch physics, rising Web Audio combo chimes, and particle effects.",
   "scripts": {
     "build": "esbuild combo-vfx.js --bundle --format=esm --minify --external:debug-vfx --outfile=public/combo-vfx.js",
+    "predeploy": "npm run build",
+    "deploy": "node scripts/deploy.mjs",
     "prestart": "npm run build",
     "start": "node server.js"
   },

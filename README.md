@@ -2,9 +2,15 @@
 
 一款支持手机触控、鼠标和键盘的物理果冻合成小游戏。[打开手机版试玩](https://incompletestudio.art/jelly-merge-100x/)
 
-An HTML5 jelly merge game with desktop and mobile touch support and on-demand r3f-vfx particles.
+An HTML5 jelly merge game with desktop and mobile touch support and core-vfx particles.
 
 ## 手机版近期更新
+
+### 性能优化
+
+- 页面空闲时预热火焰和星芒，支持并行编译的设备会等着色器就绪再绘制，减少首次触发第 2、12、20 连击时的卡顿。
+- 星芒改用 core-vfx，移除浏览器粒子包里的 React 和 React Three Fiber，构建体积从约 1213 KiB 降至 881 KiB。线上 Nginx 和本地 Node 服务都对文本资源启用 gzip。
+- 简化果冻阴影和连击文字绘制，复用罐内渐变，原地清理过期粒子，减少每帧的内存分配和重复界面更新。
 
 ### 连击听起来有什么不同
 
@@ -22,7 +28,7 @@ An HTML5 jelly merge game with desktop and mobile touch support and on-demand r3
 | 20–29 | 罐子外框燃起薄荷绿和青柠黄的硬边火焰，四角星沿两侧升起，合成点迸发星芒。 |
 | 30 及以上 | 外框变为朱红和金橙，保持到本轮连击结束。 |
 
-从 20 连击起，每次续连都会触发约 100 毫秒的外框膨胀回弹和白色闪光。罐内保留深绿底色，方便看清果冻和刻度。粒子按需加载，帧耗时偏高时降低特效刷新频率。系统开启“减少动态效果”时停用动态火焰和外框动画。
+从 20 连击起，每次续连都会触发约 100 毫秒的外框膨胀回弹和白色闪光。罐内保留深绿底色，方便看清果冻和刻度。帧耗时偏高时降低特效刷新频率。系统开启“减少动态效果”时停用动态火焰和外框动画。
 
 ### 操作和界面
 
@@ -59,3 +65,15 @@ npm start
 ```
 
 静态部署前运行 `npm run build`，然后发布 `public/` 目录。
+
+## 发布 mobile 到 GitHub 和试玩服务器
+
+已提交的版本直接运行 `npm run deploy`。如果改动尚未提交，先用 `git add` 暂存本次要发布的文件，再执行：
+
+```sh
+npm run deploy -- "性能优化"
+```
+
+命令会构建粒子包、提交暂存内容、推送并核对 `origin/mobile`，再通过 SSH 切换到 `git` 用户发布。服务器校验文件后原子切换 `current`，首页验证失败时恢复上一版。重复发布相同提交会复用已校验的版本目录。
+
+新电脑首次使用需要 Node.js 20+、Git、tar、SSH 和仓库推送权限。运行 `npm ci`，用 `git config --local deploy.target root@服务器地址` 配置本机目标，并确认 SSH 密钥登录可用。服务器沿用现有 Nginx 配置和 `/var/www/jelly-merge-100x/current` 链接。
