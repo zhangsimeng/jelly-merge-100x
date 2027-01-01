@@ -25,10 +25,25 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  const safePath = path.normalize(urlPath === '/' ? '/index.html' : urlPath).replace(/^(\.\.[/\\])+/, '');
-  let filePath = path.join(publicDir, safePath);
+  let decodedPath;
+  try {
+    decodedPath = decodeURIComponent(urlPath);
+  } catch {
+    res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Bad Request');
+    return;
+  }
 
-  if (!filePath.startsWith(publicDir)) {
+  if (decodedPath.includes('\0')) {
+    res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Bad Request');
+    return;
+  }
+
+  const relPath = decodedPath === '/' ? 'index.html' : decodedPath.replace(/^\/+/, '');
+  let filePath = path.resolve(publicDir, relPath);
+
+  if (filePath !== publicDir && !filePath.startsWith(publicDir + path.sep)) {
     res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('Forbidden');
     return;

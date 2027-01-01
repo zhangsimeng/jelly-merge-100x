@@ -364,13 +364,16 @@
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     opacity: 0;
+    visibility: hidden;
     pointer-events: none;
-    transition: opacity 0.24s ease;
+    transition: opacity 0.24s ease, visibility 0s linear 0.24s;
   }
 
   .overlay.show {
     opacity: 1;
+    visibility: visible;
     pointer-events: auto;
+    transition: opacity 0.24s ease;
   }
 
   .modal {
@@ -721,7 +724,7 @@
   <div class="stage-wrap">
     <div class="special-pill" id="specialPill"></div>
     <canvas id="gameCanvas" width="420" height="560"></canvas>
-    <div class="overlay" id="gameOverOverlay" role="dialog" aria-modal="true" aria-labelledby="goTitle">
+    <div class="overlay" id="gameOverOverlay" role="dialog" aria-modal="true" aria-labelledby="goTitle" aria-hidden="true" inert>
       <div class="modal">
         <h2 id="goTitle">JAR OVERFLOW!</h2>
         <p class="modal-sub" id="goSub">Nice jelly physics run!</p>
@@ -2239,6 +2242,18 @@
     updateShakeUI();
   }
 
+  function setGameOverOverlayVisible(show) {
+    const wasFocusedInside = gameOverOverlay.contains(document.activeElement);
+    gameOverOverlay.classList.toggle('show', show);
+    gameOverOverlay.inert = !show;
+    gameOverOverlay.setAttribute('aria-hidden', show ? 'false' : 'true');
+    if (show) {
+      playAgainBtn.focus({ preventScroll: true });
+    } else if (wasFocusedInside) {
+      document.activeElement.blur();
+    }
+  }
+
   function resetGame() {
     bodies = [];
     particles = [];
@@ -2279,7 +2294,7 @@
 
     scoreEl.textContent = '0';
     bestEl.textContent = String(best);
-    gameOverOverlay.classList.remove('show');
+    setGameOverOverlayVisible(false);
     applyLanguage();
     updateShakeUI();
     drawNextPreview();
@@ -2301,7 +2316,7 @@
     goTierName.textContent = `T${maxTier + 1}`;
     goCombo.textContent = `x${maxCombo}`;
     goSub.textContent = newBestShown ? tr().goSubBest : tr().goSubHighest(tierName(maxTier));
-    gameOverOverlay.classList.add('show');
+    setGameOverOverlayVisible(true);
     updateSpecialPill();
     updateShakeUI();
   }
@@ -4730,7 +4745,7 @@
       }),
       clearBodies: () => {
         bodies = []; particles = []; rings = []; popups = [];
-        dangerTimer = 0; gameOver = false; gameOverOverlay.classList.remove('show');
+        dangerTimer = 0; gameOver = false; setGameOverOverlayVisible(false);
       },
       spawnBall: (x, y, tier, vx = 0, vy = 0, kind = 'normal') => {
         const b = makeBody(x, y, tier, vx, vy, kind);
