@@ -441,10 +441,10 @@
     font-weight: 900;
     letter-spacing: 0.04em;
     color: #fff;
+    /* Opaque fill instead of backdrop-filter: blurring the live game canvas underneath
+       forced a full re-blur every frame on mobile GPUs, and the fill already hides it. */
     background: #18261f;
     border: 1px solid rgba(255, 255, 255, 0.25);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
     opacity: 0;
     transition: opacity 0.18s ease, transform 0.18s ease;
     white-space: nowrap;
@@ -1670,16 +1670,8 @@
       comboPopAnim = 1;
       spawnComboEmbers(x, y, combo);
     }
-    // Preload before the milestone, without blocking a merge on module or GPU setup.
-    if (combo >= 12 && !sparksLoading) {
-      sparksLoading = import('./combo-vfx.js')
-        .then(module => module.createSparks(W, H))
-        .then(effect => {
-          sparks = effect;
-          comboLayer.append(effect.canvas);
-        })
-        .catch(error => console.warn('Using Canvas particles', error));
-    }
+    // Normally already loaded by warmUpEffects(); this is the fallback if that was skipped.
+    if (combo >= 12) loadSparks();
     if (combo < VFX_COMBO) return;
     rimHitTime = time;
     if (combo === VFX_COMBO) sparkElapsed = 0;
@@ -1688,6 +1680,29 @@
     } else {
       spawnBurst(x, y, tier, 32, true, true);
     }
+  }
+
+  function loadSparks() {
+    if (sparksLoading || reducedMotionMQ?.matches) return;
+    sparksLoading = import('./combo-vfx.js')
+      .then(module => module.createSparks(W, H))
+      .then(effect => {
+        sparks = effect;
+        comboLayer.append(effect.canvas);
+      })
+      .catch(error => console.warn('Using Canvas particles', error));
+  }
+
+  // Compiling the fire shaders and parsing the sparks bundle used to happen at combos
+  // 2, 12 and 20, which froze the game for a moment right when it should feel best.
+  // Do all of it once at page load, while the jar is still empty.
+  function warmUpEffects() {
+    if (reducedMotionMQ?.matches) return;
+    if (typeof createFire === 'function') {
+      drawScoreFire ??= createFire(document.getElementById('scoreFire'), true);
+      drawJarFire ??= createFire(document.getElementById('jarFire'), false);
+    }
+    loadSparks();
   }
 
   function syncMeter(track, fill, label, pct, text, valueText = null) {
@@ -2407,7 +2422,8 @@
       if (displayScore > score) displayScore = score;
       scoreEl.textContent = String(displayScore);
     }
-    bestEl.textContent = String(best);
+    const bestText = String(best);
+    if (bestEl.textContent !== bestText) bestEl.textContent = bestText;
 
     // Extra-bouncy jelly springs (low damping -> lively multi-bounce wobble!)
     for (const b of bodies) {
@@ -2427,7 +2443,7 @@
 
     // Wall / floor bounce glows
     for (const wf of wallFlashes) wf.life += dt;
-    wallFlashes = wallFlashes.filter((wf) => wf.life < wf.maxLife);
+    pruneExpired(wallFlashes);
 
     // Particles
     for (const p of particles) {
@@ -2447,7 +2463,7 @@
       if (p.x > W - p.r) { p.x = W - p.r; p.vx = -p.vx * 0.52; }
       if (!p.ember && p.y > H - p.r) { p.y = H - p.r; p.vy = -p.vy * 0.45; }
     }
-    particles = particles.filter((p) => p.life < p.maxLife);
+    pruneExpired(particles);
 
     // Rings
     for (const rg of rings) {
@@ -2456,7 +2472,7 @@
       const ease = 1 - Math.pow(1 - t, 3);
       rg.r = rg.startR + (rg.endR - rg.startR) * ease;
     }
-    rings = rings.filter((rg) => rg.life < rg.maxLife);
+    pruneExpired(rings);
 
     // Popups
     for (const pop of popups) {
@@ -2464,7 +2480,17 @@
       pop.y += pop.vy * dt;
       pop.vy *= pop.isCombo ? 0.80 : 0.93;
     }
-    popups = popups.filter((pop) => pop.life < pop.maxLife);
+    pruneExpired(popups);
+  }
+
+  // Drops finished effects in place, keeping draw order, so no new array is allocated
+  // every frame (less garbage-collector stutter on phones).
+  function pruneExpired(list) {
+    let kept = 0;
+    for (const item of list) {
+      if (item.life < item.maxLife) list[kept++] = item;
+    }
+    list.length = kept;
   }
 
   // Exact raycast drop preview
@@ -2483,10 +2509,12 @@
   }
 
   // Smooth organic soft-body jelly contour (20 radial points modulated by harmonic wobble)
-  function traceJellyBlob(g, r, wobblePhase, wobbleAmp) {
+  // cx/cy offset the outline; newPath=false appends it as a second subpath (used for the shadow crescent).
+  function traceJellyBlob(g, r, wobblePhase, wobbleAmp, cx = 0, cy = 0, newPath = true) {
+    if (newPath) g.beginPath();
     if (!wobbleAmp || wobbleAmp < 0.008) {
-      g.beginPath();
-      g.arc(0, 0, r, 0, Math.PI * 2);
+      g.moveTo(cx + r, cy);
+      g.arc(cx, cy, r, 0, Math.PI * 2);
       return;
     }
     const N = 20;
@@ -2497,9 +2525,8 @@
         Math.cos(a * 2 - wobblePhase) * wobbleAmp * 0.65 +
         Math.sin(a * 3 + wobblePhase * 1.25) * wobbleAmp * 0.35;
       const rr = r * (1 + mod);
-      pts.push({ x: Math.cos(a) * rr, y: Math.sin(a) * rr });
+      pts.push({ x: cx + Math.cos(a) * rr, y: cy + Math.sin(a) * rr });
     }
-    g.beginPath();
     const last = pts[N - 1];
     g.moveTo((last.x + pts[0].x) * 0.5, (last.y + pts[0].y) * 0.5);
     for (let i = 0; i < N; i++) {
@@ -2642,15 +2669,13 @@
       g.fill();
     }
 
-    // Clip the matte shadow to the wobbling silhouette.
-    g.save();
-    g.clip();
-    g.translate(-0.024 * r, -0.085 * r);
-    traceJellyBlob(g, r * 0.966, wobblePhase, wobbleAmp);
-    g.rect(-2 * r, -2 * r, 4 * r, 4 * r);
+    // Matte shadow crescent: the silhouette minus a slightly smaller, up-left shifted copy.
+    // The copy touches the outline from inside (0.934 + 0.056 = 0.99), so an even-odd fill
+    // stays within the jelly without clip(), which is slow per jelly on mobile Canvas2D.
+    // The lower-right shadow keeps its original 0.122r thickness.
+    traceJellyBlob(g, r * 0.934, wobblePhase, wobbleAmp, -0.0152 * r, -0.0539 * r, false);
     g.fillStyle = '#40172624';
     g.fill('evenodd');
-    g.restore();
 
     if (isBouncy || isCharge) {
       g.strokeStyle = isBouncy ? '#155247' : '#ffe866';
@@ -2858,6 +2883,8 @@
     return { top: '#fffdf5', bottom: '#ffedc2', block: '#d9642c', ink: '#24140e', xCol: '#ffd480', depth: 4.5 };
   }
 
+  let jarBackground = null;
+
   function render(dt) {
     ctx.save();
 
@@ -2887,10 +2914,12 @@
       ctx.clearRect(-20, -20, W + 40, H + 40);
       drawComboFx(dt);
     } else {
-      const bg = ctx.createLinearGradient(0, 0, 0, H);
-      bg.addColorStop(0, '#233b31');
-      bg.addColorStop(1, '#14271f');
-      ctx.fillStyle = bg;
+      if (!jarBackground) {
+        jarBackground = ctx.createLinearGradient(0, 0, 0, H);
+        jarBackground.addColorStop(0, '#233b31');
+        jarBackground.addColorStop(1, '#14271f');
+      }
+      ctx.fillStyle = jarBackground;
       ctx.fillRect(-20, -20, W + 40, H + 40);
     }
     drawTierGuide();
@@ -3257,9 +3286,12 @@
           ctx.translate(xX - 2, -numSize * 0.50);
           ctx.rotate(-0.08);
           ctx.font = `700 ${labelSize}px ${UI_FONT}`;
-          ctx.shadowColor = 'rgba(10, 18, 15, 0.65)';
-          ctx.shadowBlur = 4;
-          ctx.shadowOffsetY = 1.5;
+          // A dark stroke plus a 1.5px drop copy replaces shadowBlur, which blurs on every draw.
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = 'rgba(10, 18, 15, 0.45)';
+          ctx.strokeText('连击', 0, 1.5);
+          ctx.fillStyle = 'rgba(10, 18, 15, 0.65)';
+          ctx.fillText('连击', 0, 1.5);
           ctx.fillStyle = '#ffe5bf';
           ctx.fillText('连击', 0, 0);
           ctx.restore();
@@ -3606,6 +3638,9 @@
   setupCanvas();
   resetGame();
   requestAnimationFrame(frame);
+  // fire.js is deferred, so createFire only exists once the page has loaded.
+  const whenIdle = window.requestIdleCallback || ((cb) => setTimeout(cb, 200));
+  window.addEventListener('load', () => whenIdle(warmUpEffects, { timeout: 2000 }), { once: true });
 })();
 </script>
 </body>

@@ -1,4 +1,5 @@
-import { VFXParticleSystem, Lighting } from 'r3f-vfx';
+// core-vfx is r3f-vfx's React-free engine, so the bundle skips React and react-three-fiber.
+import { VFXParticleSystem, Lighting } from 'core-vfx';
 import { WebGPURenderer, OrthographicCamera, Scene, Shape, ShapeGeometry } from 'three/webgpu';
 
 export async function createSparks(width, height) {

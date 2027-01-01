@@ -1,6 +1,20 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
+const zlib = require('node:zlib');
+
+// Text assets shrink 3-5x with gzip (combo-vfx.js: 880 KB -> 250 KB), which matters on mobile data.
+// Compressed bodies are cached per file and rebuilt when the file's mtime changes.
+const COMPRESSIBLE = new Set(['.html', '.css', '.js', '.json', '.svg']);
+const gzipCache = new Map();
+
+function gzipped(filePath, mtimeMs, data) {
+  const hit = gzipCache.get(filePath);
+  if (hit && hit.mtimeMs === mtimeMs) return hit.body;
+  const body = zlib.gzipSync(data, { level: 9 });
+  gzipCache.set(filePath, { mtimeMs, body });
+  return body;
+}
 
 const publicDir = path.join(__dirname, 'public');
 const port = Number(process.env.PORT) || 8080;
@@ -46,7 +60,16 @@ const server = http.createServer((req, res) => {
         res.end('Not Found');
         return;
       }
-      res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' });
+      const headers = { 'Content-Type': MIME[ext] || 'application/octet-stream' };
+      if (COMPRESSIBLE.has(ext)) {
+        headers.Vary = 'Accept-Encoding';
+        if (/\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
+          const mtimeMs = statErr || !stat.isFile() ? fs.statSync(filePath).mtimeMs : stat.mtimeMs;
+          headers['Content-Encoding'] = 'gzip';
+          data = gzipped(filePath, mtimeMs, data);
+        }
+      }
+      res.writeHead(200, headers);
       res.end(data);
     });
   });

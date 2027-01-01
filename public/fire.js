@@ -103,21 +103,34 @@ function createFire(canvas, score) {
       return texture(lut, (floor(p) + h + .5) / 128.).r;
     }
     void main() { ${score ? scoreFire : jarFire} }`);
+  // Reading LINK_STATUS right after linkProgram makes the page wait for the GPU driver
+  // (about 45 ms on desktop, several times that on phones). Where the browser supports
+  // parallel compilation, poll for completion instead and skip frames until it is ready.
+  const parallel = gl.getExtension('KHR_parallel_shader_compile');
   gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    console.warn('Fire shader unavailable', gl.getProgramInfoLog(program));
-    return () => {};
+  let state = 'compiling', time, boost, pulse;
+  function ready() {
+    if (state !== 'compiling') return state === 'ready';
+    if (parallel && !gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR)) return false;
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      console.warn('Fire shader unavailable', gl.getProgramInfoLog(program));
+      state = 'failed';
+      return false;
+    }
+    gl.useProgram(program);
+    time = gl.getUniformLocation(program, 't');
+    boost = gl.getUniformLocation(program, 'boost');
+    pulse = gl.getUniformLocation(program, 'pulse');
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    const noise = Uint8Array.from({ length: 128 * 128 }, () => Math.random() * 256);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 128, 128, 0, gl.RED, gl.UNSIGNED_BYTE, noise);
+    state = 'ready';
+    return true;
   }
-  gl.useProgram(program);
-  const time = gl.getUniformLocation(program, 't');
-  const boost = gl.getUniformLocation(program, 'boost');
-  const pulse = gl.getUniformLocation(program, 'pulse');
-  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-  const noise = Uint8Array.from({ length: 128 * 128 }, () => Math.random() * 256);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 128, 128, 0, gl.RED, gl.UNSIGNED_BYTE, noise);
   let lastDraw = -1, lastStrong, lastPulse;
   return (seconds, strong, dt, hit = 0) => {
+    if (!ready()) return;
     // Leave more time for input and physics when frames take over 25 ms.
     const fps = dt > .025 ? 15 : 30;
     if (hit === lastPulse && strong === lastStrong && seconds - lastDraw < 1 / fps - .001) return;
