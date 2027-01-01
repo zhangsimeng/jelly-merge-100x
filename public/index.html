@@ -408,11 +408,11 @@
     inset: 6px;
     border-radius: 16px;
     background: linear-gradient(#233b31, #14271f);
-    box-shadow: 0 0 12px 6px #20ec9c88;
+    box-shadow: inset 0 0 14px #35f0a299;
     pointer-events: none;
   }
 
-  #comboLayer.red-rim { box-shadow: 0 0 12px 6px #ff303588; }
+  #comboLayer.red-rim { box-shadow: inset 0 0 14px #ff532c99; }
   #comboLayer:not([hidden]) + .stage-wrap { background: transparent; }
 
   #comboLayer canvas {
@@ -425,9 +425,9 @@
   }
 
   #comboLayer #jarFire {
-    inset: -4% -6%;
-    width: 112%;
-    height: 108%;
+    inset: -5% -9%;
+    width: 118%;
+    height: 110%;
     border-radius: 0;
   }
 
@@ -647,7 +647,7 @@
 
   <div class="instrument" id="instrument">
     <div id="comboLayer" hidden aria-hidden="true">
-      <canvas id="jarFire" width="192" height="256"></canvas>
+      <canvas id="jarFire" width="576" height="720"></canvas>
     </div>
     <div class="stage-wrap">
       <div class="special-pill" id="specialPill"></div>
@@ -1259,7 +1259,7 @@
   let maxTier = 0;
   let combo = 0;
   let comboTimer = 0;
-  let comboFxStart = 0;
+  let rimHitTime = 0;
   let sparkElapsed = 0;
   let drawJarFire, drawScoreFire, sparks, sparksLoading;
   let maxCombo = 1;
@@ -1561,10 +1561,8 @@
         .catch(error => console.warn('Using Canvas particles', error));
     }
     if (combo < VFX_COMBO) return;
-    if (combo === VFX_COMBO) {
-      comboFxStart = time;
-      sparkElapsed = 0;
-    }
+    rimHitTime = time;
+    if (combo === VFX_COMBO) sparkElapsed = 0;
     if (sparks) {
       sparks.burst(x, y, combo === VFX_COMBO ? 120 : 64);
     } else {
@@ -2632,8 +2630,7 @@
   }
 
   function drawComboFx(dt) {
-    const age = time - comboFxStart;
-    comboLayer.style.setProperty('--fx-opacity', Math.min(1, age * 5, comboTimer * 2.5));
+    comboLayer.style.setProperty('--fx-opacity', Math.min(1, comboTimer * 2.5));
     if (!sparks) return;
     sparkElapsed += dt;
     if (dt > .025 && sparkElapsed <= .05) return;
@@ -2664,7 +2661,7 @@
       drawScoreFire(time, showComboFx, dt);
       if (showComboFx) {
         drawJarFire ??= createFire(document.getElementById('jarFire'), false);
-        drawJarFire(time, combo >= RED_RIM_COMBO, dt);
+        drawJarFire(time, combo >= RED_RIM_COMBO, dt, Math.max(0, 1 - (time - rimHitTime) / .1));
       }
     }
     if (comboLayer.hidden === showComboFx) comboLayer.hidden = !showComboFx;

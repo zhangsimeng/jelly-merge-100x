@@ -23,21 +23,43 @@ function createFire(canvas, score) {
       gl_Position = vec4(uv * 2. - 1., 0., 1.);
     }`);
   const jarFire = `
-    vec2 p = (uv - .5) * vec2(1.12, 1.08) * vec2(324., 432.);
+    vec2 p = (uv - .5) * vec2(1.18, 1.10) * vec2(324., 432.);
     vec2 q = abs(p) - vec2(146., 200.);
-    float rim = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - 16.;
-    if (rim <= 0.) {
+    if (max(q.x, q.y) < 11.) {
       color = vec4(0.);
       return;
     }
-    vec2 flow = p * vec2(.090, .052) - vec2(0., t*4.);
-    float heat = .7*noise2(flow) + .3*noise2(flow*2.3);
-    float reach = 5. + 12. * heat;
-    float alpha = 1. - smoothstep(reach-3., reach, rim);
-    vec3 edge = mix(vec3(.02,.88,.48), vec3(1.,.035,.075), boost);
-    vec3 core = mix(vec3(.84,1.,.63), vec3(1.,.59,.25), boost);
-    vec3 glow = mix(edge, core, smoothstep(.12,.84,heat + .22 - rim*.05));
-    color = vec4(glow * alpha, alpha);
+    float rim = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - 16.;
+    // Lean the side flames upward. The bottom stays close to the glass.
+    float side = smoothstep(-7., 7., q.x - q.y);
+    float rise = side > .5 ? p.y - t*80. - rim*1.45 : p.x + sin(t*5. + p.x*.08)*rim*.4;
+    vec2 flow = vec2(rise*.037, t*2.7 + p.x*.012);
+    float heat = .72*noise2(flow) + .28*noise2(flow*2.7);
+    float tip = smoothstep(.22, .9, heat) * abs(2.*side - 1.);
+    float lengthScale = mix(p.y > 0. ? 10. : 1.5, 12., side);
+    float reach = 6.5 + lengthScale*tip*tip + pulse*3.;
+    float d = rim - reach;
+    float aa = clamp(fwidth(d)*.5, .32, .95);
+    vec3 ink = mix(vec3(.025,.23,.17), vec3(.39,.045,.075), boost);
+    vec3 body = mix(vec3(.04,.84,.56), vec3(.98,.10,.13), boost);
+    vec3 gold = mix(vec3(.76,1.,.28), vec3(1.,.61,.035), boost);
+    vec3 flame = mix(body, ink, smoothstep(-1.25-aa,-1.25+aa,d));
+    flame = mix(flame, gold, 1.-smoothstep(-.4,.4,rim-reach*.52));
+    flame = mix(flame, vec3(1.,1.,.86), 1.-smoothstep(1.2,2.,rim));
+    flame = mix(flame, vec3(1.), pulse*pulse*.92);
+    float alpha = smoothstep(-4.,0.,rim)*(1.-smoothstep(-aa,aa,d));
+    color = vec4(flame * alpha, alpha);
+
+    // One drifting four-point spark per cell, with an amber outline on cream.
+    if (abs(p.x) > 170. && abs(p.y) < 214.) {
+      float y = p.y - t*66. + sign(p.x)*14.;
+      float seed = noise2(vec2(floor(y/61.), sign(p.x)*17.));
+      vec2 star = abs(vec2(abs(p.x)-177.-seed*5.-pulse*2., mod(y,61.)-16.-28.*seed));
+      float size = (3. + seed*3. + pulse*1.8) * smoothstep(0.,22.,214.-abs(p.y));
+      float dist = dot(star,vec2(1.2,1.)) + min(star.x,star.y)*1.7 - size;
+      vec3 spark = mix(vec3(1.,.97,.67), vec3(.93,.52,.045), smoothstep(-1.6,-.6,dist));
+      color = mix(color, vec4(spark,1.), 1.-smoothstep(-.55,.55,dist));
+    }
   `;
   const scoreFire = `
     float fuel = 1. - .55 * abs(2.*uv.x - 1.);
@@ -65,7 +87,7 @@ function createFire(canvas, score) {
   attach(gl.FRAGMENT_SHADER, `
     precision highp float;
     uniform sampler2D lut;
-    uniform float t, boost;
+    uniform float t, boost, pulse;
     in vec2 uv;
     out vec4 color;
     float noise2(vec2 p) {
@@ -82,19 +104,22 @@ function createFire(canvas, score) {
   gl.useProgram(program);
   const time = gl.getUniformLocation(program, 't');
   const boost = gl.getUniformLocation(program, 'boost');
+  const pulse = gl.getUniformLocation(program, 'pulse');
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   const noise = Uint8Array.from({ length: 128 * 128 }, () => Math.random() * 256);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 128, 128, 0, gl.RED, gl.UNSIGNED_BYTE, noise);
-  let lastDraw = -1, lastStrong;
-  return (seconds, strong, dt) => {
+  let lastDraw = -1, lastStrong, lastPulse;
+  return (seconds, strong, dt, hit = 0) => {
     // Leave more time for input and physics when frames take over 25 ms.
     const fps = dt > .025 ? 15 : 30;
-    if (strong === lastStrong && seconds - lastDraw < 1 / fps - .001) return;
+    if (hit === lastPulse && strong === lastStrong && seconds - lastDraw < 1 / fps - .001) return;
+    lastPulse = hit;
     lastStrong = strong;
     lastDraw = seconds;
     gl.uniform1f(time, seconds);
     gl.uniform1f(boost, strong ? 1 : 0);
+    if (!score) gl.uniform1f(pulse, hit);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
 }
