@@ -71,7 +71,7 @@
     },
     {
       id: 'nile',
-      available: false,
+      available: true,
       cssPath: './worlds/nile/world.css',
       jsPath: './worlds/nile/world.js',
       deps: ['./worlds/retro/fire.js'],
@@ -79,8 +79,8 @@
       name: { zh: '尼罗河黄金神庙', en: 'Nile Golden Temple' },
       shortName: { zh: '神庙', en: 'Nile' },
       tagline: { zh: '砂岩塔门切角 · 金沙风暴与竖琴', en: 'Sandstone pylon · Sand vortex & Hijaz harp' },
-      badge: { zh: '敬请期待', en: 'Coming Soon' },
-      unlockRule: { type: 'coming_soon', value: 0 },
+      badge: { zh: '神庙样板间', en: 'Featured' },
+      unlockRule: { type: 'free', value: 0 },
       preview: {
         cardBg: 'linear-gradient(180deg, #f3e2b7 0%, #d8b671 100%)',
         cardBorder: '#c99632',
