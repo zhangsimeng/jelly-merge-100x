@@ -8,7 +8,7 @@
   @font-face {
     font-family: 'ShanghaiModeng';
     src: url('./ShanghaiModeng.woff') format('woff');
-    font-weight: 100 900;
+    font-weight: 400;
     font-display: swap;
     unicode-range: U+0030-0039;
   }
@@ -1520,7 +1520,7 @@
      ===================================================================== */
   :root[data-theme="retro"] {
     color-scheme: light;
-    --font-num: 'ShanghaiModeng', 'Avenir Next', 'DIN Alternate', 'Helvetica Neue', 'SF Pro Display', 'HarmonyOS Sans', sans-serif;
+    --font-num-retro: 'ShanghaiModeng', var(--font-num);
     --background: #e5e1d8;
     --foreground: #232822;
     --muted-foreground: #575c50;
@@ -1704,6 +1704,7 @@
 
   :root[data-theme="retro"] #scorePanel.is-hot .stat-label {
     color: rgba(255, 232, 200, 0.82);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
   }
 
   :root[data-theme="retro"] #scorePanel.is-hot .stat-val {
@@ -1801,6 +1802,12 @@
   :root[data-theme="retro"] .stat-val {
     color: var(--foreground);
     letter-spacing: -0.02em;
+  }
+
+  :root[data-theme="retro"] .stat-val,
+  :root[data-theme="retro"] .lb-score,
+  :root[data-theme="retro"] .modal-cell .v {
+    font-family: var(--font-num-retro);
   }
 
   :root[data-theme="retro"] .stat-val.best {
@@ -2267,8 +2274,8 @@
   }
 
   :root[data-theme="retro"] .shake-btn:disabled .shake-count {
-    background: #d3cbb9;
-    color: var(--muted-foreground);
+    background: #c9bfab;
+    color: #2b3129;
   }
 
   :root[data-theme="retro"] .instrument-foot {
@@ -2339,6 +2346,12 @@
     }
     :root[data-theme="retro"] .instrument {
       --chrome-reserve: 266px;
+    }
+    :root[data-theme="retro"] #scoreCombo:not([hidden]) {
+      bottom: -10px;
+      right: 4px;
+      padding: 1.5px 5px 3.5px;
+      font-size: 9px;
     }
   }
 
@@ -2670,7 +2683,6 @@
 
   const reducedMotionMQ = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   let prefersReducedMotion = Boolean(reducedMotionMQ?.matches);
-  reducedMotionMQ?.addEventListener?.('change', (ev) => { prefersReducedMotion = ev.matches; });
 
   const I18N = {
     en: {
@@ -5166,7 +5178,7 @@
 
   function updateRetroFoot(force = false) {
     const val = gameMode === 'endless'
-      ? profile.endlessBest
+      ? Math.max(best, score, profile.endlessBest)
       : Math.max(score, (profile.stages[String(currentStageId)]?.bestScore) || 0);
     const txt = tr().retroFootBest(val);
     if (force || uiCache.retroFootBest !== txt) {
@@ -5353,6 +5365,26 @@
     drawScoreFire?.pause?.();
     drawJarFire?.pause?.();
   }
+
+  function applyReducedMotion(flag) {
+    prefersReducedMotion = Boolean(flag);
+    if (prefersReducedMotion) {
+      pauseRetroFire();
+      comboStars.length = 0;
+      instrumentEl.style.transform = '';
+      shakeBtn.style.transform = '';
+      if (uiCache.comboLayerHidden !== true) {
+        comboLayerEl.hidden = true;
+        uiCache.comboLayerHidden = true;
+        uiDomWrites++;
+      }
+    } else if (isRetro()) {
+      warmUpRetroFire();
+    }
+    updateComboUI(false, true);
+    drawNextPreview();
+  }
+  reducedMotionMQ?.addEventListener?.('change', (ev) => applyReducedMotion(ev.matches));
 
   function lightPrism() {
     prismTimer = 0.85;
@@ -6082,7 +6114,7 @@
     goScore.textContent = String(score);
     goBest.textContent = String(
       gameMode === 'endless'
-        ? profile.endlessBest
+        ? Math.max(best, score, profile.endlessBest)
         : Math.max(score, (profile.stages[String(currentStageId)]?.bestScore) || 0)
     );
     goTierDot.style.background = t.prismatic
@@ -9906,6 +9938,7 @@
   canvas.addEventListener('contextlost', (ev) => ev.preventDefault());
   canvas.addEventListener('contextrestored', () => {
     guideTier = -1;
+    retroJarBg = null;
     canvasMetricsDirty = true;
     syncCanvasMetrics(true);
     render();
@@ -10023,10 +10056,15 @@
       setScore: (val) => {
         score = Math.max(0, Math.round(val));
         displayScore = score;
-        if (gameMode === 'endless' && score > best) best = score;
+        if (gameMode === 'endless' && score > best) {
+          best = score;
+          bestEl.textContent = String(best);
+          uiCache.best = String(best);
+        }
         scoreEl.textContent = String(score);
         uiCache.score = String(score);
         updateStageHUD(true);
+        updateRetroFoot(true);
       },
       triggerMerge: (tier, x = W * 0.5, y = H * 0.5, kindA = 'normal', kindB = 'normal') => {
         const a = makeBody(x - 10, y, tier, 0, 0, kindA);
@@ -10069,18 +10107,7 @@
       },
       resetUiDomWrites: () => { uiDomWrites = 0; },
       setInputMode: (mode) => setInputMode(mode),
-      setReducedMotion: (flag) => {
-        prefersReducedMotion = Boolean(flag);
-        if (prefersReducedMotion) {
-          pauseRetroFire();
-          comboStars.length = 0;
-          instrumentEl.style.transform = '';
-          shakeBtn.style.transform = '';
-        } else if (isRetro()) {
-          warmUpRetroFire();
-        }
-        updateComboUI(false, true);
-      },
+      setReducedMotion: (flag) => applyReducedMotion(flag),
       triggerShake: () => { shakeCharges = Math.max(1, shakeCharges); triggerShakeJar(); },
       resetGame: () => resetGame(),
       dropNow: (power = 0, isOver = false) => dropJelly(power, isOver),

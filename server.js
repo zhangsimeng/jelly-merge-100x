@@ -10,9 +10,42 @@ const gzipCache = new Map();
 function gzipped(filePath, mtimeMs, data) {
   const hit = gzipCache.get(filePath);
   if (hit && hit.mtimeMs === mtimeMs) return hit.body;
-  const body = zlib.gzipSync(data, { level: 9 });
-  gzipCache.set(filePath, { mtimeMs, body });
-  return body;
+  try {
+    const body = zlib.gzipSync(data, { level: 9 });
+    gzipCache.set(filePath, { mtimeMs, body });
+    return body;
+  } catch {
+    return null;
+  }
+}
+
+function acceptsGzip(header) {
+  if (!header) return false;
+  for (const part of String(header).split(',')) {
+    const [encRaw, ...params] = part.split(';');
+    if (encRaw.trim().toLowerCase() !== 'gzip') continue;
+    let q = 1;
+    for (const p of params) {
+      const [k, v] = p.split('=');
+      if (k && k.trim().toLowerCase() === 'q') {
+        const parsed = Number((v || '').trim());
+        q = Number.isFinite(parsed) ? parsed : 0;
+      }
+    }
+    if (q > 0) return true;
+  }
+  return false;
+}
+
+function sendText(res, status, text, isHead, extraHeaders = {}) {
+  const body = Buffer.from(text, 'utf8');
+  res.writeHead(status, {
+    'Content-Type': 'text/plain; charset=utf-8',
+    'Content-Length': body.length,
+    ...extraHeaders
+  });
+  if (isHead) res.end();
+  else res.end(body);
 }
 
 const publicDir = path.join(__dirname, 'public');
@@ -31,11 +64,17 @@ const MIME = {
 };
 
 const server = http.createServer((req, res) => {
+  const method = (req.method || 'GET').toUpperCase();
+  const isHead = method === 'HEAD';
+  if (method !== 'GET' && !isHead) {
+    sendText(res, 405, 'Method Not Allowed', false, { Allow: 'GET, HEAD' });
+    return;
+  }
+
   const urlPath = (req.url || '/').split('?')[0];
 
   if (urlPath === '/healthz') {
-    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
-    res.end('ok');
+    sendText(res, 200, 'ok', isHead);
     return;
   }
 
@@ -43,14 +82,12 @@ const server = http.createServer((req, res) => {
   try {
     decodedPath = decodeURIComponent(urlPath);
   } catch {
-    res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
-    res.end('Bad Request');
+    sendText(res, 400, 'Bad Request', isHead);
     return;
   }
 
   if (decodedPath.includes('\0')) {
-    res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
-    res.end('Bad Request');
+    sendText(res, 400, 'Bad Request', isHead);
     return;
   }
 
@@ -58,8 +95,7 @@ const server = http.createServer((req, res) => {
   let filePath = path.resolve(publicDir, relPath);
 
   if (filePath !== publicDir && !filePath.startsWith(publicDir + path.sep)) {
-    res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
-    res.end('Forbidden');
+    sendText(res, 403, 'Forbidden', isHead);
     return;
   }
 
@@ -67,20 +103,25 @@ const server = http.createServer((req, res) => {
     const ext = path.extname(targetPath).toLowerCase();
     fs.readFile(targetPath, (readErr, data) => {
       if (readErr) {
-        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-        res.end('Not Found');
+        sendText(res, 404, 'Not Found', isHead);
         return;
       }
       const headers = { 'Content-Type': MIME[ext] || 'application/octet-stream' };
+      let payload = data;
       if (COMPRESSIBLE.has(ext)) {
         headers.Vary = 'Accept-Encoding';
-        if (/\bgzip\b/i.test(req.headers['accept-encoding'] || '')) {
-          headers['Content-Encoding'] = 'gzip';
-          data = gzipped(targetPath, mtimeMs, data);
+        if (acceptsGzip(req.headers['accept-encoding'])) {
+          const compressed = gzipped(targetPath, mtimeMs, data);
+          if (compressed) {
+            headers['Content-Encoding'] = 'gzip';
+            payload = compressed;
+          }
         }
       }
+      headers['Content-Length'] = payload.length;
       res.writeHead(200, headers);
-      res.end(data);
+      if (isHead) res.end();
+      else res.end(payload);
     });
   }
 
@@ -92,8 +133,7 @@ const server = http.createServer((req, res) => {
     const fallbackIndex = path.join(publicDir, 'index.html');
     fs.stat(fallbackIndex, (fbErr, fbStat) => {
       if (fbErr || !fbStat.isFile()) {
-        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-        res.end('Not Found');
+        sendText(res, 404, 'Not Found', isHead);
         return;
       }
       serveFile(fallbackIndex, fbStat.mtimeMs);
