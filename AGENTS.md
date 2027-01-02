@@ -1,9 +1,9 @@
 # AGENTS.md — jelly-merge-100x
 
-零外部依赖的纯前端 HTML5 物理果冻合成小游戏（桌面键鼠 + 手机触控，EN/中文）。
+零外部依赖的纯前端 HTML5 物理果冻合成小游戏（桌面键鼠 + 手机触控，EN/中文，关卡 + 无尽双模式）。
 
 ## 1. 仓库结构与关键文件
-- `public/index.html`：单文件完整前端（内嵌 `<style>`、DOM 与 `<script>`）。
+- `public/index.html`：单文件完整前端（内嵌 `<style>`、DOM 与 `<script>`，纯系统字体栈 `--font-num`/`--font-ui`，零 blur 滤镜）。
 - `server.js`：Node `node:http` 静态服务，托管 `public/`，提供 `GET /healthz`（`200 ok`）、路径穿越校验（`403`）及 SPA 回退 `index.html`。
 - `package.json`：`"start": "node server.js"`，`"engines": { "node": ">=20" }`，无第三方依赖。
 - `.gcloudignore`：忽略 `.git/`、`.env*`、缓存、`coverage/`、`*.map`、`*.d.ts`、`*.tsbuildinfo`。
@@ -13,7 +13,7 @@
 ## 2. 本地启动、调试与验证命令
 - 启动：`npm start`（等价 `node server.js`，默认 `http://127.0.0.1:8080`，可用 `PORT` 覆盖）。
 - 健康检查：`curl -sf http://127.0.0.1:8080/healthz`
-- 语法检查：`node --check server.js`
+- 语法检查：`node --check server.js`；亦可提取 `public/index.html` 内嵌 `<script>` 用 `node --check` 校验。
 - 构建 / Lint / 单测 / Playwright：仓库**未配置**对应脚本或依赖；改动 UI/手感后需在浏览器手动验证（桌面键鼠 + 手机触控）并留存截图与控制台日志证据。
 
 ## 3. Google Cloud 部署配置（仅记录，勿擅自执行）
@@ -21,17 +21,17 @@
 - 代码内已有 Cloud Run 适配：`server.js` 在存在 `process.env.K_SERVICE` 时监听 `0.0.0.0`（否则 `127.0.0.1`），读取 `process.env.PORT`（默认 `8080`），健康检查路径 `/healthz`；`.gcloudignore` 用于源码部署忽略。
 - 发版须确认 Node `>=20` 运行环境，并先向主人核实目标 project / service / region。
 
-## 4. 核心玩法、物理手感与音效架构（`public/index.html`，按符号名 grep）
-- **核心常量**：画布 `W=420`/`H=560`、`DANGER_Y=86`、`FIXED_DT=1/120`、`GRAVITY=1760`、`SPAWN_WEIGHTS=[34,28,20,12,6]`、`FEVER_DURATION=10.0`、`SHAKE_RECHARGE_STEP=1500`、`MAX_SHAKES=2`、`MOUSE_CHARGE_DELAY`/`KEY_CHARGE_DELAY=0.15`、`TOUCH_CHARGE_DELAY=0.30`、`CHARGE_FULL_TIME=0.88`、`TOUCH_STILL_RADIUS=7`、`TOUCH_LOW_CHARGE_RESET_DIST=36`、`TOUCH_CANCEL_ABOVE_PX=32`、`DROP_BUFFER_WINDOW=0.16`、`MAX_BOUNCE_CHARGES=8`。
-- **数据与双语**：`I18N`（`LANG_KEY='jelly_merge_100x_lang'`）、最高分 `STORAGE_KEY='jelly_merge_100x_best'`、11 级 `TIERS`、C 大调五声音阶 `PENTATONIC`。
-- **物理与合成**：`physicsStep`（`ITERS=8`，墙/地弹性 `wallRest`/`floorRest` 默认 `0.36/0.28`，高弹球 `0.86/0.82` 且 `gMult=0.94`）、`handleMerge`（`comboTimer=1.7`、Fever 2x、蓄力球 1.5x、万能球任意合成、双 10 级触发 Supernova +2500）、`triggerSlamShockwave`、`triggerLuckyPop`（自动开盒）、`triggerShakeJar`。
-- **手感与渲染**：`visualUpdate`（弹簧 `k=440`/`d=9.0`、hitstop、trauma、jarTilt、粒子/光环/飘字/墙闪）、`traceJellyBlob`（20 点软体轮廓）、`drawJelly`、`render`、`frame`。
-- **音效**：`AudioEngine`（Web Audio 实时合成）：`playDrop`、`playBoing`、`playMerge`、`playFever`、`playShake`、`playGameOver`、`playSlam`、`playBouncyBoing`、`playLuckyPop`、`playWildMerge`、`playChargeReady`。
-- **输入自适应**：`setInputMode`（触控/鼠标/键盘提示切换）；指针事件 `pointerdown` / `pointermove` / `pointerup` / `pointercancel`；键盘 `keydown` / `keyup`（`←/→` 或 `A/D`、`Shift` 微调、`Space/↓/Enter` 投放与蓄力、`Esc` 取消、`S` 摇一摇、`L` 语言、`M` 静音、`R` 重开）。
+## 4. 核心玩法、存储、手感与音效架构（`public/index.html`，按符号名 grep）
+- **双模式与关卡状态机**：默认进入关卡模式第 1 关（顶栏二段滑块切无尽，局中弹确认）；`STAGES_PRESET`（L1–L10 锯齿阶梯）+ `getStageConfig`（L11+ 确定性程序化）；`runState`（`PLAYING` / `SETTLING` 2.2s 宽限 / `CLEAR_WAIT` / `STAGE_CLEAR` 剩余每步 `+80` 分烟花可点击跳过 / `STAGE_FAIL` / `GAME_OVER`）。最后 5 步距目标 `<25%` 隐性提升易合球权重 `+20%`。
+- **存档迁移与排行榜**：`loadOrMigrateProfile` 自动迁移旧键 `jelly_merge_100x_best` 至 `jelly_merge_100x_profile_v1`（无尽破纪录双写）；异步 `ScoreStore` / `LocalLeaderboardProvider` 提供 `submitRun`、`getLeaderboard`（本地 Top5 + 全球榜占位）、`getProfile`、`syncPending`，预留 `RunRecord` 防作弊字段。
+- **核心常量与上限**：`W=420`/`H=560`、`DANGER_Y=86`、`FIXED_DT=1/120`、`GRAVITY=1760`、`SPAWN_WEIGHTS`、`FEVER_DURATION=10.0`、`STAGE_BONUS_PER_MOVE=80`、`MAX_PARTICLES=160`、`MAX_RINGS=24`、`MAX_AFTERIMAGES=16`、`MAX_CORE_FLASHES=12`、`MAX_WALL_FLASHES=12`、`MAX_POPUPS=18`。
+- **物理与特效**：`physicsStep`（`ITERS=8`，旋转摩擦与眩晕彩蛋、蓄力楔形撬起/过充）、`handleMerge`（推力半径 `2.65r+nt*0.08r`、力 `+28%`、角速度 `omega`、1.68/0.48 过冲残影、分级 hitstop + `camDipVel`、双 T10 Supernova 95ms 顿帧+白金闪+0.25s 慢动作）；四层零 blur 特效 + `uiCache` 脏检查零闲置 DOM 写入 + `spawnPopup` 动态夹紧边界。
+- **音效**：`AudioEngine`（含 `DynamicsCompressorNode` 与并发自动增益）：25ms 清脆起音、连击 12+ 八度交叉升调、T4+ `145Hz->42Hz` 低频 Punch、T7+ 短噪爆裂、过关步数烟花与结算音效。
+- **输入自适应与 QA**：`setInputMode`（触控/鼠标/键盘）；`?qa=1` 暴露 `window.__JELLY_QA__`（支持模式/关卡切换、盘面注入、合成/Supernova 触发、`ScoreStore`、`uiDomWrites`、`prefersReducedMotion` 校验）。
 
 ## 5. 协作约束
 - 一律在独立 worktree 分支开发；严禁直推 `main`、严禁自行合并 `main`（需 `@zhangsimeng` PR 审核）。
 - 任何发版、部署或云端写操作前必须经主人拍板验收，并附验证证据（命令输出、浏览器/触控检查与截图）。
-- 保持零依赖、单文件极简架构；改动限定任务范围，不擅自引入构建工具或重构无关代码。
+- 保持零依赖、单文件极简架构；改动限定任务范围，不擅自引入构建工具、外部字体或重构无关代码。
 - 若修改了目录结构、启动/测试命令、部署配置或协作规则，同次提交顺手更新 `AGENTS.md`。
 - 文档与回复一律使用**简体中文**或英文，严禁繁体中文。
