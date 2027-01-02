@@ -2029,17 +2029,126 @@
   const confirmOkBtn = document.getElementById('confirmOkBtn');
   const hintLineEl = document.getElementById('hintLine');
 
-  // Crisp DPR setup
-  function setupCanvas() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.round(W * dpr);
-    canvas.height = Math.round(H * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // Crisp DPR & CSS-synced canvas setup (resilient to context loss, resize, orientation & DPR changes)
+  const NEXT_SIZE = 28;
+  const MAX_CANVAS_DPR = 3;
+  let lastCanvasW = 0;
+  let lastCanvasH = 0;
+  let lastNextW = 0;
+  let lastNextH = 0;
+  let lastRawDpr = 0;
+  let canvasMetricsDirty = true;
+  let dprMediaQuery = null;
 
-    nextCanvas.width = Math.round(28 * dpr);
-    nextCanvas.height = Math.round(28 * dpr);
-    nextCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    drawNextPreview();
+  function getEffectiveDpr() {
+    const raw = Number(window.devicePixelRatio);
+    return Math.max(1, Math.min(Number.isFinite(raw) && raw > 0 ? raw : 1, MAX_CANVAS_DPR));
+  }
+
+  function applyMainTransform() {
+    const sx = (canvas.width || W) / W;
+    const sy = (canvas.height || H) / H;
+    ctx.setTransform(sx, 0, 0, sy, 0, 0);
+  }
+
+  function applyNextTransform() {
+    const sx = (nextCanvas.width || NEXT_SIZE) / NEXT_SIZE;
+    const sy = (nextCanvas.height || NEXT_SIZE) / NEXT_SIZE;
+    nextCtx.setTransform(sx, 0, 0, sy, 0, 0);
+  }
+
+  function ensureNextCanvasBackingStore() {
+    const dpr = getEffectiveDpr();
+    const nRect = nextCanvas.getBoundingClientRect();
+    const hasRect = nRect.width > 1 && nRect.height > 1;
+    const nCssW = hasRect ? nRect.width : (nextCanvas.clientWidth > 1 ? nextCanvas.clientWidth : NEXT_SIZE);
+    const nCssH = hasRect ? nRect.height : (nextCanvas.clientHeight > 1 ? nextCanvas.clientHeight : nCssW);
+    const targetNW = Math.max(1, Math.round(nCssW * dpr));
+    const targetNH = Math.max(1, Math.round(nCssH * dpr));
+    let changed = false;
+    if (nextCanvas.width !== targetNW || nextCanvas.height !== targetNH) {
+      nextCanvas.width = targetNW;
+      nextCanvas.height = targetNH;
+      changed = true;
+    }
+    lastNextW = nextCanvas.width;
+    lastNextH = nextCanvas.height;
+    return { changed, hasRect };
+  }
+
+  function syncCanvasMetrics(force = false) {
+    const rawDpr = window.devicePixelRatio || 1;
+    const dpr = getEffectiveDpr();
+    if (
+      !force &&
+      !canvasMetricsDirty &&
+      rawDpr === lastRawDpr &&
+      canvas.width === lastCanvasW &&
+      canvas.height === lastCanvasH &&
+      nextCanvas.width === lastNextW &&
+      nextCanvas.height === lastNextH &&
+      lastCanvasW > 0 &&
+      lastNextW > 0
+    ) {
+      return false;
+    }
+
+    lastRawDpr = rawDpr;
+
+    const rect = canvas.getBoundingClientRect();
+    const hasMainRect = rect.width > 1 && rect.height > 1;
+    const cssW = hasMainRect ? rect.width : (canvas.clientWidth > 1 ? canvas.clientWidth : W);
+    const cssH = hasMainRect ? rect.height : (canvas.clientHeight > 1 ? canvas.clientHeight : (cssW * H) / W);
+    const targetW = Math.max(1, Math.round(cssW * dpr));
+    const targetH = Math.max(1, Math.round(cssH * dpr));
+
+    let mainChanged = false;
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+      mainChanged = true;
+    }
+    lastCanvasW = canvas.width;
+    lastCanvasH = canvas.height;
+    applyMainTransform();
+
+    const nextRes = ensureNextCanvasBackingStore();
+    applyNextTransform();
+
+    // Keep dirty if either element had 0 layout rect (e.g. background tab boot) so next visible frame re-syncs
+    canvasMetricsDirty = !(hasMainRect && nextRes.hasRect);
+
+    if (nextRes.changed || force) {
+      drawNextPreview();
+    }
+    return mainChanged || nextRes.changed;
+  }
+
+  function setupCanvas() {
+    canvasMetricsDirty = true;
+    syncCanvasMetrics(true);
+  }
+
+  function handleCanvasViewportEvent() {
+    canvasMetricsDirty = true;
+    syncCanvasMetrics(true);
+  }
+
+  function onDprMediaChange() {
+    canvasMetricsDirty = true;
+    syncCanvasMetrics(true);
+    watchDprChange();
+  }
+
+  function watchDprChange() {
+    if (!window.matchMedia) return;
+    if (dprMediaQuery) {
+      if (dprMediaQuery.removeEventListener) dprMediaQuery.removeEventListener('change', onDprMediaChange);
+      else if (dprMediaQuery.removeListener) dprMediaQuery.removeListener(onDprMediaChange);
+    }
+    dprMediaQuery = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+    if (dprMediaQuery.addEventListener) dprMediaQuery.addEventListener('change', onDprMediaChange);
+    else if (dprMediaQuery.addListener) dprMediaQuery.addListener(onDprMediaChange);
   }
 
   // Build evolution strip dots
@@ -6640,9 +6749,18 @@
   }
 
   function drawNextPreview() {
-    nextCtx.clearRect(0, 0, 30, 30);
-    const previewR = 11;
-    drawJelly(nextCtx, 15, 15, previewR, nextTier, { minimal: true, kind: nextKind });
+    if (nextCtx.isContextLost?.()) return;
+    ensureNextCanvasBackingStore();
+    nextCtx.setTransform(1, 0, 0, 1, 0, 0);
+    nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
+    applyNextTransform();
+    nextCtx.save();
+    try {
+      const previewR = 11;
+      drawJelly(nextCtx, NEXT_SIZE * 0.5, NEXT_SIZE * 0.5, previewR, nextTier, { minimal: true, kind: nextKind });
+    } finally {
+      nextCtx.restore();
+    }
   }
 
   function drawStar(g, x, y, r, rot, color) {
@@ -6665,7 +6783,11 @@
   }
 
   function render() {
+    if (ctx.isContextLost?.()) return;
+    syncCanvasMetrics(false);
+    applyMainTransform();
     ctx.save();
+    try {
 
     // Camera trauma shake + vertical slam dip + jar tilt
     const motionScale = prefersReducedMotion ? 0.3 : 1;
@@ -6691,7 +6813,7 @@
       bg.addColorStop(1, '#070914');
     }
     ctx.fillStyle = bg;
-    ctx.fillRect(-20, -20, W + 40, H + 40);
+    ctx.fillRect(-48, -48, W + 96, H + 96);
 
     // Shifting aurora orbs
     const orb1Hue = feverGlow ? (time * 90) % 360 : 285 + Math.sin(time * 0.4) * 28;
@@ -7158,11 +7280,13 @@
         ctx.globalAlpha = Math.min(0.75, screenFlashAlpha);
         ctx.fillStyle = screenFlashColor;
       }
-      ctx.fillRect(-20, -20, W + 40, H + 40);
+      ctx.fillRect(-48, -48, W + 96, H + 96);
       ctx.restore();
     }
 
-    ctx.restore();
+    } finally {
+      ctx.restore();
+    }
   }
 
   // Main animation loop (pauses physics/timers while overlays are open)
@@ -7499,7 +7623,13 @@
 
   window.addEventListener('blur', clearInputState);
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) clearInputState();
+    if (document.hidden) {
+      clearInputState();
+    } else {
+      handleCanvasViewportEvent();
+      drawNextPreview();
+      requestAnimationFrame(handleCanvasViewportEvent);
+    }
   });
 
   function blurIfPointerClick(ev) {
@@ -7544,7 +7674,34 @@
     flushPendingEndlessBestIfNeeded();
     if (gameMode === 'endless' && best > bestBeforeRun) saveBest(best, true);
   });
-  window.addEventListener('resize', setupCanvas);
+  window.addEventListener('resize', handleCanvasViewportEvent);
+  window.visualViewport?.addEventListener?.('resize', handleCanvasViewportEvent);
+  window.addEventListener('orientationchange', () => {
+    handleCanvasViewportEvent();
+    requestAnimationFrame(handleCanvasViewportEvent);
+  });
+  window.addEventListener('pageshow', handleCanvasViewportEvent);
+  canvas.addEventListener('contextlost', (ev) => ev.preventDefault());
+  canvas.addEventListener('contextrestored', () => {
+    canvasMetricsDirty = true;
+    syncCanvasMetrics(true);
+    render();
+  });
+  nextCanvas.addEventListener('contextlost', (ev) => ev.preventDefault());
+  nextCanvas.addEventListener('contextrestored', () => {
+    canvasMetricsDirty = true;
+    syncCanvasMetrics(true);
+    drawNextPreview();
+  });
+  if (typeof ResizeObserver === 'function') {
+    const canvasResizeObserver = new ResizeObserver(() => {
+      canvasMetricsDirty = true;
+      syncCanvasMetrics(false);
+    });
+    canvasResizeObserver.observe(canvas);
+    canvasResizeObserver.observe(nextCanvas);
+  }
+  watchDprChange();
 
   // Boot
   initStars();
@@ -7663,6 +7820,26 @@
       triggerShake: () => { shakeCharges = Math.max(1, shakeCharges); triggerShakeJar(); },
       resetGame: () => resetGame(),
       dropNow: (power = 0, isOver = false) => dropJelly(power, isOver),
+      getCanvasMetrics: () => {
+        const rect = canvas.getBoundingClientRect();
+        const nRect = nextCanvas.getBoundingClientRect();
+        const gm = ctx.getTransform();
+        const nm = nextCtx.getTransform();
+        return {
+          dpr: window.devicePixelRatio || 1,
+          effectiveDpr: getEffectiveDpr(),
+          canvasWidth: canvas.width,
+          canvasHeight: canvas.height,
+          cssWidth: rect.width,
+          cssHeight: rect.height,
+          transform: [gm.a, gm.b, gm.c, gm.d, gm.e, gm.f],
+          nextCanvasWidth: nextCanvas.width,
+          nextCanvasHeight: nextCanvas.height,
+          nextCssWidth: nRect.width,
+          nextCssHeight: nRect.height,
+          nextTransform: [nm.a, nm.b, nm.c, nm.d, nm.e, nm.f]
+        };
+      },
       scoreStore: ScoreStore
     };
   }
