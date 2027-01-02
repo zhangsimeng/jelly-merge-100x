@@ -22,7 +22,7 @@
       fontCheck: null,
       name: { zh: '经典暗夜街机', en: 'Classic Dark Arcade' },
       shortName: { zh: '暗夜', en: 'Dark' },
-      tagline: { zh: '霓虹磨砂玻璃 · 通透糖果光晕', en: 'Neon frosted glass · Translucent candy glow' },
+      tagline: { zh: '磨砂霓虹 · 通透糖果光晕', en: 'Neon frosted glass · Translucent candy glow' },
       badge: { zh: '免费常驻', en: 'Free' },
       unlockRule: { type: 'free', value: 0 },
       preview: {
@@ -113,7 +113,7 @@
         cardBg: 'linear-gradient(180deg, #3d4d52 0%, #222d32 100%)',
         cardBorder: '#9e7e3e',
         cardText: '#e6f6f4',
-        cardMuted: 'rgba(205, 239, 242, 0.78)',
+        cardMuted: 'rgba(220, 246, 248, 0.92)',
         bezelBg: '#2e3b40',
         bezelBorder: '#9e7e3e',
         jarBg: 'linear-gradient(180deg, #062836 0%, #010c14 100%)',

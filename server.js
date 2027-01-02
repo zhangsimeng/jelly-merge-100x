@@ -65,12 +65,6 @@ const MIME = {
   '.ico': 'image/x-icon'
 };
 
-const STATIC_EXTS = new Set([
-  '.js', '.mjs', '.css', '.woff', '.woff2', '.ttf', '.otf',
-  '.png', '.jpg', '.jpeg', '.gif', '.webp', '.avif', '.svg',
-  '.json', '.ico', '.map', '.txt', '.wasm'
-]);
-
 const server = http.createServer((req, res) => {
   const method = (req.method || 'GET').toUpperCase();
   const isHead = method === 'HEAD';
@@ -139,7 +133,7 @@ const server = http.createServer((req, res) => {
       return;
     }
     const reqExt = path.extname(decodedPath).toLowerCase();
-    if (reqExt !== '' || STATIC_EXTS.has(reqExt)) {
+    if (reqExt !== '') {
       sendText(res, 404, 'Not Found', isHead);
       return;
     }

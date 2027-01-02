@@ -122,15 +122,15 @@ function createFire(canvas, score) {
       vec3 smokeCol = mix(vec3(smoke), vec3(smoke * .45, smoke * .78, smoke * 1.25), blue);
       color = vec4(baseCol + smokeCol + max(fire, embers), 1.);
     } else {
-      // Nile molten solar Ra fire -> incandescent white-gold zenith fire with Nile-turquoise sparks at 15+
-      vec3 solarGold = vec3(1.05*f, .64*hot + .18*f, .10*hot*hot);
-      vec3 raZenith = vec3(1.08*f, .92*f + .20*hot, .52*hot + .36*hot*hot);
+      // Nile molten solar Ra fire -> rich gold zenith fire with Nile-turquoise sparks at 15+
+      vec3 solarGold = vec3(.98*f, .56*hot + .16*f, .07*hot*hot);
+      vec3 raZenith = min(vec3(.92*f, .68*f + .14*hot, .22*hot + .12*hot*hot), vec3(.95, .80, .42));
       vec3 fire = mix(solarGold, raZenith, blue);
-      float haze = fuel * uv.y * (.18 * noise2(p*.4) + .05*(1.-n));
+      float haze = fuel * uv.y * (.16 * noise2(p*.4) + .04*(1.-n));
       vec3 emberCol = mix(vec3(1., .84, .26), vec3(.45, .96, .88), blue);
       vec3 embers = emberCol * spark * (1.1 + boost);
-      vec3 baseCol = mix(vec3(.18,.07,.01), vec3(.09,.13,.16), blue);
-      vec3 hazeCol = mix(vec3(haze * 1.15, haze * .76, haze * .22), vec3(haze * .95, haze * .92, haze * .68), blue);
+      vec3 baseCol = mix(vec3(.16,.06,.01), vec3(.06,.11,.17), blue);
+      vec3 hazeCol = mix(vec3(haze * 1.0, haze * .66, haze * .18), vec3(haze * .70, haze * .66, haze * .44), blue);
       color = vec4(baseCol + hazeCol + max(fire, embers), 1.);
     }
   `;

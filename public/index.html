@@ -226,7 +226,7 @@ body { display: flex; justify-content: center; align-items: flex-start; padding:
 
 .world-card:active:not(:disabled) { transform: translateY(1px); }
 
-.world-card:disabled { opacity: 0.72; cursor: not-allowed; }
+.world-card:disabled { opacity: 0.82; cursor: not-allowed; }
 
 .wcard-preview { width: 100%; height: 48px; border-radius: 7px; padding: 4px; border: 1.5px solid transparent; display: flex; flex-direction: column; gap: 3px; position: relative; overflow: hidden; }
 
@@ -240,9 +240,9 @@ body { display: flex; justify-content: center; align-items: flex-start; padding:
 
 .wcard-name { font-size: 12px; font-weight: 800; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.wcard-desc { font-size: 9.5px; line-height: 1.2; min-height: 0; }
+.wcard-desc { font-size: 10.2px; line-height: 1.34; min-height: 0; }
 
-.wcard-badge { align-self: flex-start; padding: 2px 7px; border-radius: 999px; font-size: 9.5px; font-weight: 800; line-height: 1.25; }
+.wcard-badge { margin-top: auto; align-self: flex-start; padding: 2px 7px; border-radius: 999px; font-size: 9.5px; font-weight: 800; line-height: 1.25; }
 
 .bottom-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 9px; border-radius: 14px; min-width: 0; }
 
@@ -295,9 +295,18 @@ body { padding: 6px 8px 6px; }
 .evo-dot { width: 11px; height: 11px; }
 .shake-btn { padding: 6px 9px; font-size: 11px; }
 .hint-chip { padding: 2px 7px; font-size: 10px; }
-.wcard-preview { height: 56px; }
-.world-card { padding: 7px; gap: 4px; }
-.wcard-desc { min-height: 0; font-size: 9.5px; }
+.overlay { padding: 6px; }
+.world-modal { padding: 9px 8px 8px; }
+.world-modal .modal-header { margin-bottom: 3px; padding-bottom: 4px; }
+.world-modal .modal-close { width: 24px; height: 24px; }
+.world-sub { margin: 0 0 4px; font-size: 9.5px; line-height: 1.2; }
+.world-grid { gap: 5px; }
+.wcard-preview { height: 36px; padding: 3px; }
+.wcard-jar .wcard-orb { transform: scale(0.84); }
+.world-card { padding: 5px 6px; gap: 2.5px; }
+.wcard-name { font-size: 11.5px; }
+.wcard-desc { min-height: 0; font-size: 10px; line-height: 1.32; }
+.wcard-badge { padding: 1.5px 6px; font-size: 9px; }
   }
 
   @media (max-width: 360px) {
@@ -333,17 +342,17 @@ body { padding: 6px 8px 6px; }
 <link rel="stylesheet" data-world-css="nile" href="./worlds/nile/world.css" disabled />
 <script>
   try {
-    var w = localStorage.getItem('jelly_merge_100x_world');
-    if (!w) {
-      var raw = localStorage.getItem('jelly_merge_100x_profile_v1');
-      if (raw) {
-        var p = JSON.parse(raw);
-        if (p && typeof p.worldId === 'string') w = p.worldId;
-        else if (p && p.packId === 'nile_sanctum') w = 'nile';
-        else if (p && p.theme === 'retro') w = 'retro';
-      }
+    var w = '';
+    var hasProfileWorld = false;
+    var raw = localStorage.getItem('jelly_merge_100x_profile_v1');
+    if (raw) {
+      var p = JSON.parse(raw);
+      if (p && typeof p.worldId === 'string') { w = p.worldId; hasProfileWorld = true; }
+      else if (p && p.packId === 'nile_sanctum') w = 'nile';
+      else if (p && p.theme === 'retro') w = 'retro';
     }
-    if (!w && localStorage.getItem('jelly_merge_100x_theme') === 'retro') w = 'retro';
+    if (!hasProfileWorld && !w) w = localStorage.getItem('jelly_merge_100x_world');
+    if (!hasProfileWorld && !w && localStorage.getItem('jelly_merge_100x_theme') === 'retro') w = 'retro';
     var links = document.querySelectorAll('link[data-world-css]');
     var allowed = {};
     for (var i = 0; i < links.length; i++) allowed[links[i].getAttribute('data-world-css')] = true;

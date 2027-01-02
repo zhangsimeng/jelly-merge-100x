@@ -1959,12 +1959,22 @@
       dirty = true;
     }
     if (dirty) saveProfile(p);
+    try {
+      if (p && typeof p.worldId === 'string' && p.worldId && localStorage.getItem(WORLD_KEY) !== p.worldId) {
+        localStorage.setItem(WORLD_KEY, p.worldId);
+      }
+    } catch {}
     return p;
   }
 
   function saveProfile(p = profile) {
     p.updatedAt = new Date().toISOString();
-    try { localStorage.setItem(PROFILE_KEY, JSON.stringify(p)); } catch {}
+    try {
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(p));
+      if (p && typeof p.worldId === 'string' && p.worldId) {
+        localStorage.setItem(WORLD_KEY, p.worldId);
+      }
+    } catch {}
   }
 
   function cloneJSON(val) {
@@ -2219,6 +2229,8 @@
   let pendingModeSwitch = null;
   let lbActiveTab = 'stage';
   let worldSwitchSeq = 0;
+  let pendingWorldId = null;
+  const inflightScripts = new Map();
 
   let bodies = [];
   let particles = [];
@@ -2880,43 +2892,94 @@
     getActiveWorld()?.vfx?.onLightPrism?.(vfxHost);
   }
 
+  function syncWorldCssLinks(keepWorldId = activeWorldId) {
+    document.querySelectorAll('link[data-world-css]').forEach((el) => {
+      el.disabled = el.getAttribute('data-world-css') !== keepWorldId;
+    });
+  }
+
+  function rollbackInactiveCssLink(id) {
+    if (!id || id === activeWorldId || id === pendingWorldId) return;
+    const staleLink = document.querySelector(`link[data-world-css="${id}"]`);
+    if (staleLink) staleLink.disabled = true;
+  }
+
   // Atomic zero-FOUC World Skin loader & switcher
   function loadStylesheet(id, cssPath) {
     return new Promise((resolve) => {
-      if (!cssPath) { resolve(); return; }
+      if (!cssPath) { resolve(true); return; }
       let link = document.querySelector(`link[data-world-css="${id}"]`);
+      if (link && link.getAttribute('href') && link.getAttribute('href') !== cssPath) {
+        link.remove();
+        link = null;
+      }
+      let created = false;
       if (!link) {
         link = document.createElement('link');
         link.rel = 'stylesheet';
         link.dataset.worldCss = id;
         link.href = cssPath;
         document.head.appendChild(link);
+        created = true;
       }
       link.disabled = false;
-      if (link.sheet) { resolve(); return; }
+      if (link.dataset.loaded === '1' || link.sheet) {
+        link.dataset.loaded = '1';
+        resolve(true);
+        return;
+      }
       let done = false;
-      const finish = () => { if (!done) { done = true; resolve(); } };
-      link.addEventListener('load', finish, { once: true });
-      link.addEventListener('error', finish, { once: true });
-      setTimeout(finish, 400);
+      const finish = (ok) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        link.removeEventListener('load', onLoad);
+        link.removeEventListener('error', onError);
+        if (ok) {
+          link.dataset.loaded = '1';
+        } else {
+          if (id !== activeWorldId) link.disabled = true;
+          if (created) link.remove();
+        }
+        resolve(ok);
+      };
+      const onLoad = () => finish(true);
+      const onError = () => finish(false);
+      const timer = setTimeout(() => finish(Boolean(link.sheet || link.dataset.loaded === '1')), 600);
+      link.addEventListener('load', onLoad, { once: true });
+      link.addEventListener('error', onError, { once: true });
     });
   }
 
   function loadScriptOnce(src) {
-    return new Promise((resolve) => {
-      if (!src) { resolve(); return; }
-      const existing = Array.from(document.scripts).find((s) => s.getAttribute('src') === src);
-      if (existing) { resolve(); return; }
+    if (!src) return Promise.resolve(true);
+    if (inflightScripts.has(src)) return inflightScripts.get(src);
+    const existing = Array.from(document.scripts).find((s) => s.getAttribute('src') === src);
+    if (existing) return Promise.resolve(true);
+    const promise = new Promise((resolve) => {
       const sc = document.createElement('script');
       sc.src = src;
       sc.async = false;
       let done = false;
-      const finish = () => { if (!done) { done = true; resolve(); } };
-      sc.addEventListener('load', finish, { once: true });
-      sc.addEventListener('error', finish, { once: true });
+      const finish = (ok) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        sc.removeEventListener('load', onLoad);
+        sc.removeEventListener('error', onError);
+        inflightScripts.delete(src);
+        if (!ok) sc.remove();
+        resolve(ok);
+      };
+      const onLoad = () => finish(true);
+      const onError = () => finish(false);
+      const timer = setTimeout(() => finish(false), 1200);
+      sc.addEventListener('load', onLoad, { once: true });
+      sc.addEventListener('error', onError, { once: true });
       document.body.appendChild(sc);
-      setTimeout(finish, 1200);
     });
+    inflightScripts.set(src, promise);
+    return promise;
   }
 
   function waitFontCheck(fontSpec) {
@@ -2932,11 +2995,10 @@
     const changed = nextId !== activeWorldId;
     if (changed) prevWorld?.vfx?.pause?.(vfxHost);
 
+    pendingWorldId = null;
     activeWorldId = nextId;
     document.documentElement.dataset.world = nextId;
-    document.querySelectorAll('link[data-world-css]').forEach((el) => {
-      el.disabled = el.getAttribute('data-world-css') !== nextId;
-    });
+    syncWorldCssLinks(nextId);
 
     if (persist) {
       profile.worldId = nextId;
@@ -2974,12 +3036,14 @@
     const entry = WORLD_MANIFEST_MAP.get(nextId);
     if (!entry || !entry.available) return false;
     const seq = ++worldSwitchSeq;
+    pendingWorldId = nextId;
 
     if (immediate && WORLD_REGISTRY.has(nextId)) {
       return commitWorldSwap(nextId, persist);
     }
 
-    const tasks = [loadStylesheet(nextId, entry.cssPath)];
+    const cssPromise = loadStylesheet(nextId, entry.cssPath);
+    const tasks = [cssPromise];
     if (!WORLD_REGISTRY.has(nextId)) {
       for (const dep of (entry.deps || [])) tasks.push(loadScriptOnce(dep));
       tasks.push(loadScriptOnce(entry.jsPath));
@@ -2987,19 +3051,22 @@
     if (entry.fontCheck) tasks.push(waitFontCheck(entry.fontCheck));
 
     await Promise.all(tasks);
+    const cssOk = await cssPromise;
     if (seq !== worldSwitchSeq) {
-      if (nextId !== activeWorldId) {
-        const staleLink = document.querySelector(`link[data-world-css="${nextId}"]`);
-        if (staleLink) staleLink.disabled = true;
-      }
+      rollbackInactiveCssLink(nextId);
       return false;
     }
-    if (!WORLD_REGISTRY.has(nextId)) return false;
+    if (!cssOk || !WORLD_REGISTRY.has(nextId)) {
+      pendingWorldId = null;
+      syncWorldCssLinks(activeWorldId);
+      return false;
+    }
 
     if (immediate) return commitWorldSwap(nextId, persist);
     return new Promise((resolve) => {
       requestAnimationFrame(() => {
         if (seq !== worldSwitchSeq) {
+          rollbackInactiveCssLink(nextId);
           resolve(false);
           return;
         }
