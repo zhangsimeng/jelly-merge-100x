@@ -326,9 +326,21 @@
   .hud-cell-btn:focus-visible,
   .stage-tile:focus-visible,
   .lb-tab:focus-visible,
+  .pack-tab:focus-visible,
+  .codex-tile:focus-visible,
   .modal-close:focus-visible {
     outline: 2px solid var(--candy-amber);
     outline-offset: 2px;
+  }
+
+  .pack-btn {
+    color: #b7e9ff;
+    border-color: rgba(120, 224, 255, 0.28);
+    background: rgba(77, 163, 255, 0.14);
+  }
+
+  .pack-btn:hover {
+    background: rgba(77, 163, 255, 0.26);
   }
 
   .icon-btn.key-pulse,
@@ -1279,6 +1291,221 @@
     color: var(--text-muted);
   }
 
+  .pack-modal {
+    max-width: min(368px, calc(100% - 4px));
+    padding: 13px 12px 12px;
+    text-align: left;
+  }
+
+  .pack-modal .modal-header {
+    margin-bottom: 8px;
+  }
+
+  .pack-header-text {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+  }
+
+  .pack-progress-pill {
+    flex-shrink: 0;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(36, 217, 173, 0.16);
+    border: 1px solid rgba(36, 217, 173, 0.42);
+    color: #8fffdf;
+    font-family: var(--font-num);
+    font-variant-numeric: tabular-nums;
+    font-size: 10.5px;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+
+  .pack-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+    margin-bottom: 6px;
+  }
+
+  .pack-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    padding: 6px 4px 5px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text-muted);
+    font-family: var(--font-ui);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease, transform var(--dur-fast) var(--ease-snappy);
+  }
+
+  .pack-tab:hover {
+    background: rgba(255, 255, 255, 0.12);
+  }
+
+  .pack-tab:active {
+    transform: translateY(1px);
+  }
+
+  .pack-tab.active {
+    background: rgba(77, 163, 255, 0.22);
+    border-color: rgba(255, 224, 102, 0.72);
+    color: #ffffff;
+    box-shadow: 0 2px 0 rgba(12, 18, 42, 0.65);
+  }
+
+  .pack-tab-top {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .pack-swatch {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    border: 1px solid rgba(255, 255, 255, 0.55);
+  }
+
+  .pack-tab-name {
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .pack-tab-meta {
+    font-family: var(--font-num);
+    font-variant-numeric: tabular-nums;
+    font-size: 9.5px;
+    font-weight: 700;
+    opacity: 0.85;
+    line-height: 1.1;
+  }
+
+  .pack-tagline {
+    margin: 0 0 8px;
+    font-size: 11px;
+    line-height: 1.3;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .codex-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+    margin-bottom: 8px;
+  }
+
+  .codex-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 2px;
+    min-width: 0;
+    padding: 5px 3px 4px;
+    border-radius: 11px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.055);
+    color: var(--text-main);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease, transform var(--dur-fast) var(--ease-snappy);
+  }
+
+  .codex-tile:hover {
+    background: rgba(255, 255, 255, 0.11);
+  }
+
+  .codex-tile.locked {
+    background: rgba(255, 255, 255, 0.025);
+    color: var(--text-muted);
+  }
+
+  .codex-tile.selected {
+    border-color: var(--candy-amber);
+    background: rgba(255, 190, 46, 0.14);
+  }
+
+  .codex-canvas {
+    width: 40px;
+    height: 40px;
+    display: block;
+    flex-shrink: 0;
+  }
+
+  .codex-tier {
+    font-family: var(--font-num);
+    font-size: 9px;
+    font-weight: 800;
+    line-height: 1.05;
+    color: var(--text-muted);
+  }
+
+  .codex-name {
+    max-width: 100%;
+    font-size: 9.5px;
+    font-weight: 700;
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .codex-detail {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 9px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    font-size: 11px;
+    line-height: 1.25;
+    min-width: 0;
+  }
+
+  .codex-detail-main {
+    min-width: 0;
+    font-weight: 800;
+    color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .codex-detail-meta {
+    flex-shrink: 0;
+    font-family: var(--font-num);
+    font-variant-numeric: tabular-nums;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #ffe270;
+    white-space: nowrap;
+  }
+
+  .codex-detail.locked .codex-detail-meta {
+    color: var(--text-muted);
+  }
+
   .bottom-bar {
     display: flex;
     align-items: center;
@@ -1486,7 +1713,8 @@
     body { padding: 6px 8px 6px; }
     .app { gap: 5px; }
     .hud { padding: 6px 7px; gap: 5px; border-radius: 14px; }
-    .mode-switch { min-width: 108px; }
+    .hud-actions { gap: 4px; }
+    .mode-switch { min-width: 104px; }
     .mode-btn { font-size: 11px; padding: 3px 6px; }
     .icon-btn { width: 29px; height: 29px; border-radius: 9px; }
     .lang-btn { min-width: 31px; padding: 0 5px; }
@@ -1502,6 +1730,7 @@
     .evo-dot { width: 11px; height: 11px; }
     .shake-btn { padding: 6px 9px; font-size: 11px; }
     .hint-chip { padding: 2px 7px; font-size: 10px; }
+    .codex-canvas { width: 34px; height: 34px; }
   }
 
   @media (max-width: 360px) {
@@ -1509,10 +1738,21 @@
     .title { font-size: 13px; }
     .theme-btn { padding: 2px 6px; font-size: 10px; }
     .stage-chip { padding: 2px 7px; font-size: 10px; }
-    .mode-switch { min-width: 92px; }
+    .hud-top { gap: 5px; }
+    .hud-actions { gap: 3px; }
+    .mode-switch { min-width: 90px; }
     .mode-btn { font-size: 10.5px; padding: 3px 5px; }
     .icon-btn { width: 27px; height: 27px; }
     .lang-btn { min-width: 28px; padding: 0 4px; font-size: 10px; }
+  }
+
+  @media (max-width: 340px) {
+    .hud { padding: 5px 6px; }
+    .mode-switch { min-width: 84px; }
+    .mode-btn { font-size: 10px; padding: 3px 4px; }
+    .icon-btn { width: 25px; height: 25px; border-radius: 8px; }
+    .icon-btn svg { width: 14px; height: 14px; }
+    .lang-btn { min-width: 26px; font-size: 9.5px; padding: 0 3px; }
   }
 
   /* =====================================================================
@@ -1648,9 +1888,19 @@
     background: #fae8cf;
   }
 
-  :root[data-theme="retro"] :is(.icon-btn, .theme-btn, .shake-btn, .play-btn, .sec-btn, .mode-btn, .stage-chip, .hud-cell-btn, .stage-tile, .lb-tab, .modal-close):focus-visible {
+  :root[data-theme="retro"] :is(.icon-btn, .theme-btn, .shake-btn, .play-btn, .sec-btn, .mode-btn, .stage-chip, .hud-cell-btn, .stage-tile, .lb-tab, .pack-tab, .codex-tile, .modal-close):focus-visible {
     outline: 2px solid #9d4b27;
     outline-offset: 2px;
+  }
+
+  :root[data-theme="retro"] .pack-btn {
+    background: #eef2e9;
+    border-color: #9cb29f;
+    color: #214635;
+  }
+
+  :root[data-theme="retro"] .pack-btn:hover {
+    background: #f5f9f0;
   }
 
   :root[data-theme="retro"] .hud-cell {
@@ -2228,6 +2478,62 @@
     color: var(--accent);
   }
 
+  :root[data-theme="retro"] .pack-progress-pill {
+    background: #e2efe9;
+    border-color: #8ab8a6;
+    color: #1c5746;
+  }
+
+  :root[data-theme="retro"] .pack-tab {
+    background: #efe9dc;
+    border-color: #cfc5b3;
+    color: var(--muted-foreground);
+  }
+
+  :root[data-theme="retro"] .pack-tab:hover {
+    background: #f7f2e7;
+  }
+
+  :root[data-theme="retro"] .pack-tab.active {
+    background: #303e32;
+    border-color: #1e2820;
+    color: #fff8ec;
+    box-shadow: 0 2px 0 #1e2820;
+  }
+
+  :root[data-theme="retro"] .codex-tile {
+    background: #f2ece0;
+    border-color: #d4cab7;
+    color: var(--foreground);
+  }
+
+  :root[data-theme="retro"] .codex-tile:hover {
+    background: #f8f3e8;
+  }
+
+  :root[data-theme="retro"] .codex-tile.locked {
+    background: #e8e2d5;
+    color: var(--muted-foreground);
+  }
+
+  :root[data-theme="retro"] .codex-tile.selected {
+    border-color: var(--accent);
+    background: #f7e9d8;
+  }
+
+  :root[data-theme="retro"] .codex-detail {
+    background: #eee8da;
+    border-color: #d4cab7;
+  }
+
+  :root[data-theme="retro"] .codex-detail-main {
+    color: var(--foreground);
+  }
+
+  :root[data-theme="retro"] .codex-detail-meta {
+    color: var(--accent);
+  }
+
   :root[data-theme="retro"] .bottom-bar {
     background: var(--panel);
     border: 1px solid var(--rim);
@@ -2376,6 +2682,8 @@
     .modal,
     .res-star,
     .cell-moves.crit,
+    .pack-tab,
+    .codex-tile,
     #scoreCombo {
       animation: none !important;
       transition: none !important;
@@ -2412,6 +2720,13 @@
         <button class="mode-btn" id="modeEndlessBtn" type="button" role="tab" aria-selected="false">无尽</button>
       </div>
       <div class="hud-actions">
+        <button class="icon-btn pack-btn" id="packBtn" type="button" aria-label="Evolution Codex" title="Codex">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+            <circle cx="12.5" cy="9.5" r="2.2"></circle>
+          </svg>
+        </button>
         <button class="icon-btn" id="lbBtn" type="button" aria-label="Leaderboard" title="Leaderboard">
           <svg viewBox="0 0 24 24">
             <path d="M6 9H4a2 2 0 0 1-2-2V5h4"></path>
@@ -2576,6 +2891,22 @@
           <button class="sec-btn" id="confirmCancelBtn" type="button">取消</button>
           <button class="play-btn" id="confirmOkBtn" type="button">确认切换</button>
         </div>
+      </div>
+    </div>
+
+    <div class="overlay" id="packOverlay" role="dialog" aria-modal="true" aria-labelledby="packModalTitle" aria-hidden="true" inert>
+      <div class="modal pack-modal">
+        <div class="modal-header">
+          <div class="pack-header-text">
+            <h2 id="packModalTitle">进化图鉴</h2>
+            <span class="pack-progress-pill" id="packProgressPill">0/11</span>
+          </div>
+          <button class="modal-close" id="packCloseBtn" type="button" aria-label="Close">×</button>
+        </div>
+        <div class="pack-tabs" id="packTabs" role="tablist" aria-label="Evolution Packs"></div>
+        <p class="pack-tagline" id="packTagline"></p>
+        <div class="codex-grid" id="codexGrid"></div>
+        <div class="codex-detail" id="codexDetail" aria-live="polite"></div>
       </div>
     </div>
     </div>
@@ -2745,6 +3076,15 @@
       kLang: 'Lang',
       kMute: 'Mute',
       kRestart: 'Restart',
+      kPack: 'Codex',
+      packTitle: 'Evolution Codex',
+      packBtnTitle: 'Evolution Codex (P)',
+      packBtnTitleTouch: 'Evolution Codex',
+      packDiscovered: (n, total) => `${n}/${total}`,
+      packStatusLit: 'Discovered',
+      packStatusLocked: 'Undiscovered',
+      packPts: (pts) => `+${pts} pts`,
+      packLockedHint: 'Merge or drop in-game to unlock',
       themeToRetro: 'Retro',
       themeToDark: 'Dark',
       themeTitleRetro: 'Switch to Retro Cream (T)',
@@ -2858,6 +3198,15 @@
       kLang: '语言',
       kMute: '静音',
       kRestart: '重开',
+      kPack: '图鉴',
+      packTitle: '进化图鉴',
+      packBtnTitle: '进化图鉴 (P)',
+      packBtnTitleTouch: '进化图鉴',
+      packDiscovered: (n, total) => `${n}/${total}`,
+      packStatusLit: '已点亮',
+      packStatusLocked: '未点亮',
+      packPts: (pts) => `+${pts} 分`,
+      packLockedHint: '局内投放或合成即可点亮',
       themeToRetro: '复古',
       themeToDark: '暗夜',
       themeTitleRetro: '切换复古奶油风格 (T)',
@@ -2927,23 +3276,316 @@
   let theme = document.documentElement.dataset.theme === 'retro' ? 'retro' : 'dark';
   const isRetro = () => theme === 'retro';
 
-  const RETRO_MIDS = ['#ff96a6', '#f54576', '#ff903e', '#ffcc40', '#91df53', '#3bdbb4', '#61a6ff', '#b384fc', '#ff9bd6', '#ffac27', '#91e8ed'];
+  // Immutable physics & scoring table (independent from EvolutionPack & UI Theme for fair leaderboards)
+  const TIERS_PHYS = Object.freeze([
+    Object.freeze({ r: 15,  pts: 2 }),
+    Object.freeze({ r: 21,  pts: 6 }),
+    Object.freeze({ r: 28,  pts: 14 }),
+    Object.freeze({ r: 35,  pts: 28 }),
+    Object.freeze({ r: 43,  pts: 52 }),
+    Object.freeze({ r: 52,  pts: 90 }),
+    Object.freeze({ r: 62,  pts: 150 }),
+    Object.freeze({ r: 73,  pts: 240 }),
+    Object.freeze({ r: 84,  pts: 380 }),
+    Object.freeze({ r: 96,  pts: 600 }),
+    Object.freeze({ r: 110, pts: 1000, prismatic: true })
+  ]);
+  const DARK_AURA_SCALE = Object.freeze([1.12, 1.16, 1.20, 1.28, 1.28, 1.28, 1.28, 1.36, 1.36, 1.36, 1.36]);
+  const FULL_DISCOVERY_MASK = (1 << TIERS_PHYS.length) - 1;
 
-  const TIERS = [
-    { name: 'Dewdrop Coral', r: 15,  pts: 2,    hi: '#ffc2d1', mid: '#ff5d8f', lo: '#b5174a', glow: 'rgba(255, 93, 143, 0.55)', cheek: 'rgba(255, 220, 232, 0.65)', trait: { hl: 'drop',      eye: 'dot',         mouth: 'smallO',    acc: 'sprout' } },
-    { name: 'Berry Rose',    r: 21,  pts: 6,    hi: '#ffccd5', mid: '#e63973', lo: '#8c1240', glow: 'rgba(230, 57, 115, 0.55)', cheek: 'rgba(255, 210, 225, 0.6)',  trait: { hl: 'drop',      eye: 'happyArc',    mouth: 'catW',      acc: 'calyx' } },
-    { name: 'Tangerine',     r: 28,  pts: 14,   hi: '#ffe0b5', mid: '#ff8a3d', lo: '#c2410c', glow: 'rgba(255, 138, 61, 0.55)', cheek: 'rgba(255, 236, 195, 0.65)', trait: { hl: 'crescent',  eye: 'bigRound',    mouth: 'halfMoon',  acc: 'bubbles' } },
-    { name: 'Lemon Fizz',    r: 35,  pts: 28,   hi: '#fff9c4', mid: '#ffd43b', lo: '#ca8a04', glow: 'rgba(255, 212, 59, 0.55)', cheek: 'rgba(255, 150, 150, 0.55)', trait: { hl: 'crescent',  eye: 'coolTilt',    mouth: 'smirk',     acc: 'zigGlint' } },
-    { name: 'Neon Lime',     r: 43,  pts: 52,   hi: '#e9ffbf', mid: '#80ed45', lo: '#2f9e1f', glow: 'rgba(128, 237, 69, 0.52)', cheek: 'rgba(255, 182, 193, 0.55)', trait: { hl: 'crescent',  eye: 'starGlint',   mouth: 'openHappy', acc: 'ahoge' } },
-    { name: 'Mint Aqua',     r: 52,  pts: 90,   hi: '#d0fff4', mid: '#26e2b7', lo: '#0b8f74', glow: 'rgba(38, 226, 183, 0.52)', cheek: 'rgba(255, 192, 203, 0.55)', trait: { hl: 'doubleArc', eye: 'sleepy',      mouth: 'wave',      acc: 'iceDiamond' } },
-    { name: 'Sapphire',      r: 62,  pts: 150,  hi: '#cce8ff', mid: '#3b9eff', lo: '#1a4fb8', glow: 'rgba(59, 158, 255, 0.54)', cheek: 'rgba(255, 190, 220, 0.5)',  trait: { hl: 'doubleArc', eye: 'watery',      mouth: 'softSmile', acc: 'waterDrop', bigCheek: true } },
-    { name: 'Amethyst',      r: 73,  pts: 240,  hi: '#ecd6ff', mid: '#a855f7', lo: '#5b21b6', glow: 'rgba(168, 85, 247, 0.54)', cheek: 'rgba(255, 190, 230, 0.55)', trait: { hl: 'doubleArc', eye: 'catSharp',    mouth: 'sideSmirk', acc: 'miniHorns' } },
-    { name: 'Sakura',        r: 84,  pts: 380,  hi: '#ffe4f2', mid: '#ff70c8', lo: '#b82578', glow: 'rgba(255, 112, 200, 0.56)', cheek: 'rgba(255, 235, 245, 0.65)', trait: { hl: 'prism',     eye: 'droopySweet', mouth: 'sweetArc',  acc: 'sakura' } },
-    { name: 'Solar Gold',    r: 96,  pts: 600,  hi: '#fff8cc', mid: '#ffbe0b', lo: '#b45309', glow: 'rgba(255, 190, 11, 0.62)', cheek: 'rgba(255, 140, 120, 0.55)', trait: { hl: 'prism',     eye: 'starPupil',   mouth: 'bigGrin',   acc: 'goldHalo' } },
-    { name: 'Prismatic',     r: 110, pts: 1000, hi: '#ffffff', mid: '#7cf7ff', lo: '#7a5cff', glow: 'rgba(180, 140, 255, 0.68)', cheek: 'rgba(255, 210, 240, 0.7)', prismatic: true, trait: { hl: 'prism', eye: 'prismStar', mouth: 'proudGrin', acc: 'crown' } }
+  function hexToRgb(hex) {
+    const clean = String(hex || '#ffffff').replace('#', '');
+    return [
+      parseInt(clean.slice(0, 2), 16) || 0,
+      parseInt(clean.slice(2, 4), 16) || 0,
+      parseInt(clean.slice(4, 6), 16) || 0
+    ];
+  }
+
+  function rgbToHex(r, g, b) {
+    const clamp = (v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+    return `#${clamp(r)}${clamp(g)}${clamp(b)}`;
+  }
+
+  function mixHex(hexA, hexB, t) {
+    const a = hexToRgb(hexA);
+    const b = hexToRgb(hexB);
+    return rgbToHex(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t);
+  }
+
+  function hexToRgba(hex, alpha) {
+    const [r, g, b] = hexToRgb(hex);
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+
+  function makePalette(mid, darkMode = true) {
+    return {
+      hi: mixHex(mid, '#ffffff', darkMode ? 0.62 : 0.45),
+      mid,
+      lo: mixHex(mid, '#140c24', darkMode ? 0.46 : 0.34)
+    };
+  }
+
+  function rgbToHsl(r, g, b) {
+    const rn = r / 255;
+    const gn = g / 255;
+    const bn = b / 255;
+    const max = Math.max(rn, gn, bn);
+    const min = Math.min(rn, gn, bn);
+    let h = 0;
+    let s = 0;
+    const l = (max + min) / 2;
+    if (max !== min) {
+      const d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      if (max === rn) h = ((gn - bn) / d + (gn < bn ? 6 : 0)) * 60;
+      else if (max === gn) h = ((bn - rn) / d + 2) * 60;
+      else h = ((rn - gn) / d + 4) * 60;
+    }
+    return { h, s: s * 100, l: l * 100 };
+  }
+
+  function relLuminance(hex) {
+    const vals = hexToRgb(hex).map((v) => {
+      const c = v / 255;
+      return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * vals[0] + 0.7152 * vals[1] + 0.0722 * vals[2];
+  }
+
+  function contrastRatio(h1, h2) {
+    const l1 = relLuminance(h1);
+    const l2 = relLuminance(h2);
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  }
+
+  function hueDist(h1, h2) {
+    const d = Math.abs(h1 - h2) % 360;
+    return d > 180 ? 360 - d : d;
+  }
+
+  function makeTierDef(zh, en, darkMid, retroMid, silhouette, face, badge, cheekHex = '#ffdce8') {
+    return {
+      name: { zh, en },
+      paletteDark: makePalette(darkMid, true),
+      paletteRetro: makePalette(retroMid, false),
+      glow: hexToRgba(darkMid, 0.54),
+      cheek: hexToRgba(cheekHex, 0.60),
+      silhouette,
+      badge,
+      face
+    };
+  }
+
+  const EVOLUTION_PACKS = [
+    {
+      id: 'slime_alchemy',
+      name: { zh: '炼金史莱姆', en: 'Alchemy Slimes' },
+      shortName: { zh: '史莱姆', en: 'Slime' },
+      tagline: { zh: '糖果炼金工坊，高对比十一阶萌灵', en: '11 vivid alchemical jellies' },
+      unlockRule: { type: 'free', value: 0 },
+      supernova: { zh: '超级新星！', en: 'SUPERNOVA!' },
+      sfxHint: { baseDetune: 0, overtoneWave: 'triangle', shimmerGain: 1.0 },
+      tiers: [
+        makeTierDef('珊瑚露珠', 'Dewdrop Coral', '#ff5c8a', '#ff7898', { type: 'sprout', color: '#5eead4', stroke: '#0f766e' }, { hl: 'drop', eye: 'dot', mouth: 'smallO' }, '🌿', '#ffdce8'),
+        makeTierDef('柠檬汽水', 'Lemon Fizz', '#ffd43b', '#ffd042', { type: 'crest', variant: 'calyx', color: '#4ade80', stroke: '#166534' }, { hl: 'drop', eye: 'happyArc', mouth: 'catW' }, '🍋', '#ff9e9e'),
+        makeTierDef('晴空泡泡', 'Sky Bubble', '#38b2ff', '#59b8ff', { type: 'earsRound', color: '#9ee0ff', inner: '#38b2ff', stroke: '#0e4c8a' }, { hl: 'crescent', eye: 'bigRound', mouth: 'halfMoon' }, '🫧', '#ffd8ec'),
+        makeTierDef('青柠兔灵', 'Lime Bunny', '#6ae647', '#7ee055', { type: 'earsLong', color: '#d4ff9c', inner: '#ff9ec4', stroke: '#2c7a1f' }, { hl: 'crescent', eye: 'coolTilt', mouth: 'smirk' }, '🐰', '#ffb8c8'),
+        makeTierDef('紫晶浆果', 'Berry Amethyst', '#b46bff', '#be84ff', { type: 'horns', color: '#f3d9ff', stroke: '#581c87' }, { hl: 'crescent', eye: 'starGlint', mouth: 'openHappy' }, '🍇', '#ffd0eb'),
+        makeTierDef('熔橙琥珀', 'Amber Flame', '#ff8438', '#ff9045', { type: 'flame', color: '#ffe066', inner: '#ff4d2e', stroke: '#9a3412' }, { hl: 'doubleArc', eye: 'sleepy', mouth: 'wave' }, '🔥', '#ffe8be'),
+        makeTierDef('碧海薄荷', 'Aqua Fin', '#2be6c2', '#43dfb9', { type: 'fins', color: '#a5f3fc', stroke: '#0f766e' }, { hl: 'doubleArc', eye: 'watery', mouth: 'softSmile', bigCheek: true }, '🌊', '#ffcad9'),
+        makeTierDef('樱桃秘药', 'Crimson Witch', '#ff59b8', '#ff7ec4', { type: 'hat', color: '#4c1d95', band: '#ffe066', stroke: '#2e1065' }, { hl: 'doubleArc', eye: 'catSharp', mouth: 'sideSmirk' }, '🧙', '#ffe4f2'),
+        makeTierDef('星月蓝宝', 'Lunar Sapphire', '#6194ff', '#6fa2ff', { type: 'crescent', color: '#fff3a1', stroke: '#925400' }, { hl: 'prism', eye: 'droopySweet', mouth: 'sweetArc' }, '🌙', '#ffd9ec'),
+        makeTierDef('曜阳金晶', 'Solar Elixir', '#ffbe26', '#ffbc38', { type: 'halo', color: '#fff3a1', stroke: '#b45309', orbiter: { count: 1, color: '#fff3a1', speed: 1.6 } }, { hl: 'prism', eye: 'starPupil', mouth: 'bigGrin' }, '☀️', '#ff967d'),
+        makeTierDef('贤者虹冠', 'Philosopher Prism', '#78f5ff', '#88eef2', { type: 'crown', color: '#ffe066', gem: '#ff6ec7', stroke: '#9a5800', orbiter: { count: 2, color: '#ffffff', speed: 1.9 } }, { hl: 'prism', eye: 'prismStar', mouth: 'proudGrin' }, '👑', '#ffd2f0')
+      ]
+    },
+    {
+      id: 'cosmic_genesis',
+      name: { zh: '星际创世', en: 'Cosmic Genesis' },
+      shortName: { zh: '星际', en: 'Cosmic' },
+      tagline: { zh: '从苍星微尘到银河星冕的宇宙演化', en: 'From stardust to galaxy crown' },
+      unlockRule: { type: 'free', value: 0 },
+      supernova: { zh: '创世大爆炸！', en: 'BIG BANG!' },
+      sfxHint: { baseDetune: 35, overtoneWave: 'sine', shimmerGain: 1.25 },
+      tiers: [
+        makeTierDef('苍星微尘', 'Star Dust', '#4cd8ff', '#62d6f5', { type: 'star', color: '#fff7b8', stroke: '#0c5c8a' }, { hl: 'drop', eye: 'dot', mouth: 'smallO' }, '✦', '#d2f4ff'),
+        makeTierDef('炽岩陨石', 'Ember Meteor', '#ff6247', '#ff735c', { type: 'horns', variant: 'meteor', color: '#ffd166', stroke: '#7f1d1d' }, { hl: 'drop', eye: 'coolTilt', mouth: 'smirk' }, '☄️', '#ffcca8'),
+        makeTierDef('极光星云', 'Aurora Wisp', '#47e682', '#6ae08e', { type: 'tentacles', color: '#99f6e4', stroke: '#115e59' }, { hl: 'crescent', eye: 'happyArc', mouth: 'wave' }, '🌌', '#c7ffec'),
+        makeTierDef('黯紫脉冲', 'Pulsar Violet', '#ad70ff', '#b988ff', { type: 'crescent', color: '#e9d5ff', stroke: '#4c1d95' }, { hl: 'crescent', eye: 'starGlint', mouth: 'catW' }, '🌙', '#f0d6ff'),
+        makeTierDef('恒星耀斑', 'Solar Flare', '#ffdc42', '#ffde4f', { type: 'flame', color: '#fff3a1', inner: '#ff5b2e', stroke: '#9a3412', orbiter: { count: 1, color: '#fff3a1', speed: 2.0 } }, { hl: 'crescent', eye: 'bigRound', mouth: 'openHappy' }, '🔥', '#ffb89e'),
+        makeTierDef('冰环土星', 'Ringed Saturn', '#ff62a3', '#ff7fb3', { type: 'ring', color: '#ffe4a8', stroke: '#7e224e' }, { hl: 'doubleArc', eye: 'sleepy', mouth: 'softSmile' }, '🪐', '#ffd8ec'),
+        makeTierDef('幽蓝彗星', 'Halley Comet', '#4c9eff', '#64abff', { type: 'wings', color: '#e0f2fe', stroke: '#1e3a8a' }, { hl: 'doubleArc', eye: 'watery', mouth: 'halfMoon', bigCheek: true }, '🪽', '#ffd4eb'),
+        makeTierDef('量子光帆', 'Quantum Sail', '#30ebb8', '#49e3ba', { type: 'fins', color: '#d0fff4', stroke: '#0f766e' }, { hl: 'doubleArc', eye: 'catSharp', mouth: 'sideSmirk' }, '🛸', '#e0fffa'),
+        makeTierDef('玫瑰类星', 'Rose Quasar', '#ff5b7c', '#ff7490', { type: 'crest', variant: 'quasar', color: '#ffd6e8', stroke: '#881337', orbiter: { count: 1, color: '#ffd6e8', speed: 1.7 } }, { hl: 'prism', eye: 'droopySweet', mouth: 'sweetArc' }, '💫', '#ffe1ec'),
+        makeTierDef('耀日超星', 'Hypernova Sun', '#ffc436', '#ffc547', { type: 'halo', color: '#fff6b8', stroke: '#b45309', orbiter: { count: 2, color: '#fff6b8', speed: 1.5 } }, { hl: 'prism', eye: 'starPupil', mouth: 'bigGrin' }, '🌟', '#ff9b7d'),
+        makeTierDef('银河星冕', 'Galaxy Crown', '#7ef6ff', '#8ef2f7', { type: 'crown', variant: 'galaxy', color: '#a5f3fc', gem: '#ffd166', stroke: '#1e3a8a', orbiter: { count: 2, color: '#a5f3fc', speed: 2.1 } }, { hl: 'prism', eye: 'prismStar', mouth: 'proudGrin' }, '👑', '#dcd6ff')
+      ]
+    },
+    {
+      id: 'nile_sanctum',
+      name: { zh: '尼罗河圣域', en: 'Nile Sanctum' },
+      shortName: { zh: '圣域', en: 'Nile' },
+      tagline: { zh: '圣甲虫至法老金冕的古埃及秘境', en: 'Scarab wings to Pharaoh gold crown' },
+      unlockRule: { type: 'free', value: 0 },
+      supernova: { zh: '拉神耀斑！', en: 'SOLAR RA!' },
+      sfxHint: { baseDetune: -45, overtoneWave: 'triangle', shimmerGain: 1.15 },
+      tiers: [
+        makeTierDef('圣甲虫玉', 'Scarab Gem', '#2ce3c2', '#4be0c0', { type: 'wings', color: '#ffe066', stroke: '#0f5c4e' }, { hl: 'drop', eye: 'dot', mouth: 'smallO' }, '🪲', '#d8fff4'),
+        makeTierDef('尼罗莲苞', 'Nile Lotus', '#ff68a2', '#ff7eae', { type: 'sprout', variant: 'lotus', color: '#ffd6e8', inner: '#72e09b', stroke: '#9d174d' }, { hl: 'drop', eye: 'happyArc', mouth: 'softSmile' }, '🪷', '#ffe4ef'),
+        makeTierDef('沙海弯月', 'Khonsu Moon', '#ffc63b', '#ffca4d', { type: 'crescent', color: '#fff3a1', stroke: '#92400e' }, { hl: 'crescent', eye: 'bigRound', mouth: 'halfMoon' }, '🌙', '#ffdfc2'),
+        makeTierDef('胡狼圣灵', 'Jackal Anubis', '#4d9bff', '#66aaff', { type: 'earsPointy', color: '#273452', inner: '#ffd166', stroke: '#93c5fd' }, { hl: 'crescent', eye: 'coolTilt', mouth: 'smirk' }, '🐺', '#d8e8ff'),
+        makeTierDef('紫晶蛇灵', 'Uraeus Serpent', '#b470ff', '#bf8aff', { type: 'tentacles', color: '#ffd166', stroke: '#4c1d95' }, { hl: 'crescent', eye: 'catSharp', mouth: 'sideSmirk' }, '🐍', '#f0d8ff'),
+        makeTierDef('圣河日轮', 'Nile Sunring', '#72e046', '#89df5c', { type: 'ring', color: '#ffd43b', stroke: '#166534' }, { hl: 'doubleArc', eye: 'starGlint', mouth: 'openHappy' }, '☀️', '#e6ffbf'),
+        makeTierDef('赫利奥焰', 'Sun Brazier', '#ff7c3b', '#ff8c50', { type: 'flame', color: '#ffe066', inner: '#e11d48', stroke: '#7c2d12' }, { hl: 'doubleArc', eye: 'sleepy', mouth: 'wave' }, '🔥', '#ffd8b8'),
+        makeTierDef('哈托尔角', 'Hathor Horns', '#f062d8', '#eb7fd8', { type: 'horns', variant: 'hathor', color: '#ffd43b', inner: '#ff5c5c', stroke: '#78350f' }, { hl: 'doubleArc', eye: 'droopySweet', mouth: 'sweetArc', bigCheek: true }, '✨', '#ffe0f7'),
+        makeTierDef('荷鲁斯眼', 'Eye of Horus', '#3bd8ff', '#5cd6f5', { type: 'crest', variant: 'horus', color: '#ffd43b', inner: '#0f3e6e', stroke: '#78350f', orbiter: { count: 1, color: '#ffe588', speed: 1.5 } }, { hl: 'prism', eye: 'watery', mouth: 'catW' }, '👁️', '#dff6ff'),
+        makeTierDef('法老头巾', 'Pharaoh Nemes', '#ffbc2e', '#ffbf42', { type: 'hat', variant: 'nemes', color: '#1d4ed8', band: '#ffd43b', stroke: '#172554', orbiter: { count: 1, color: '#7cf7ff', speed: 1.6 } }, { hl: 'prism', eye: 'starPupil', mouth: 'bigGrin' }, '🏺', '#ffad8f'),
+        makeTierDef('法老金冕', 'Pharaoh Crown', '#84f7ff', '#91f0f5', { type: 'crown', variant: 'pharaoh', color: '#ffd43b', gem: '#ff4d6d', stroke: '#78350f', orbiter: { count: 2, color: '#ffe066', speed: 1.8 } }, { hl: 'prism', eye: 'prismStar', mouth: 'proudGrin' }, '👑', '#ffe8a3')
+      ]
+    }
   ];
 
-  const tierName = (i) => tr().tiers[i] || TIERS[i].name;
+  const DEFAULT_PACK_ID = EVOLUTION_PACKS[0].id;
+  const EVOLUTION_PACK_MAP = new Map(EVOLUTION_PACKS.map((p) => [p.id, p]));
+  let activePackId = DEFAULT_PACK_ID;
+  const tierSpecCache = new Array(TIERS_PHYS.length);
+  let tierSpecCacheKey = '';
+
+  function getActivePack() {
+    return EVOLUTION_PACK_MAP.get(activePackId) || EVOLUTION_PACKS[0];
+  }
+
+  function rebuildTierSpecCache(force = false) {
+    const pack = getActivePack();
+    const key = `${pack.id}:${theme}`;
+    if (!force && tierSpecCacheKey === key) return;
+    const retro = theme === 'retro';
+    for (let i = 0; i < TIERS_PHYS.length; i++) {
+      const phys = TIERS_PHYS[i];
+      const td = pack.tiers[i];
+      const activePal = retro ? td.paletteRetro : td.paletteDark;
+      tierSpecCache[i] = {
+        tier: i,
+        r: phys.r,
+        pts: phys.pts,
+        prismatic: Boolean(phys.prismatic),
+        auraScale: DARK_AURA_SCALE[i],
+        name: td.name,
+        hi: td.paletteDark.hi,
+        mid: td.paletteDark.mid,
+        lo: td.paletteDark.lo,
+        retroHi: td.paletteRetro.hi,
+        retroMid: td.paletteRetro.mid,
+        retroLo: td.paletteRetro.lo,
+        activeHi: activePal.hi,
+        activeMid: activePal.mid,
+        activeLo: activePal.lo,
+        glow: td.glow,
+        cheek: td.cheek,
+        silhouette: td.silhouette,
+        badge: td.badge || '',
+        face: td.face
+      };
+    }
+    tierSpecCacheKey = key;
+  }
+
+  rebuildTierSpecCache(true);
+
+  function getTierSpec(i) {
+    if (!tierSpecCache[i]) rebuildTierSpecCache(true);
+    return tierSpecCache[Math.max(0, Math.min(TIERS_PHYS.length - 1, i | 0))];
+  }
+
+  const tierName = (i) => {
+    const s = getTierSpec(i);
+    return s.name[lang] || s.name.en;
+  };
+
+  const formatSupernova = (pts) => {
+    const p = getActivePack();
+    return `${p.supernova[lang] || p.supernova.en} +${pts}`;
+  };
+
+  function validateAllPacks() {
+    const report = [];
+    let allOk = true;
+    for (const pack of EVOLUTION_PACKS) {
+      const packRes = { id: pack.id, ok: true, dark: null, retro: null, silhouettesOk: true, failures: [] };
+      if (!Array.isArray(pack.tiers) || pack.tiers.length !== TIERS_PHYS.length) {
+        packRes.ok = false;
+        packRes.failures.push('tiers length !== 11');
+        allOk = false;
+        report.push(packRes);
+        continue;
+      }
+      if (pack.tiers[0].silhouette.type === pack.tiers[1].silhouette.type) {
+        packRes.silhouettesOk = false;
+        packRes.ok = false;
+        packRes.failures.push('T0 and T1 silhouette type match');
+      }
+      for (let i = 0; i < pack.tiers.length - 1; i++) {
+        if (pack.tiers[i].silhouette.type === pack.tiers[i + 1].silhouette.type) {
+          packRes.silhouettesOk = false;
+          packRes.ok = false;
+          packRes.failures.push(`T${i}-T${i + 1} duplicate silhouette ${pack.tiers[i].silhouette.type}`);
+        }
+      }
+      for (const mode of ['dark', 'retro']) {
+        const bg = mode === 'dark' ? '#0f1024' : '#1d3229';
+        const minC = mode === 'dark' ? 3.0 : 2.8;
+        const mids = pack.tiers.map((t) => mode === 'dark' ? t.paletteDark.mid : t.paletteRetro.mid);
+        const hsls = mids.map((m) => rgbToHsl(...hexToRgb(m)));
+        let minContrast = 999;
+        let minAdjDH = 999;
+        let minAdjDL = 999;
+        let minT04DH = 999;
+        let minSlime03DH = 999;
+        const modeFails = [];
+        for (let i = 0; i < mids.length; i++) {
+          const c = contrastRatio(mids[i], bg);
+          if (c < minContrast) minContrast = c;
+          if (c < minC) modeFails.push(`T${i} contrast ${c.toFixed(2)} < ${minC}`);
+          if (i < mids.length - 1) {
+            const dh = hueDist(hsls[i].h, hsls[i + 1].h);
+            const dl = Math.abs(hsls[i].l - hsls[i + 1].l);
+            if (dh < minAdjDH) minAdjDH = dh;
+            if (dl < minAdjDL) minAdjDL = dl;
+            if (pack.id === 'slime_alchemy' && i < 3) {
+              if (dh < minSlime03DH) minSlime03DH = dh;
+              if (dh < 45) modeFails.push(`slime T${i}-T${i + 1} dH=${dh.toFixed(1)} < 45`);
+            }
+            if (dh < 35 && dl < 18) modeFails.push(`T${i}-T${i + 1} dH=${dh.toFixed(1)} dL=${dl.toFixed(1)}`);
+          }
+        }
+        for (let i = 0; i <= 4; i++) {
+          for (let j = i + 1; j <= 4; j++) {
+            const dh = hueDist(hsls[i].h, hsls[j].h);
+            const dl = Math.abs(hsls[i].l - hsls[j].l);
+            if (dh < minT04DH) minT04DH = dh;
+            if (dh < 28 && dl < 16) modeFails.push(`T${i}-T${j} dH=${dh.toFixed(1)} dL=${dl.toFixed(1)}`);
+          }
+        }
+        packRes[mode] = {
+          minContrast: Number(minContrast.toFixed(2)),
+          minAdjDH: Number(minAdjDH.toFixed(1)),
+          minAdjDL: Number(minAdjDL.toFixed(1)),
+          minT04DH: Number(minT04DH.toFixed(1)),
+          minSlime03DH: pack.id === 'slime_alchemy' ? Number(minSlime03DH.toFixed(1)) : null,
+          ok: modeFails.length === 0,
+          failures: modeFails
+        };
+        if (modeFails.length > 0) {
+          packRes.ok = false;
+          packRes.failures.push(...modeFails.map((f) => `${mode}: ${f}`));
+        }
+      }
+      if (!packRes.ok) allOk = false;
+      report.push(packRes);
+    }
+    return { ok: allOk, packs: report };
+  }
 
   // Pentatonic C-major scale across 3 octaves (Hz)
   const PENTATONIC = [
@@ -2969,6 +3611,7 @@
   const stageChipBtn = document.getElementById('stageChipBtn');
   const modeStageBtn = document.getElementById('modeStageBtn');
   const modeEndlessBtn = document.getElementById('modeEndlessBtn');
+  const packBtn = document.getElementById('packBtn');
   const lbBtn = document.getElementById('lbBtn');
   const canvas = document.getElementById('gameCanvas');
   const ctx = canvas.getContext('2d');
@@ -3051,6 +3694,14 @@
   const confirmBodyEl = document.getElementById('confirmBody');
   const confirmCancelBtn = document.getElementById('confirmCancelBtn');
   const confirmOkBtn = document.getElementById('confirmOkBtn');
+  const packOverlay = document.getElementById('packOverlay');
+  const packModalTitleEl = document.getElementById('packModalTitle');
+  const packProgressPillEl = document.getElementById('packProgressPill');
+  const packCloseBtn = document.getElementById('packCloseBtn');
+  const packTabsEl = document.getElementById('packTabs');
+  const packTaglineEl = document.getElementById('packTagline');
+  const codexGridEl = document.getElementById('codexGrid');
+  const codexDetailEl = document.getElementById('codexDetail');
   const hintLineEl = document.getElementById('hintLine');
 
   // Crisp DPR & CSS-synced canvas setup (resilient to context loss, resize, orientation & DPR changes)
@@ -3175,26 +3826,27 @@
     else if (dprMediaQuery.addListener) dprMediaQuery.addListener(onDprMediaChange);
   }
 
-  // Build evolution strip dots
-  const evoDots = TIERS.map((t, i) => {
+  // Build evolution strip dots (styled dynamically by active pack & theme)
+  const evoDots = TIERS_PHYS.map(() => {
     const dot = document.createElement('span');
     dot.className = 'evo-dot';
-    if (t.prismatic) {
-      dot.style.background = 'conic-gradient(#ff6bb5, #ffd166, #4ef2c9, #69a7ff, #c084fc, #ff6bb5)';
-      dot.style.color = '#a8e6ff';
-    } else {
-      dot.style.background = `radial-gradient(circle at 32% 30%, ${t.hi}, ${t.mid} 55%, ${t.lo})`;
-      dot.style.color = t.mid;
-    }
     evoStripEl.appendChild(dot);
     return dot;
   });
 
   function updateEvoStrip() {
     evoDots.forEach((dot, i) => {
+      const s = getTierSpec(i);
+      if (s.prismatic) {
+        dot.style.background = 'conic-gradient(#ff6bb5, #ffd166, #4ef2c9, #69a7ff, #c084fc, #ff6bb5)';
+        dot.style.color = '#a8e6ff';
+      } else {
+        dot.style.background = `radial-gradient(circle at 32% 30%, ${s.activeHi}, ${s.activeMid} 55%, ${s.activeLo})`;
+        dot.style.color = s.activeMid;
+      }
       dot.classList.toggle('unlocked', i <= maxTier);
       dot.classList.toggle('max', i === maxTier);
-      dot.title = `T${i + 1}: ${tierName(i)} (+${TIERS[i].pts})`;
+      dot.title = `T${i + 1}: ${tierName(i)} (+${s.pts})`;
     });
   }
 
@@ -3239,6 +3891,7 @@
   function applyButtonTitles() {
     const t = tr();
     const isTouch = inputMode === 'touch';
+    packBtn.title = isTouch ? t.packBtnTitleTouch : t.packBtnTitle;
     langBtn.title = isTouch ? t.langTitleTouch : t.langTitle;
     soundBtn.title = isTouch ? t.soundTitleTouch : t.soundTitle;
     restartBtn.title = isTouch ? t.restartTitleTouch : t.restartTitle;
@@ -3404,6 +4057,8 @@
     movesLabelEl.textContent = t.moves;
     nextLabelEl.textContent = t.next;
     nextBoxEl.title = t.nextTitle;
+    packBtn.setAttribute('aria-label', t.packTitle);
+    packModalTitleEl.textContent = t.packTitle;
     lbBtn.title = t.lbBtnTitle;
     lbTitleEl.textContent = t.lbTitle;
     lbGlobalBannerEl.textContent = `🌐 ${t.lbGlobal}`;
@@ -3452,6 +4107,7 @@
     }
     if (stageSelectOverlay.classList.contains('show')) renderStageSelectGrid();
     if (leaderboardOverlay.classList.contains('show')) renderLeaderboard();
+    if (packOverlay.classList.contains('show')) renderPackModal();
   }
 
   function toggleLanguage() {
@@ -3593,16 +4249,18 @@
       strike(2550 + tier * 65, 0.09, 0.026, 'triangle', 1180, 0.0015);
 
       // Direct pentatonic/chromatic climb up to combo 12, then Shepard octave crossfade above 12
+      const sfxHint = getActivePack().sfxHint || { baseDetune: 0, overtoneWave: 'triangle', shimmerGain: 1 };
+      const detuneMul = Math.pow(2, (sfxHint.baseDetune || 0) / 1200);
       const safeCombo = Math.max(1, combo);
       const phase = ((safeCombo - 1) % 12) / 12;
       const feverBoost = feverTimer > 0 ? 1.05 : 1;
-      const freq = 293.66 * Math.pow(2, phase) * feverBoost;
+      const freq = 293.66 * Math.pow(2, phase) * feverBoost * detuneMul;
       const angle = safeCombo <= 12 ? Math.PI / 2 : phase * (Math.PI / 2);
       const low = Math.sin(angle);
       const high = Math.cos(angle);
       strike(freq, 0.15 * low, 0.34, 'sine', 0, 0.005);
-      strike(freq * 2, 0.145 * high + 0.042 * low, 0.30, 'triangle', 0, 0.005);
-      strike(freq * 4, 0.032 * high, 0.22, 'sine', 0, 0.004);
+      strike(freq * 2, 0.145 * high + 0.042 * low, 0.30, sfxHint.overtoneWave || 'triangle', 0, 0.005);
+      strike(freq * 4, 0.032 * high * (sfxHint.shimmerGain ?? 1), 0.22, 'sine', 0, 0.004);
 
       // T4+ low-frequency punch (145Hz -> 42Hz)
       if (tier >= 3 || isSupernova) {
@@ -4151,7 +4809,7 @@
         score,
         stars: clampInt(r.stars, 0, 3, 0),
         cleared: Boolean(r.cleared),
-        maxTier: clampInt(r.maxTier, 0, TIERS.length - 1, 0),
+        maxTier: clampInt(r.maxTier, 0, TIERS_PHYS.length - 1, 0),
         maxCombo: clampInt(r.maxCombo, 1, 9999, 1),
         dropCount: clampInt(r.dropCount, 0, 999999, 0),
         durationMs: clampInt(r.durationMs, 0, 86400000, 0),
@@ -4177,7 +4835,7 @@
       score: clampInt(Math.round(Number(src.score) || 0), 0, 999999999, 0),
       stars: clampInt(src.stars, 0, 3, 0),
       cleared: Boolean(src.cleared),
-      maxTier: clampInt(src.maxTier, 0, TIERS.length - 1, 0),
+      maxTier: clampInt(src.maxTier, 0, TIERS_PHYS.length - 1, 0),
       maxCombo: clampInt(src.maxCombo, 1, 9999, 1),
       dropCount: clampInt(src.dropCount, 0, 999999, 0),
       durationMs: clampInt(Math.round(Number(src.durationMs) || 0), 0, 86400000, 0),
@@ -4186,6 +4844,59 @@
       clientVersion: typeof src.clientVersion === 'string' ? src.clientVersion : CLIENT_VERSION,
       endedAt: typeof src.endedAt === 'string' ? src.endedAt : new Date().toISOString()
     };
+  }
+
+  function sanitizePackState(parsed) {
+    let healed = false;
+    const rawPackId = parsed && typeof parsed.packId === 'string' ? parsed.packId : DEFAULT_PACK_ID;
+    const packId = EVOLUTION_PACK_MAP.has(rawPackId) ? rawPackId : DEFAULT_PACK_ID;
+    if (parsed && parsed.packId !== undefined && packId !== parsed.packId) healed = true;
+
+    const unlockedSet = new Set();
+    for (const p of EVOLUTION_PACKS) {
+      if (p.unlockRule && p.unlockRule.type === 'free') unlockedSet.add(p.id);
+    }
+    if (parsed && Array.isArray(parsed.unlockedPacks)) {
+      for (const id of parsed.unlockedPacks) {
+        if (typeof id === 'string' && EVOLUTION_PACK_MAP.has(id)) unlockedSet.add(id);
+        else healed = true;
+      }
+    } else if (parsed && parsed.unlockedPacks !== undefined) {
+      healed = true;
+    }
+
+    const packTrials = {};
+    if (parsed && parsed.packTrials && typeof parsed.packTrials === 'object' && !Array.isArray(parsed.packTrials)) {
+      for (const [k, v] of Object.entries(parsed.packTrials)) {
+        const ts = Number(v);
+        if (EVOLUTION_PACK_MAP.has(k) && Number.isFinite(ts) && ts > 0) {
+          packTrials[k] = Math.floor(ts);
+        } else {
+          healed = true;
+        }
+      }
+    } else if (parsed && parsed.packTrials !== undefined) {
+      healed = true;
+    }
+
+    const discoveredTiers = {};
+    const rawDisc = (parsed && parsed.discoveredTiers && typeof parsed.discoveredTiers === 'object' && !Array.isArray(parsed.discoveredTiers))
+      ? parsed.discoveredTiers
+      : null;
+    if (parsed && parsed.discoveredTiers !== undefined && !rawDisc) healed = true;
+    for (const p of EVOLUTION_PACKS) {
+      const rawMask = rawDisc ? rawDisc[p.id] : 0;
+      const mask = clampInt(rawMask, 0, FULL_DISCOVERY_MASK, 0);
+      if (rawDisc && rawDisc[p.id] !== undefined && mask !== rawMask) healed = true;
+      discoveredTiers[p.id] = mask;
+    }
+    if (rawDisc) {
+      for (const k of Object.keys(rawDisc)) {
+        if (!EVOLUTION_PACK_MAP.has(k)) healed = true;
+      }
+    }
+
+    return { packId, unlockedPacks: Array.from(unlockedSet), packTrials, discoveredTiers, healed };
   }
 
   function loadOrMigrateProfile() {
@@ -4202,12 +4913,14 @@
           const endlessBest = clampInt(parsed.endlessBest, 0, 999999999, 0);
           const stageRes = sanitizeStageMap(parsed.stages);
           const runsRes = sanitizeRunsList(parsed.runs, parsed.playerId);
+          const packRes = sanitizePackState(parsed);
           if (
             unlockedStage !== parsed.unlockedStage ||
             lastStageId !== parsed.lastStageId ||
             endlessBest !== parsed.endlessBest ||
             stageRes.healed ||
             runsRes.healed ||
+            packRes.healed ||
             !Array.isArray(parsed.pendingSync)
           ) {
             dirty = true;
@@ -4222,6 +4935,10 @@
             stages: stageRes.clean,
             runs: runsRes.clean,
             pendingSync: Array.isArray(parsed.pendingSync) ? parsed.pendingSync.filter((x) => x && typeof x === 'object') : [],
+            packId: packRes.packId,
+            unlockedPacks: packRes.unlockedPacks,
+            packTrials: packRes.packTrials,
+            discoveredTiers: packRes.discoveredTiers,
             migratedFromLegacy: Boolean(parsed.migratedFromLegacy),
             updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : new Date().toISOString()
           };
@@ -4234,6 +4951,7 @@
     }
 
     if (!p) {
+      const packDefaults = sanitizePackState({});
       p = {
         schemaVersion: 1,
         playerId: genId('plr'),
@@ -4244,6 +4962,10 @@
         stages: {},
         runs: [],
         pendingSync: [],
+        packId: packDefaults.packId,
+        unlockedPacks: packDefaults.unlockedPacks,
+        packTrials: packDefaults.packTrials,
+        discoveredTiers: packDefaults.discoveredTiers,
         migratedFromLegacy: legacyBest > 0,
         updatedAt: new Date().toISOString()
       };
@@ -4497,7 +5219,7 @@
 
     for (let i = 0; i < tiers.length; i++) {
       const t = tiers[i];
-      const d = TIERS[t].r * 2;
+      const d = TIERS_PHYS[t].r * 2;
       if (row1.length === 0 || sumW + gap + d <= maxW) {
         row1.push(t);
         sumW += (row1.length === 1 ? d : gap + d);
@@ -4507,11 +5229,11 @@
     }
 
     const placed = [];
-    const row1Total = row1.reduce((acc, t, idx) => acc + TIERS[t].r * 2 + (idx > 0 ? gap : 0), 0);
+    const row1Total = row1.reduce((acc, t, idx) => acc + TIERS_PHYS[t].r * 2 + (idx > 0 ? gap : 0), 0);
     let cx = (W - row1Total) * 0.5;
     for (let i = 0; i < row1.length; i++) {
       const t = row1[i];
-      const r = TIERS[t].r;
+      const r = TIERS_PHYS[t].r;
       const x = cx + r;
       const y = H - r;
       placed.push({ x, y, tier: t, r });
@@ -4524,7 +5246,7 @@
       const startX = (W - span) * 0.5;
       for (let i = 0; i < row2.length; i++) {
         const t = row2[i];
-        const r = TIERS[t].r;
+        const r = TIERS_PHYS[t].r;
         const x = row2.length === 1
           ? W * 0.5
           : startX + (span * i) / (row2.length - 1);
@@ -4548,6 +5270,8 @@
   // Game state
   const MAX_SPEED = 1180;
   let profile = loadOrMigrateProfile();
+  activePackId = profile.packId;
+  rebuildTierSpecCache(true);
   let gameMode = 'stage'; // Owner decision #2: default boot = Stage Mode Level 1
   let currentStageId = clampInt(profile.lastStageId, 1, profile.unlockedStage, 1);
   let currentStage = getStageConfig(currentStageId);
@@ -4564,9 +5288,10 @@
   let clearStepIdx = 0;
   let stageClearCommitted = false;
   let failReason = 'moves';
-  let activeOverlay = null; // null | 'result' | 'stages' | 'lb' | 'confirm'
+  let activeOverlay = null; // null | 'result' | 'stages' | 'lb' | 'confirm' | 'pack'
   let pendingModeSwitch = null;
   let lbActiveTab = 'stage';
+  let selectedCodexTier = 0;
 
   let bodies = [];
   let particles = [];
@@ -4838,10 +5563,47 @@
     }));
   }
 
+  function isPackUnlocked(packId) {
+    const pack = EVOLUTION_PACK_MAP.get(packId);
+    if (!pack) return false;
+    if (pack.unlockRule && pack.unlockRule.type === 'free') return true;
+    if (Array.isArray(profile.unlockedPacks) && profile.unlockedPacks.includes(packId)) return true;
+    const trialEnd = profile.packTrials && profile.packTrials[packId];
+    return Number.isFinite(trialEnd) && trialEnd > Date.now();
+  }
+
+  function isTierDiscovered(packId, tier) {
+    const mask = clampInt(profile.discoveredTiers?.[packId], 0, FULL_DISCOVERY_MASK, 0);
+    return (mask & (1 << tier)) !== 0;
+  }
+
+  function countDiscoveredTiers(packId) {
+    let mask = clampInt(profile.discoveredTiers?.[packId], 0, FULL_DISCOVERY_MASK, 0);
+    let count = 0;
+    while (mask > 0) {
+      count += mask & 1;
+      mask >>= 1;
+    }
+    return count;
+  }
+
+  function markTierDiscovered(tier, packId = activePackId) {
+    if (!EVOLUTION_PACK_MAP.has(packId)) return false;
+    const t = clampInt(tier, 0, TIERS_PHYS.length - 1, -1);
+    if (t < 0) return false;
+    const prev = clampInt(profile.discoveredTiers?.[packId], 0, FULL_DISCOVERY_MASK, 0);
+    const next = prev | (1 << t);
+    if (next === prev) return false;
+    profile.discoveredTiers[packId] = next;
+    saveProfile(profile);
+    if (packOverlay.classList.contains('show')) renderPackModal();
+    return true;
+  }
+
   function getPreviewRadius(tier, kind) {
     if (kind === 'wild_low') return 23;
     if (kind === 'wild_high') return 26;
-    return TIERS[tier].r;
+    return TIERS_PHYS[tier].r;
   }
 
   function clampAim(x, tier = currentTier, kind = currentKind) {
@@ -5131,7 +5893,7 @@
   }
 
   function spawnBurst(x, y, tier, count, isSupernova = false, customRainbow = false) {
-    const t = TIERS[tier];
+    const t = getTierSpec(tier);
     const effCount = prefersReducedMotion ? Math.max(4, Math.round(count * 0.35)) : count;
     for (let i = 0; i < effCount; i++) {
       const a = (Math.PI * 2 * i) / effCount + (Math.random() - 0.5) * 0.45;
@@ -5423,22 +6185,46 @@
         uiDomWrites++;
       }
     } else {
-      guideTier = -1;
       warmUpRetroFire();
     }
 
+    rebuildTierSpecCache(true);
+    guideCacheKey = '';
+    updateEvoStrip();
     updateThemeUI();
     updateComboUI(false, true);
     updateFeverUI(true);
     updateRetroFoot(true);
     if (inputMode !== 'touch') renderHintBar();
     updateSpecialPill();
+    if (packOverlay.classList.contains('show')) renderPackModal();
     if (changed) {
       canvasMetricsDirty = true;
       syncCanvasMetrics(true);
       drawNextPreview();
       if (!ctx.isContextLost?.()) render();
     }
+  }
+
+  function setPack(nextPackId, { persist = true } = {}) {
+    if (!EVOLUTION_PACK_MAP.has(nextPackId) || !isPackUnlocked(nextPackId)) return false;
+    const changed = nextPackId !== activePackId;
+    activePackId = nextPackId;
+    profile.packId = nextPackId;
+    if (persist) saveProfile(profile);
+    rebuildTierSpecCache(true);
+    guideCacheKey = '';
+    updateEvoStrip();
+    drawNextPreview();
+    if (gameOver && (runState === 'GAME_OVER' || runState === 'STAGE_CLEAR' || runState === 'STAGE_FAIL')) {
+      fillResultCommonStats();
+      if (runState === 'GAME_OVER') {
+        goSub.textContent = newBestShown ? tr().goSubBest : tr().goSubHighest(tierName(maxTier));
+      }
+    }
+    if (packOverlay.classList.contains('show')) renderPackModal();
+    if (changed && !ctx.isContextLost?.()) render();
+    return true;
   }
 
   function toggleTheme() {
@@ -5675,6 +6461,7 @@
     triggerSquash(b, 1 / stretch, stretch, 0, Math.min(1.4, p) * 0.08);
     bodies.push(b);
     dropCount++;
+    if (!isWildKind(currentKind)) markTierDiscovered(currentTier);
     if (gameMode === 'stage') {
       movesLeft = Math.max(0, movesLeft - 1);
       if (movesLeft === 0 && score < currentStage.stars[0]) {
@@ -5750,6 +6537,7 @@
     setOverlayVisible(stageSelectOverlay, false);
     setOverlayVisible(leaderboardOverlay, false);
     setOverlayVisible(confirmOverlay, false);
+    setOverlayVisible(packOverlay, false);
     activeOverlay = null;
     pendingModeSwitch = null;
   }
@@ -5759,6 +6547,7 @@
       setOverlayVisible(stageSelectOverlay, false);
       setOverlayVisible(leaderboardOverlay, false);
       setOverlayVisible(confirmOverlay, false);
+      setOverlayVisible(packOverlay, false);
       pendingModeSwitch = null;
     }
     setOverlayVisible(gameOverOverlay, show, show ? playAgainBtn : null);
@@ -5819,6 +6608,7 @@
     setOverlayVisible(gameOverOverlay, false);
     setOverlayVisible(leaderboardOverlay, false);
     setOverlayVisible(confirmOverlay, false);
+    setOverlayVisible(packOverlay, false);
     renderStageSelectGrid();
     setOverlayVisible(stageSelectOverlay, true, stageSelectCloseBtn);
     activeOverlay = 'stages';
@@ -5885,15 +6675,143 @@
     setOverlayVisible(gameOverOverlay, false);
     setOverlayVisible(stageSelectOverlay, false);
     setOverlayVisible(confirmOverlay, false);
+    setOverlayVisible(packOverlay, false);
     setOverlayVisible(leaderboardOverlay, true, lbCloseBtn);
     activeOverlay = 'lb';
     renderLeaderboard();
   }
 
+  function updateCodexDetail() {
+    const t = tr();
+    const s = getTierSpec(selectedCodexTier);
+    const disc = isTierDiscovered(activePackId, selectedCodexTier);
+    codexDetailEl.classList.toggle('locked', !disc);
+    codexDetailEl.textContent = '';
+
+    const mainEl = document.createElement('span');
+    mainEl.className = 'codex-detail-main';
+    mainEl.textContent = disc
+      ? `${s.badge ? s.badge + ' ' : ''}T${selectedCodexTier + 1} · ${tierName(selectedCodexTier)}`
+      : `T${selectedCodexTier + 1} · ???`;
+
+    const metaEl = document.createElement('span');
+    metaEl.className = 'codex-detail-meta';
+    metaEl.textContent = disc ? t.packPts(s.pts) : t.packLockedHint;
+
+    codexDetailEl.appendChild(mainEl);
+    codexDetailEl.appendChild(metaEl);
+  }
+
+  function renderPackModal() {
+    const t = tr();
+    const pack = getActivePack();
+    const focusedTabId = packTabsEl.contains(document.activeElement)
+      ? document.activeElement.dataset.packId
+      : null;
+    const discCount = countDiscoveredTiers(pack.id);
+    packModalTitleEl.textContent = t.packTitle;
+    packProgressPillEl.textContent = t.packDiscovered(discCount, TIERS_PHYS.length);
+    packTaglineEl.textContent = pack.tagline[lang] || pack.tagline.en;
+
+    packTabsEl.textContent = '';
+    for (const p of EVOLUTION_PACKS) {
+      const tab = document.createElement('button');
+      tab.type = 'button';
+      tab.className = 'pack-tab' + (p.id === activePackId ? ' active' : '');
+      tab.setAttribute('role', 'tab');
+      tab.setAttribute('aria-selected', p.id === activePackId ? 'true' : 'false');
+      tab.dataset.packId = p.id;
+      tab.title = p.name[lang] || p.name.en;
+
+      const topRow = document.createElement('span');
+      topRow.className = 'pack-tab-top';
+      const swatch = document.createElement('span');
+      swatch.className = 'pack-swatch';
+      swatch.style.background = isRetro() ? p.tiers[0].paletteRetro.mid : p.tiers[0].paletteDark.mid;
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'pack-tab-name';
+      nameSpan.textContent = p.shortName?.[lang] || p.name[lang] || p.name.en;
+      topRow.appendChild(swatch);
+      topRow.appendChild(nameSpan);
+
+      const meta = document.createElement('span');
+      meta.className = 'pack-tab-meta';
+      meta.textContent = t.packDiscovered(countDiscoveredTiers(p.id), TIERS_PHYS.length);
+
+      tab.appendChild(topRow);
+      tab.appendChild(meta);
+      tab.addEventListener('click', () => {
+        setPack(p.id, { persist: true });
+      });
+      packTabsEl.appendChild(tab);
+      if (focusedTabId && p.id === focusedTabId) {
+        tab.focus({ preventScroll: true });
+      }
+    }
+
+    codexGridEl.textContent = '';
+    for (let i = 0; i < TIERS_PHYS.length; i++) {
+      const disc = isTierDiscovered(pack.id, i);
+      const tile = document.createElement('button');
+      tile.type = 'button';
+      tile.className = 'codex-tile' + (disc ? '' : ' locked') + (i === selectedCodexTier ? ' selected' : '');
+      tile.setAttribute('aria-label', disc ? `T${i + 1} ${tierName(i)}` : `T${i + 1} ${t.packStatusLocked}`);
+
+      const c = document.createElement('canvas');
+      c.className = 'codex-canvas';
+      c.width = 80;
+      c.height = 80;
+      const cg = c.getContext('2d');
+      if (cg) {
+        cg.setTransform(2, 0, 0, 2, 0, 0);
+        drawJelly(cg, 20, 23, 12.2, i, {
+          preview: true,
+          locked: !disc,
+          allowMicroAnim: false
+        });
+      }
+
+      const tierLbl = document.createElement('span');
+      tierLbl.className = 'codex-tier';
+      tierLbl.textContent = `T${i + 1}`;
+
+      const nameLbl = document.createElement('span');
+      nameLbl.className = 'codex-name';
+      nameLbl.textContent = disc ? tierName(i) : '???';
+
+      tile.appendChild(c);
+      tile.appendChild(tierLbl);
+      tile.appendChild(nameLbl);
+      tile.addEventListener('click', () => {
+        selectedCodexTier = i;
+        Array.from(codexGridEl.children).forEach((el, idx) => {
+          el.classList.toggle('selected', idx === selectedCodexTier);
+        });
+        updateCodexDetail();
+      });
+      codexGridEl.appendChild(tile);
+    }
+
+    updateCodexDetail();
+  }
+
+  function openPackModal() {
+    clearInputState();
+    setOverlayVisible(gameOverOverlay, false);
+    setOverlayVisible(stageSelectOverlay, false);
+    setOverlayVisible(leaderboardOverlay, false);
+    setOverlayVisible(confirmOverlay, false);
+    selectedCodexTier = clampInt(maxTier, 0, TIERS_PHYS.length - 1, 0);
+    renderPackModal();
+    setOverlayVisible(packOverlay, true, packCloseBtn);
+    activeOverlay = 'pack';
+  }
+
   function closeModalOverlay() {
-    if (activeOverlay === 'stages' || activeOverlay === 'lb') {
+    if (activeOverlay === 'stages' || activeOverlay === 'lb' || activeOverlay === 'pack') {
       setOverlayVisible(stageSelectOverlay, false);
       setOverlayVisible(leaderboardOverlay, false);
+      setOverlayVisible(packOverlay, false);
       if (
         (runState === 'STAGE_CLEAR' && clearBonusStepsLeft === 0) ||
         runState === 'STAGE_FAIL' ||
@@ -5964,6 +6882,7 @@
       pendingModeSwitch = targetMode;
       setOverlayVisible(stageSelectOverlay, false);
       setOverlayVisible(leaderboardOverlay, false);
+      setOverlayVisible(packOverlay, false);
       setOverlayVisible(confirmOverlay, true, confirmOkBtn);
       activeOverlay = 'confirm';
       return;
@@ -6003,6 +6922,7 @@
       b.wobbleAmp = 0.04;
       b.age = 2.0;
       bodies.push(b);
+      markTierDiscovered(b.tier);
       if (b.tier > maxTier) maxTier = b.tier;
     }
   }
@@ -6110,7 +7030,7 @@
   }
 
   function fillResultCommonStats() {
-    const t = TIERS[maxTier];
+    const t = getTierSpec(maxTier);
     goScore.textContent = String(score);
     goBest.textContent = String(
       gameMode === 'endless'
@@ -6175,7 +7095,7 @@
   function spawnClearFirework(stepIdx) {
     const fx = 54 + Math.random() * (W - 108);
     const fy = 110 + Math.random() * 240;
-    const tierIdx = (stepIdx * 2) % TIERS.length;
+    const tierIdx = (stepIdx * 2) % TIERS_PHYS.length;
     spawnBurst(fx, fy, tierIdx, prefersReducedMotion ? 6 : 14, false, true);
     spawnRing(fx, fy, 8, 96, '#ffe066', 3.5, 0.36);
     spawnCoreFlash(fx, fy, 26, '#fff7cc', 0.12);
@@ -6364,8 +7284,9 @@
     const motionScale = prefersReducedMotion ? 0.3 : 1;
 
     // Tier 10 + Tier 10 => SUPERNOVA! (95ms hitstop + platinum flash + 0.25s slowMo)
-    if (baseTier === TIERS.length - 1) {
+    if (baseTier === TIERS_PHYS.length - 1) {
       supernovaCount++;
+      markTierDiscovered(TIERS_PHYS.length - 1);
       lightPrism();
       const gained = Math.round(2500 * comboMult * feverMult * chargeMult);
       hitstopTimer = Math.max(hitstopTimer, 0.095 * (prefersReducedMotion ? 0.45 : 1));
@@ -6383,7 +7304,7 @@
       spawnRing(mx, my, 20, 320, '#ffffff', 10, 0.54);
       spawnRing(mx, my, 12, 235, '#ffd166', 6, 0.46);
       spawnRing(mx, my, 6, 170, '#7cf7ff', 4, 0.38);
-      addScore(gained, mx, my - 12, tr().supernova(gained), '#fff29c', 24);
+      addScore(gained, mx, my - 12, formatSupernova(gained), '#fff29c', 24);
 
       for (const o of bodies) {
         if (o.dead) continue;
@@ -6403,13 +7324,15 @@
       return null;
     }
 
-    const nt = Math.min(TIERS.length - 1, baseTier + 1);
-    if (nt === TIERS.length - 1) lightPrism();
+    const nt = Math.min(TIERS_PHYS.length - 1, baseTier + 1);
+    markTierDiscovered(baseTier);
+    markTierDiscovered(nt);
+    if (nt === TIERS_PHYS.length - 1) lightPrism();
     if (nt > maxTier) {
       maxTier = nt;
       updateEvoStrip();
       if (nt >= 5) {
-        spawnPopup(mx, my - 46, `${tierName(nt)}!`, TIERS[nt].hi, 18);
+        spawnPopup(mx, my - 46, `${tierName(nt)}!`, getTierSpec(nt).hi, 18);
       }
     }
 
@@ -6465,7 +7388,7 @@
     }
 
     // Tiered hitstop + camDipVel + radial flash + 4-layer zero-blur VFX
-    const t = TIERS[nt];
+    const t = getTierSpec(nt);
     let hs = 0;
     let dip = 42;
     if (nt <= 2) {
@@ -6604,7 +7527,7 @@
               }
               const amt = Math.min(0.36, impact / 1500);
               triggerSquash(b, 1 - amt, 1 + amt, 0, amt * 0.4);
-              if (impact > 180) addWallFlash('left', 0, b.y, isBouncy ? '#5ef2d6' : TIERS[b.tier].hi, impact / 600);
+              if (impact > 180) addWallFlash('left', 0, b.y, isBouncy ? '#5ef2d6' : getTierSpec(b.tier).hi, impact / 600);
             }
             b.vx = -b.vx * wallRest;
           } else if (b.vx < 0) b.vx = 0;
@@ -6624,7 +7547,7 @@
               }
               const amt = Math.min(0.36, impact / 1500);
               triggerSquash(b, 1 - amt, 1 + amt, 0, amt * 0.4);
-              if (impact > 180) addWallFlash('right', W, b.y, isBouncy ? '#5ef2d6' : TIERS[b.tier].hi, impact / 600);
+              if (impact > 180) addWallFlash('right', W, b.y, isBouncy ? '#5ef2d6' : getTierSpec(b.tier).hi, impact / 600);
             }
             b.vx = -b.vx * wallRest;
           } else if (b.vx > 0) b.vx = 0;
@@ -6649,8 +7572,8 @@
               triggerSquash(b, 1 + amt, 1 - amt, 0, amt * 0.45);
               if (impact > 320) {
                 b.impactTimer = 0.28;
-                addWallFlash('bottom', b.x, H, isBouncy ? '#5ef2d6' : TIERS[b.tier].hi, impact / 700);
-                spawnImpactSparks(b.x, H - 2, 0, -1, TIERS[b.tier].hi, 5, 130);
+                addWallFlash('bottom', b.x, H, isBouncy ? '#5ef2d6' : getTierSpec(b.tier).hi, impact / 700);
+                spawnImpactSparks(b.x, H - 2, 0, -1, getTierSpec(b.tier).hi, 5, 130);
               }
               if (!b.slamUsed && b.slamPower > 0.24 && impact > 220) {
                 b.slamUsed = true;
@@ -6706,7 +7629,7 @@
           const pairInfo = evaluatePairMerge(a, b);
           if (pairInfo.canMerge && distSq <= (minD + 1.8) * (minD + 1.8)) {
             if (!mergeSet.has(a.id) && !mergeSet.has(b.id)) {
-              const isSupernovaMerge = pairInfo.baseTier === TIERS.length - 1;
+              const isSupernovaMerge = pairInfo.baseTier === TIERS_PHYS.length - 1;
               const aSlam = !a.slamUsed && a.slamPower > 0.24;
               const bSlam = !b.slamUsed && b.slamPower > 0.24;
               if (aSlam || bSlam) {
@@ -6843,7 +7766,7 @@
             if (impact > 270) {
               a.impactTimer = 0.22;
               b.impactTimer = 0.22;
-              spawnImpactSparks(cx, cy, tx, ty, TIERS[Math.min(a.tier, b.tier)].hi, 5, 140);
+              spawnImpactSparks(cx, cy, tx, ty, getTierSpec(Math.min(a.tier, b.tier)).hi, 5, 140);
               spawnRing(cx, cy, 4, 24 + amt * 45, 'rgba(255,255,255,0.45)', 2, 0.22);
             }
             if (!a.slamUsed && a.slamPower > 0.24 && impact > 180) {
@@ -7724,150 +8647,543 @@
     }
   }
 
-  function drawTierAccessory(g, r, tier, acc, id, omega, allowMicroAnim) {
-    if (acc === 'sprout') {
-      g.fillStyle = '#5eead4';
-      g.strokeStyle = '#0f766e';
-      g.lineWidth = Math.max(1, r * 0.06);
-      g.beginPath();
-      g.ellipse(r * 0.08, -r * 0.84, r * 0.20, r * 0.10, -0.5, 0, Math.PI * 2);
-      g.fill();
-      g.stroke();
-      g.beginPath();
-      g.moveTo(0, -r * 0.72);
-      g.quadraticCurveTo(r * 0.03, -r * 0.84, r * 0.02, -r * 0.9);
-      g.stroke();
-    } else if (acc === 'calyx') {
-      g.fillStyle = '#4ade80';
-      g.beginPath();
-      g.moveTo(-r * 0.28, -r * 0.64);
-      g.lineTo(-r * 0.08, -r * 0.86);
-      g.lineTo(0, -r * 0.70);
-      g.lineTo(r * 0.12, -r * 0.86);
-      g.lineTo(r * 0.28, -r * 0.64);
-      g.closePath();
-      g.fill();
-    } else if (acc === 'bubbles') {
-      const bShift = allowMicroAnim ? Math.sin(time * 3.1 + id) * r * 0.03 : 0;
-      g.fillStyle = 'rgba(255, 255, 255, 0.80)';
-      g.strokeStyle = 'rgba(255, 255, 255, 0.95)';
-      g.lineWidth = Math.max(0.8, r * 0.025);
-      g.beginPath();
-      g.arc(r * 0.50, -r * 0.42 + bShift, r * 0.095, 0, Math.PI * 2);
-      g.fill();
-      g.stroke();
-      g.beginPath();
-      g.arc(r * 0.36, -r * 0.58 - bShift * 0.6, r * 0.06, 0, Math.PI * 2);
-      g.fill();
-      g.stroke();
-    } else if (acc === 'zigGlint') {
-      g.strokeStyle = 'rgba(255, 255, 255, 0.92)';
-      g.lineWidth = Math.max(1.6, r * 0.065);
-      g.lineCap = 'round';
+  // 16 reusable parameterized Canvas 2D silhouette primitives (zero blur filter, dual-theme dark/retro)
+  function drawSilhouetteOrbiter(g, r, orbCfg, opts) {
+    if (!orbCfg || !orbCfg.count || opts.guide || opts.locked) return;
+    const count = Math.max(1, Math.min(3, orbCfg.count | 0));
+    const speed = orbCfg.speed || 1.6;
+    const frozen = prefersReducedMotion || opts.preview || opts.allowMicroAnim === false;
+    const phase = frozen ? 0.55 : (time * speed + (opts.id || 0) * 1.1);
+    const orbitR = r * 1.24;
+    const dotR = Math.max(1.8, r * (opts.preview ? 0.14 : 0.085));
+    const col = orbCfg.color || '#fff3a1';
+    for (let i = 0; i < count; i++) {
+      const a = phase + (i * Math.PI * 2) / count;
+      const ox = Math.cos(a) * orbitR;
+      const oy = Math.sin(a) * orbitR * 0.42 - r * 0.18;
+      if (isRetro() && !opts.forceDarkStyle) {
+        g.fillStyle = '#262033';
+        g.beginPath();
+        g.arc(ox, oy, dotR + 0.9, 0, Math.PI * 2);
+        g.fill();
+      }
+      drawStar(g, ox, oy, dotR * 1.35, a * 0.6, col);
+    }
+  }
+
+  function silStyle(g, cfg, opts, defaultFill, defaultStroke) {
+    const retro = opts.retroStyle ?? (isRetro() && !opts.forceDarkStyle);
+    if (opts.locked) {
+      g.fillStyle = retro ? '#a39b8c' : '#3a4263';
+      g.strokeStyle = retro ? '#5f594d' : '#63709c';
+      return { lw: Math.max(1.0, opts.lw || 1.2), retro, locked: true, inner: retro ? '#8c8476' : '#2a304d' };
+    }
+    const fill = cfg.color || defaultFill;
+    const stroke = retro ? '#262033' : (cfg.stroke || defaultStroke);
+    g.fillStyle = fill;
+    g.strokeStyle = stroke;
+    return { lw: Math.max(1.0, (opts.lw || 1.2) * (retro ? 1.15 : 1.0)), retro, locked: false, inner: cfg.inner || fill };
+  }
+
+  const SILHOUETTE_RENDERERS = {
+    earsPointy(g, r, cfg, layer, opts, sway) {
+      if (layer !== 'back') return;
+      const st = silStyle(g, cfg, { ...opts, lw: r * 0.048 }, '#273452', '#0f172a');
+      g.lineWidth = st.lw;
+      g.lineJoin = 'round';
+      for (const dir of [-1, 1]) {
+        g.save();
+        g.translate(dir * r * 0.42, -r * 0.62);
+        g.rotate(dir * (0.20 + sway * 0.06));
+        g.beginPath();
+        g.moveTo(-dir * r * 0.20, r * 0.16);
+        g.lineTo(dir * r * 0.04, -r * 0.52);
+        g.lineTo(dir * r * 0.24, r * 0.10);
+        g.closePath();
+        g.fill();
+        g.stroke();
+        if (!st.locked) {
+          g.fillStyle = st.inner;
+          g.beginPath();
+          g.moveTo(-dir * r * 0.08, r * 0.06);
+          g.lineTo(dir * r * 0.03, -r * 0.30);
+          g.lineTo(dir * r * 0.12, r * 0.04);
+          g.closePath();
+          g.fill();
+          g.fillStyle = cfg.color || '#273452';
+        }
+        g.restore();
+      }
+    },
+    earsRound(g, r, cfg, layer, opts, sway) {
+      if (layer !== 'back') return;
+      const st = silStyle(g, cfg, { ...opts, lw: r * 0.05 }, '#9ee0ff', '#0e4c8a');
+      g.lineWidth = st.lw;
+      for (const dir of [-1, 1]) {
+        const ex = dir * r * 0.58;
+        const ey = -r * 0.68 + sway * r * 0.02 * dir;
+        g.beginPath();
+        g.arc(ex, ey, r * 0.29, 0, Math.PI * 2);
+        g.fill();
+        g.stroke();
+        if (!st.locked) {
+          g.fillStyle = st.inner;
+          g.beginPath();
+          g.arc(ex, ey, r * 0.14, 0, Math.PI * 2);
+          g.fill();
+          g.fillStyle = cfg.color || '#9ee0ff';
+        }
+      }
+    },
+    earsLong(g, r, cfg, layer, opts, sway) {
+      if (layer !== 'back') return;
+      const st = silStyle(g, cfg, { ...opts, lw: r * 0.048 }, '#d4ff9c', '#2c7a1f');
+      g.lineWidth = st.lw;
+      for (const dir of [-1, 1]) {
+        g.save();
+        g.translate(dir * r * 0.38, -r * 0.72);
+        g.rotate(dir * (0.28 + sway * 0.07));
+        g.beginPath();
+        g.ellipse(0, -r * 0.28, r * 0.17, r * 0.36, 0, 0, Math.PI * 2);
+        g.fill();
+        g.stroke();
+        if (!st.locked) {
+          g.fillStyle = st.inner;
+          g.beginPath();
+          g.ellipse(0, -r * 0.26, r * 0.08, r * 0.22, 0, 0, Math.PI * 2);
+          g.fill();
+          g.fillStyle = cfg.color || '#d4ff9c';
+        }
+        g.restore();
+      }
+    },
+    horns(g, r, cfg, layer, opts) {
+      if (layer !== 'front') return;
+      const st = silStyle(g, cfg, { ...opts, lw: r * 0.045 }, '#f3d9ff', '#581c87');
+      g.lineWidth = st.lw;
+      g.lineJoin = 'round';
+      if (cfg.variant === 'hathor') {
+        for (const dir of [-1, 1]) {
+          g.beginPath();
+          g.moveTo(dir * r * 0.16, -r * 0.72);
+          g.quadraticCurveTo(dir * r * 0.56, -r * 0.88, dir * r * 0.36, -r * 1.24);
+          g.quadraticCurveTo(dir * r * 0.30, -r * 0.90, dir * r * 0.06, -r * 0.76);
+          g.closePath();
+          g.fill();
+          g.stroke();
+        }
+        if (!st.locked) {
+          g.fillStyle = st.inner || '#ff5c5c';
+          g.beginPath();
+          g.arc(0, -r * 0.98, r * 0.18, 0, Math.PI * 2);
+          g.fill();
+          g.stroke();
+        }
+      } else if (cfg.variant === 'meteor') {
+        for (const dir of [-1, 1]) {
+          g.beginPath();
+          g.moveTo(dir * r * 0.22, -r * 0.66);
+          g.lineTo(dir * r * 0.56, -r * 1.02);
+          g.lineTo(dir * r * 0.52, -r * 0.72);
+          g.lineTo(dir * r * 0.42, -r * 0.56);
+          g.closePath();
+          g.fill();
+          g.stroke();
+        }
+      } else {
+        for (const dir of [-1, 1]) {
+          g.beginPath();
+          g.moveTo(dir * r * 0.26, -r * 0.62);
+          g.quadraticCurveTo(dir * r * 0.48, -r * 0.86, dir * r * 0.42, -r * 1.08);
+          g.quadraticCurveTo(dir * r * 0.58, -r * 0.82, dir * r * 0.52, -r * 0.54);
+          g.closePath();
+          g.fill();
+          g.stroke();
+        }
+      }
+    },
+    crown(g, r, cfg, layer, opts, sway) {
+      if (layer !== 'front') return;
+      const st = silStyle(g, cfg, { ...opts, lw: r * 0.045 }, '#ffe066', '#9a5800');
+      const cy = -r * 0.74;
+      const cw = r * 0.34;
+      const ch = r * 0.24;
+      g.lineWidth = st.lw;
       g.lineJoin = 'round';
       g.beginPath();
-      g.moveTo(r * 0.34, -r * 0.58);
-      g.lineTo(r * 0.50, -r * 0.46);
-      g.lineTo(r * 0.38, -r * 0.34);
-      g.lineTo(r * 0.54, -r * 0.22);
-      g.stroke();
-    } else if (acc === 'ahoge') {
-      const sway = allowMicroAnim ? Math.max(-0.35, Math.min(0.35, Math.sin(time * 4.5 + id) * 0.1 + omega * 0.03)) : 0;
-      g.save();
-      g.translate(0, -r * 0.72);
-      g.rotate(sway);
-      g.strokeStyle = '#d9ff8f';
-      g.lineWidth = Math.max(2, r * 0.065);
-      g.lineCap = 'round';
-      g.beginPath();
-      g.moveTo(0, 0);
-      g.quadraticCurveTo(r * 0.06, -r * 0.24, r * 0.24, -r * 0.16);
-      g.stroke();
-      g.restore();
-    } else if (acc === 'iceDiamond') {
-      g.fillStyle = 'rgba(235, 255, 255, 0.92)';
-      g.strokeStyle = '#0d9488';
-      g.lineWidth = Math.max(1, r * 0.03);
-      const dy = -r * 0.42;
-      const ds = r * 0.125;
-      g.beginPath();
-      g.moveTo(0, dy - ds);
-      g.lineTo(ds * 0.8, dy);
-      g.lineTo(0, dy + ds);
-      g.lineTo(-ds * 0.8, dy);
+      g.moveTo(-cw, cy + ch * 0.55);
+      g.lineTo(-cw * 1.18, cy - ch * 0.48);
+      g.lineTo(-cw * 0.42, cy + ch * 0.04);
+      g.lineTo(0, cy - ch * (cfg.variant === 'pharaoh' ? 1.12 : 0.82));
+      g.lineTo(cw * 0.42, cy + ch * 0.04);
+      g.lineTo(cw * 1.18, cy - ch * 0.48);
+      g.lineTo(cw, cy + ch * 0.55);
       g.closePath();
       g.fill();
       g.stroke();
-    } else if (acc === 'waterDrop') {
-      // Positioned on left cheek-temple away from the top-left specular highlight and right-side danger sweat drop
-      g.fillStyle = '#bae6fd';
-      g.strokeStyle = '#0369a1';
-      g.lineWidth = Math.max(1.2, r * 0.03);
-      const dx = -r * 0.58;
-      const dy = r * 0.02;
+      if (!st.locked) {
+        g.fillStyle = cfg.gem || '#ff6ec7';
+        g.beginPath();
+        g.arc(0, cy + ch * 0.05, Math.max(1.4, r * 0.065), 0, Math.PI * 2);
+        g.fill();
+        if (cfg.variant === 'galaxy') {
+          drawStar(g, 0, cy - ch * 0.82, r * (0.10 + Math.abs(sway) * 0.02), sway * 0.5, '#ffffff');
+        } else if (cfg.variant === 'pharaoh') {
+          g.fillStyle = '#fff59d';
+          g.beginPath();
+          g.arc(0, cy - ch * 0.92, r * 0.075, 0, Math.PI * 2);
+          g.fill();
+          g.stroke();
+        }
+      }
+    },
+    hat(g, r, cfg, layer, opts) {
+      if (layer !== 'front') return;
+      const st = silStyle(g, cfg, { ...opts, lw: r * 0.045 }, '#4c1d95', '#2e1065');
+      g.lineWidth = st.lw;
+      g.lineJoin = 'round';
+      if (cfg.variant === 'nemes') {
+        g.beginPath();
+        g.moveTo(-r * 0.82, -r * 0.10);
+        g.quadraticCurveTo(-r * 0.72, -r * 0.96, 0, -r * 1.00);
+        g.quadraticCurveTo(r * 0.72, -r * 0.96, r * 0.82, -r * 0.10);
+        g.lineTo(r * 0.62, -r * 0.08);
+        g.quadraticCurveTo(r * 0.54, -r * 0.68, 0, -r * 0.72);
+        g.quadraticCurveTo(-r * 0.54, -r * 0.68, -r * 0.62, -r * 0.08);
+        g.closePath();
+        g.fill();
+        g.stroke();
+        if (!st.locked) {
+          g.strokeStyle = cfg.band || '#ffd43b';
+          g.lineWidth = Math.max(1.2, r * 0.065);
+          for (const off of [-0.36, -0.18, 0.18, 0.36]) {
+            g.beginPath();
+            g.moveTo(r * off, -r * 0.93);
+            g.lineTo(r * off * 1.06, -r * 0.70);
+            g.stroke();
+          }
+          g.fillStyle = cfg.band || '#ffd43b';
+          g.beginPath();
+          g.arc(0, -r * 0.84, r * 0.08, 0, Math.PI * 2);
+          g.fill();
+        }
+      } else {
+        g.beginPath();
+        g.ellipse(0, -r * 0.66, r * 0.54, r * 0.13, -0.08, 0, Math.PI * 2);
+        g.fill();
+        g.stroke();
+        g.beginPath();
+        g.moveTo(-r * 0.30, -r * 0.66);
+        g.quadraticCurveTo(-r * 0.06, -r * 1.16, r * 0.18, -r * 1.24);
+        g.quadraticCurveTo(r * 0.16, -r * 0.90, r * 0.32, -r * 0.68);
+        g.closePath();
+        g.fill();
+        g.stroke();
+        if (!st.locked) {
+          g.fillStyle = cfg.band || '#ffe066';
+          g.fillRect(-r * 0.25, -r * 0.76, r * 0.50, r * 0.085);
+        }
+      }
+    },
+    wings(g, r, cfg, layer, opts, sway) {
+      if (layer !== 'back') return;
+      const st = silStyle(g, cfg, { ...opts, lw: r * 0.048 }, '#e0f2fe', '#1e3a8a');
+      g.lineWidth = st.lw;
+      g.lineJoin = 'round';
+      for (const dir of [-1, 1]) {
+        g.save();
+        g.translate(dir * r * 0.68, -r * 0.10);
+        g.rotate(dir * (-0.28 + sway * 0.14));
+        g.beginPath();
+        g.moveTo(0, -r * 0.14);
+        g.quadraticCurveTo(dir * r * 0.50, -r * 0.42, dir * r * 0.56, -r * 0.08);
+        g.quadraticCurveTo(dir * r * 0.46, r * 0.06, dir * r * 0.32, r * 0.06);
+        g.quadraticCurveTo(dir * r * 0.38, r * 0.24, dir * r * 0.16, r * 0.20);
+        g.quadraticCurveTo(dir * r * 0.08, r * 0.30, 0, r * 0.16);
+        g.closePath();
+        g.fill();
+        g.stroke();
+        g.restore();
+      }
+    },
+    tentacles(g, r, cfg, layer, opts, sway) {
+      if (layer !== 'back') return;
+      const st = silStyle(g, cfg, { ...opts, lw: r * 0.046 }, '#99f6e4', '#115e59');
+      g.lineWidth = st.lw;
+      g.lineCap = 'round';
+      for (const side of [-1, 1]) {
+        for (let k = 0; k < 2; k++) {
+          const sx0 = side * r * (0.46 + k * 0.24);
+          const sy0 = r * (0.48 - k * 0.14);
+          const wave = sway * r * 0.06 * (k === 0 ? side : -side);
+          g.beginPath();
+          g.moveTo(sx0, sy0);
+          g.quadraticCurveTo(sx0 + side * r * 0.26 + wave, sy0 + r * 0.28, sx0 + side * r * 0.10 - wave, sy0 + r * 0.52);
+          g.quadraticCurveTo(sx0 - side * r * 0.06, sy0 + r * 0.32, sx0 - side * r * 0.06, sy0 + r * 0.06);
+          g.closePath();
+          g.fill();
+          g.stroke();
+        }
+      }
+    },
+    fins(g, r, cfg, layer, opts, sway) {
+      if (layer !== 'back') return;
+      const st = silStyle(g, cfg, { ...opts, lw: r * 0.048 }, '#a5f3fc', '#0f766e');
+      g.lineWidth = st.lw;
+      g.lineJoin = 'round';
+      // Dorsal fin
       g.beginPath();
-      g.moveTo(dx, dy - r * 0.14);
-      g.quadraticCurveTo(dx + r * 0.12, dy + r * 0.06, dx, dy + r * 0.12);
-      g.quadraticCurveTo(dx - r * 0.12, dy + r * 0.06, dx, dy - r * 0.14);
+      g.moveTo(-r * 0.16, -r * 0.78);
+      g.quadraticCurveTo(r * 0.08, -r * 1.18, r * 0.24, -r * 0.76);
+      g.closePath();
       g.fill();
       g.stroke();
-    } else if (acc === 'miniHorns') {
-      g.fillStyle = '#e9d5ff';
-      g.strokeStyle = '#581c87';
-      g.lineWidth = Math.max(1.2, r * 0.035);
-      for (let s = 0; s < 2; s++) {
-        const dir = s === 0 ? -1 : 1;
+      // Side fins
+      for (const dir of [-1, 1]) {
+        g.save();
+        g.translate(dir * r * 0.78, r * 0.04);
+        g.rotate(dir * (0.18 + sway * 0.10));
         g.beginPath();
-        g.moveTo(dir * r * 0.28, -r * 0.62);
-        g.lineTo(dir * r * 0.44, -r * 0.84);
-        g.lineTo(dir * r * 0.50, -r * 0.54);
+        g.moveTo(0, -r * 0.18);
+        g.lineTo(dir * r * 0.36, -r * 0.06);
+        g.lineTo(dir * r * 0.28, r * 0.26);
+        g.lineTo(0, r * 0.16);
+        g.closePath();
+        g.fill();
+        g.stroke();
+        g.restore();
+      }
+    },
+    sprout(g, r, cfg, layer, opts, sway) {
+      if (layer !== 'front') return;
+      const st = silStyle(g, cfg, { ...opts, lw: r * 0.055 }, '#5eead4', '#0f766e');
+      g.lineWidth = st.lw;
+      g.lineCap = 'round';
+      g.lineJoin = 'round';
+      g.save();
+      g.translate(0, -r * 0.78);
+      g.rotate(sway * 0.08);
+      if (cfg.variant === 'lotus') {
+        for (const dir of [-1, 1]) {
+          g.beginPath();
+          g.ellipse(dir * r * 0.18, -r * 0.06, r * 0.18, r * 0.09, dir * 0.55, 0, Math.PI * 2);
+          g.fill();
+          g.stroke();
+        }
+        if (!st.locked) g.fillStyle = '#ff9ec4';
+        g.beginPath();
+        g.moveTo(0, -r * 0.28);
+        g.quadraticCurveTo(r * 0.15, -r * 0.08, 0, r * 0.06);
+        g.quadraticCurveTo(-r * 0.15, -r * 0.08, 0, -r * 0.28);
+        g.fill();
+        g.stroke();
+      } else {
+        g.beginPath();
+        g.moveTo(0, r * 0.06);
+        g.quadraticCurveTo(r * 0.04, -r * 0.12, 0, -r * 0.18);
+        g.stroke();
+        g.beginPath();
+        g.ellipse(r * 0.16, -r * 0.16, r * 0.21, r * 0.10, -0.45, 0, Math.PI * 2);
+        g.fill();
+        g.stroke();
+        g.beginPath();
+        g.ellipse(-r * 0.13, -r * 0.13, r * 0.13, r * 0.075, 0.55, 0, Math.PI * 2);
+        g.fill();
+        g.stroke();
+      }
+      g.restore();
+    },
+    halo(g, r, cfg, layer, opts, sway) {
+      if (layer !== 'front') return;
+      const st = silStyle(g, cfg, { ...opts, lw: r * 0.065 }, '#fff3a1', '#b45309');
+      const hy = -r * 0.96 + sway * r * 0.03;
+      g.strokeStyle = st.locked ? (st.retro ? '#5f594d' : '#63709c') : (st.retro ? '#262033' : (cfg.stroke || '#b45309'));
+      g.lineWidth = Math.max(1.8, r * 0.095);
+      g.beginPath();
+      g.ellipse(0, hy, r * 0.46, r * 0.13, 0, 0, Math.PI * 2);
+      g.stroke();
+      g.strokeStyle = st.locked ? (st.retro ? '#a39b8c' : '#3a4263') : (cfg.color || '#fff3a1');
+      g.lineWidth = Math.max(1.1, r * 0.052);
+      g.beginPath();
+      g.ellipse(0, hy, r * 0.46, r * 0.13, 0, 0, Math.PI * 2);
+      g.stroke();
+    },
+    ring(g, r, cfg, layer, opts) {
+      const st = silStyle(g, cfg, { ...opts, lw: r * 0.085 }, '#ffe4a8', '#7e224e');
+      g.save();
+      g.rotate(-0.28);
+      const rx = r * 1.24;
+      const ry = r * 0.30;
+      const startA = layer === 'back' ? Math.PI : 0;
+      const endA = layer === 'back' ? Math.PI * 2 : Math.PI;
+      g.lineCap = 'round';
+      g.strokeStyle = st.locked ? (st.retro ? '#5f594d' : '#63709c') : (st.retro ? '#262033' : (cfg.stroke || '#7e224e'));
+      g.lineWidth = Math.max(2.2, r * 0.13);
+      g.beginPath();
+      g.ellipse(0, 0, rx, ry, 0, startA, endA);
+      g.stroke();
+      g.strokeStyle = st.locked ? (st.retro ? '#a39b8c' : '#3a4263') : (cfg.color || '#ffe4a8');
+      g.lineWidth = Math.max(1.3, r * 0.075);
+      g.beginPath();
+      g.ellipse(0, 0, rx, ry, 0, startA, endA);
+      g.stroke();
+      g.restore();
+    },
+    crescent(g, r, cfg, layer, opts, sway) {
+      if (layer !== 'front') return;
+      const st = silStyle(g, cfg, { ...opts, lw: r * 0.048 }, '#fff3a1', '#925400');
+      g.save();
+      g.translate(0, -r * 0.88 + sway * r * 0.02);
+      g.rotate(-0.32);
+      g.lineWidth = st.lw;
+      g.lineJoin = 'round';
+      g.beginPath();
+      g.arc(0, 0, r * 0.24, 0.48, Math.PI * 2 - 0.48, false);
+      g.quadraticCurveTo(r * 0.02, 0, Math.cos(0.48) * r * 0.24, Math.sin(0.48) * r * 0.24);
+      g.closePath();
+      g.fill();
+      g.stroke();
+      g.restore();
+    },
+    star(g, r, cfg, layer, opts, sway) {
+      if (layer !== 'front') return;
+      const st = silStyle(g, cfg, { ...opts, lw: r * 0.05 }, '#fff7b8', '#0c5c8a');
+      const sy = -r * 0.86 + sway * r * 0.02;
+      const sr = r * 0.26;
+      g.lineWidth = st.lw;
+      g.lineJoin = 'round';
+      g.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = (Math.PI / 4) * i - Math.PI / 2;
+        const rad = i % 2 === 0 ? sr : sr * 0.38;
+        const px = Math.cos(a) * rad;
+        const py = sy + Math.sin(a) * rad;
+        if (i === 0) g.moveTo(px, py);
+        else g.lineTo(px, py);
+      }
+      g.closePath();
+      g.fill();
+      g.stroke();
+    },
+    flame(g, r, cfg, layer, opts, sway) {
+      if (layer !== 'front') return;
+      const st = silStyle(g, cfg, { ...opts, lw: r * 0.045 }, '#ffe066', '#9a3412');
+      const flick = sway * r * 0.05;
+      g.lineWidth = st.lw;
+      g.lineJoin = 'round';
+      g.beginPath();
+      g.moveTo(-r * 0.24, -r * 0.72);
+      g.quadraticCurveTo(-r * 0.34, -r * 0.94, -r * 0.16 + flick * 0.6, -r * 1.02);
+      g.quadraticCurveTo(-r * 0.08, -r * 0.88, 0 + flick, -r * 1.20);
+      g.quadraticCurveTo(r * 0.10, -r * 0.88, r * 0.18 - flick * 0.6, -r * 1.02);
+      g.quadraticCurveTo(r * 0.34, -r * 0.92, r * 0.24, -r * 0.72);
+      g.closePath();
+      g.fill();
+      g.stroke();
+      if (!st.locked) {
+        g.fillStyle = st.inner || '#ff4d2e';
+        g.beginPath();
+        g.moveTo(-r * 0.11, -r * 0.74);
+        g.quadraticCurveTo(flick * 0.5, -r * 1.00, r * 0.11, -r * 0.74);
+        g.closePath();
+        g.fill();
+      }
+    },
+    crest(g, r, cfg, layer, opts, sway) {
+      if (layer !== 'front') return;
+      const st = silStyle(g, cfg, { ...opts, lw: r * 0.045 }, '#4ade80', '#166534');
+      g.lineWidth = st.lw;
+      g.lineJoin = 'round';
+      if (cfg.variant === 'horus') {
+        const hy = -r * 0.86;
+        g.beginPath();
+        g.moveTo(-r * 0.28, hy);
+        g.quadraticCurveTo(0, hy - r * 0.20, r * 0.28, hy);
+        g.quadraticCurveTo(0, hy + r * 0.16, -r * 0.28, hy);
+        g.closePath();
+        g.fill();
+        g.stroke();
+        if (!st.locked) {
+          g.fillStyle = st.inner || '#0f3e6e';
+          g.beginPath();
+          g.arc(0, hy - r * 0.01, r * 0.09, 0, Math.PI * 2);
+          g.fill();
+          g.stroke();
+        }
+      } else if (cfg.variant === 'quasar') {
+        const qy = -r * 0.86;
+        const qs = r * 0.22;
+        g.beginPath();
+        g.moveTo(0, qy - qs * 1.15);
+        g.lineTo(qs * 0.7, qy);
+        g.lineTo(0, qy + qs * 0.7);
+        g.lineTo(-qs * 0.7, qy);
+        g.closePath();
+        g.fill();
+        g.stroke();
+        if (!st.locked) {
+          drawStar(g, 0, qy - qs * 0.2, r * 0.12, sway * 0.4, '#ffffff');
+        }
+      } else {
+        // Calyx leaf crest (default)
+        g.beginPath();
+        g.moveTo(-r * 0.30, -r * 0.68);
+        g.lineTo(-r * 0.14, -r * 0.94);
+        g.lineTo(0, -r * 0.78);
+        g.lineTo(r * 0.14, -r * 0.94);
+        g.lineTo(r * 0.30, -r * 0.68);
         g.closePath();
         g.fill();
         g.stroke();
       }
-    } else if (acc === 'sakura') {
-      const fx = r * 0.46;
-      const fy = -r * 0.46;
-      const pr = r * 0.115;
-      g.fillStyle = '#fff0f7';
-      for (let k = 0; k < 3; k++) {
-        const a = -0.5 + k * 2.09;
-        g.beginPath();
-        g.ellipse(fx + Math.cos(a) * pr * 0.82, fy + Math.sin(a) * pr * 0.82, pr * 0.72, pr * 0.48, a, 0, Math.PI * 2);
-        g.fill();
-      }
-      g.fillStyle = '#fde047';
-      g.beginPath();
-      g.arc(fx, fy, pr * 0.34, 0, Math.PI * 2);
-      g.fill();
-    } else if (acc === 'goldHalo') {
-      g.strokeStyle = '#fff3a1';
-      g.lineWidth = Math.max(2, r * 0.045);
-      g.lineCap = 'round';
-      g.beginPath();
-      g.arc(0, -r * 0.28, r * 0.48, Math.PI * 1.18, Math.PI * 1.82);
-      g.stroke();
-    } else if (acc === 'crown') {
-      g.fillStyle = '#ffe066';
-      g.strokeStyle = '#9a5800';
-      g.lineWidth = Math.max(1.2, r * 0.035);
-      const cy = -r * 0.68;
-      const cw = r * 0.28;
-      const ch = r * 0.20;
-      g.beginPath();
-      g.moveTo(-cw, cy + ch * 0.6);
-      g.lineTo(-cw * 1.15, cy - ch * 0.45);
-      g.lineTo(-cw * 0.4, cy + ch * 0.05);
-      g.lineTo(0, cy - ch * 0.72);
-      g.lineTo(cw * 0.4, cy + ch * 0.05);
-      g.lineTo(cw * 1.15, cy - ch * 0.45);
-      g.lineTo(cw, cy + ch * 0.6);
-      g.closePath();
-      g.fill();
-      g.stroke();
-      const gleam = 0.065 + (allowMicroAnim ? 0.025 * Math.sin(time * 5 + id) : 0);
-      drawStar(g, 0, cy - ch * 0.72, r * gleam, time * 1.5, '#ffffff');
     }
+  };
+
+  function drawSilhouetteLayer(g, r, silCfg, layer, opts = {}) {
+    if (!silCfg || !silCfg.type) return;
+    const fn = SILHOUETTE_RENDERERS[silCfg.type];
+    if (!fn) return;
+    const scale = (silCfg.scale ?? 1) * (opts.preview ? 0.86 : (opts.guide ? 0.82 : 1));
+    const sway = (opts.allowMicroAnim !== false && !prefersReducedMotion && !opts.preview && !opts.guide && !opts.locked)
+      ? Math.sin(time * 3.4 + (opts.id || 0) * 1.3)
+      : 0;
+    g.save();
+    fn(g, r * scale, silCfg, layer, opts, sway);
+    if (layer === 'front' && silCfg.orbiter) {
+      drawSilhouetteOrbiter(g, r, silCfg.orbiter, opts);
+    }
+    g.restore();
+  }
+
+  function drawMiniPreviewFace(g, r, eyeType) {
+    const ex = r * 0.30;
+    const ey = -r * 0.02;
+    const er = Math.max(1.2, r * 0.12);
+    g.fillStyle = '#241432';
+    g.strokeStyle = '#241432';
+    g.lineCap = 'round';
+    g.lineWidth = Math.max(1.0, r * 0.09);
+    if (eyeType === 'happyArc') {
+      for (const dir of [-1, 1]) {
+        g.beginPath();
+        g.arc(dir * ex, ey + er * 0.4, er * 0.95, Math.PI * 1.15, Math.PI * 1.85);
+        g.stroke();
+      }
+    } else {
+      for (const dir of [-1, 1]) {
+        g.beginPath();
+        g.arc(dir * ex, ey, er, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = '#ffffff';
+        g.beginPath();
+        g.arc(dir * ex - er * 0.28, ey - er * 0.3, er * 0.36, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = '#241432';
+      }
+    }
+    g.beginPath();
+    g.arc(0, ey + r * 0.18, r * 0.12, 0.25, Math.PI - 0.25);
+    g.stroke();
   }
 
   function drawLightningBolt(g, x, y, s, color) {
@@ -7973,13 +9289,14 @@
   }
 
   function drawRetroJelly(g, x, y, r, tier, opts = {}) {
-    const t = TIERS[tier];
+    const spec = getTierSpec(tier);
     const kind = opts.kind ?? 'normal';
     const isWildLow = kind === 'wild_low';
     const isWildHigh = kind === 'wild_high';
     const isWild = isWildLow || isWildHigh;
     const isCharge = kind === 'charge';
-    const isBouncy = kind === 'bouncy' && ((opts.bounceCharges ?? 0) > 0 || opts.minimal);
+    const isBouncy = kind === 'bouncy' && ((opts.bounceCharges ?? 0) > 0 || opts.minimal || opts.preview);
+    const isLocked = Boolean(opts.locked);
     const sx = opts.scaleX ?? 1;
     const sy = opts.scaleY ?? 1;
     const sqAng = opts.squashAngle ?? 0;
@@ -7995,7 +9312,9 @@
     const blink = opts.blink ?? false;
     const danger = opts.danger ?? false;
     const flash = opts.flash ?? 0;
+    const allowMicroAnim = opts.allowMicroAnim ?? true;
     const still = prefersReducedMotion;
+    const silOpts = { id, retroStyle: true, locked: isLocked, preview: Boolean(opts.preview), guide: Boolean(opts.guide), allowMicroAnim };
 
     g.save();
     g.globalAlpha = opts.alpha ?? 1;
@@ -8004,34 +9323,48 @@
     g.scale(sx, sy);
     g.rotate(-sqAng);
 
+    if (!isWild) {
+      g.save();
+      g.rotate(faceAngle * 0.35);
+      drawSilhouetteLayer(g, r, spec.silhouette, 'back', silOpts);
+      g.restore();
+    }
+
     traceJellyBlob(g, r, wobblePhase, wobbleAmp);
-    if (isWildLow) {
+    if (isLocked) {
+      g.fillStyle = '#c8c0b1';
+    } else if (isWildLow) {
       g.fillStyle = '#4d6d8c';
     } else if (isWildHigh) {
       g.fillStyle = '#6b3b7e';
-    } else if (t.prismatic) {
+    } else if (spec.prismatic) {
       const rainbow = g.createLinearGradient(-r, 0, r, 0);
       rainbow.addColorStop(0, '#ff9bd6');
       rainbow.addColorStop(0.32, '#ffdf84');
-      rainbow.addColorStop(0.65, RETRO_MIDS[10]);
+      rainbow.addColorStop(0.65, spec.retroMid);
       rainbow.addColorStop(1, '#b99bff');
       g.fillStyle = rainbow;
     } else {
-      g.fillStyle = RETRO_MIDS[tier] || t.mid;
+      g.fillStyle = spec.retroMid;
     }
     g.fill();
 
-    if (flash > 0 && !still) {
+    if (flash > 0 && !still && !isLocked) {
       g.fillStyle = `rgba(255, 255, 255, ${Math.min(0.75, flash * 2.4).toFixed(3)})`;
       g.fill();
     }
 
     // Matte crescent shadow via even-odd fill (avoids slow per-jelly clip())
     traceJellyBlob(g, r * 0.934, wobblePhase, wobbleAmp, -0.0152 * r, -0.0539 * r, false);
-    g.fillStyle = 'rgba(64, 23, 38, 0.14)';
+    g.fillStyle = isLocked ? 'rgba(64, 52, 42, 0.16)' : 'rgba(64, 23, 38, 0.14)';
     g.fill('evenodd');
 
-    if (overchargeRatio > 0) {
+    if (isLocked) {
+      g.strokeStyle = 'rgba(72, 65, 56, 0.45)';
+      g.lineWidth = Math.max(1.2, r * 0.06);
+      traceJellyBlob(g, r - g.lineWidth * 0.5, wobblePhase, wobbleAmp);
+      g.stroke();
+    } else if (overchargeRatio > 0) {
       g.strokeStyle = Math.sin(time * 28) > 0 ? '#ff4275' : '#ff942e';
       g.lineWidth = Math.max(2.0, r * 0.09);
       traceJellyBlob(g, r - g.lineWidth * 0.5, wobblePhase, wobbleAmp);
@@ -8055,8 +9388,15 @@
       g.setLineDash([]);
     }
 
-    if (isWildLow) {
-      if (opts.minimal) {
+    if (isLocked) {
+      drawSilhouetteLayer(g, r, spec.silhouette, 'front', silOpts);
+      g.font = `800 ${Math.max(10, Math.round(r * 0.68))}px ${RETRO_FONT_NUM}`;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillStyle = '#5c5448';
+      g.fillText('?', 0, r * 0.06);
+    } else if (isWildLow) {
+      if (opts.minimal || opts.preview) {
         drawStar(g, 0, 0, r * 0.52, still ? 0 : time * 1.2, '#e6fbff');
       } else {
         drawStar(g, 0, -r * 0.16, r * 0.36, still ? 0 : time * 1.2, '#e6fbff');
@@ -8071,12 +9411,12 @@
         g.fillText('≤5', 0, r * 0.44);
       }
     } else if (isWildHigh) {
-      const cy = opts.minimal ? -r * 0.10 : -r * 0.24;
-      const cw = opts.minimal ? r * 0.42 : r * 0.36;
-      const ch = opts.minimal ? r * 0.32 : r * 0.26;
+      const cy = (opts.minimal || opts.preview) ? -r * 0.10 : -r * 0.24;
+      const cw = (opts.minimal || opts.preview) ? r * 0.42 : r * 0.36;
+      const ch = (opts.minimal || opts.preview) ? r * 0.32 : r * 0.26;
       g.fillStyle = '#fff099';
       g.strokeStyle = '#8a4800';
-      g.lineWidth = opts.minimal ? 1.0 : Math.max(1.2, r * 0.05);
+      g.lineWidth = (opts.minimal || opts.preview) ? 1.0 : Math.max(1.2, r * 0.05);
       g.lineJoin = 'round';
       g.beginPath();
       g.moveTo(-cw, cy + ch * 0.6);
@@ -8089,8 +9429,8 @@
       g.closePath();
       g.fill();
       g.stroke();
-      drawStar(g, 0, cy - ch * 0.72, opts.minimal ? r * 0.16 : r * 0.12, still ? 0 : time * 1.6, '#ffffff');
-      if (!opts.minimal) {
+      drawStar(g, 0, cy - ch * 0.72, (opts.minimal || opts.preview) ? r * 0.16 : r * 0.12, still ? 0 : time * 1.6, '#ffffff');
+      if (!opts.minimal && !opts.preview) {
         g.font = `800 ${Math.max(9, Math.round(r * 0.42))}px ${RETRO_FONT_NUM}`;
         g.textAlign = 'center';
         g.textBaseline = 'middle';
@@ -8101,155 +9441,148 @@
         g.fillStyle = '#fff7cc';
         g.fillText('≤7', 0, r * 0.44);
       }
-    } else if (!opts.guide) {
-      if (opts.minimal && !opts.animatePreview) {
-        if (isCharge) drawLightningBolt(g, 0, 0, r / 17, '#ffe866');
-        else if (isBouncy) {
-          g.fillStyle = '#d6fff4';
+    } else if (opts.guide) {
+      drawSilhouetteLayer(g, r, spec.silhouette, 'front', silOpts);
+    } else if (opts.preview) {
+      drawSilhouetteLayer(g, r, spec.silhouette, 'front', silOpts);
+      drawRetroFace(g, r, tier, Boolean(opts.animatePreview));
+      if (isCharge) drawLightningBolt(g, 0, -r * 0.56, Math.max(0.45, r / 26), '#ffe866');
+      else if (isBouncy) {
+        g.fillStyle = '#d6fff4';
+        g.beginPath();
+        g.arc(0, r * 0.52, Math.max(1.5, r * 0.16), 0, Math.PI * 2);
+        g.fill();
+      }
+    } else if (opts.minimal && !opts.animatePreview) {
+      drawSilhouetteLayer(g, r, spec.silhouette, 'front', silOpts);
+      if (isCharge) drawLightningBolt(g, 0, 0, r / 17, '#ffe866');
+      else if (isBouncy) {
+        g.fillStyle = '#d6fff4';
+        g.beginPath();
+        g.arc(0, 0, r * 0.24, 0, Math.PI * 2);
+        g.fill();
+      } else {
+        drawRetroFace(g, r, tier, false);
+      }
+    } else {
+      const expr = danger
+        ? 'danger'
+        : (impact
+            ? 'impact'
+            : (joy
+                ? 'joy'
+                : (flash > 0
+                    ? 'impact'
+                    : (dizzy
+                        ? 'dizzy'
+                        : (charging
+                            ? 'charging'
+                            : (blink ? 'blink' : 'idle'))))));
+      g.save();
+      g.rotate(faceAngle * (expr === 'dizzy' ? 1.0 : 0.35));
+      const ex = r * 0.30;
+      const ey = -r * 0.04;
+      const eyeR = Math.max(1.7, r * 0.10);
+      const my = ey + r * 0.18;
+      if (expr === 'idle') {
+        drawRetroFace(g, r, tier, Boolean(opts.animatePreview));
+      } else if (expr === 'blink') {
+        g.strokeStyle = '#262033';
+        g.lineWidth = Math.max(1.4, r * 0.072);
+        g.lineCap = 'round';
+        for (const side of [-1, 1]) {
           g.beginPath();
-          g.arc(0, 0, r * 0.24, 0, Math.PI * 2);
+          g.moveTo(side * ex - eyeR, ey);
+          g.lineTo(side * ex + eyeR, ey);
+          g.stroke();
+        }
+        g.beginPath();
+        g.arc(0, my - r * 0.03, r * 0.10, 0.2, Math.PI - 0.2);
+        g.stroke();
+      } else if (expr === 'dizzy') {
+        drawDizzySpirals(g, ex, ey, eyeR, time * 8.2 + id);
+        g.strokeStyle = '#262033';
+        g.lineWidth = Math.max(1.3, r * 0.068);
+        g.lineCap = 'round';
+        const w = r * 0.15;
+        const wob = Math.sin(time * 12 + id) * r * 0.025;
+        g.beginPath();
+        g.moveTo(-w, my + wob);
+        g.quadraticCurveTo(-w * 0.5, my - r * 0.06 - wob, 0, my + wob * 0.5);
+        g.quadraticCurveTo(w * 0.5, my + r * 0.06 + wob, w, my - wob);
+        g.stroke();
+      } else if (expr === 'danger') {
+        drawRetroFace(g, r, tier, false);
+        g.fillStyle = '#9be8ff';
+        g.beginPath();
+        const sx2 = r * 0.52;
+        const sy2 = -r * 0.36 + (still ? 0 : Math.sin(time * 8) * 2);
+        g.moveTo(sx2, sy2 - r * 0.16);
+        g.quadraticCurveTo(sx2 + r * 0.13, sy2 + r * 0.05, sx2, sy2 + r * 0.1);
+        g.quadraticCurveTo(sx2 - r * 0.13, sy2 + r * 0.05, sx2, sy2 - r * 0.16);
+        g.fill();
+      } else if (expr === 'impact') {
+        g.strokeStyle = '#262033';
+        g.fillStyle = '#262033';
+        g.lineWidth = Math.max(1.4, r * 0.075);
+        g.lineCap = 'round';
+        for (const dir of [-1, 1]) {
+          const ox = dir * ex;
+          g.beginPath();
+          g.moveTo(ox - dir * eyeR * 0.85, ey - eyeR * 0.6);
+          g.lineTo(ox + dir * eyeR * 0.55, ey);
+          g.lineTo(ox - dir * eyeR * 0.85, ey + eyeR * 0.6);
+          g.stroke();
+        }
+        g.beginPath();
+        g.ellipse(0, my + r * 0.02, r * 0.095, r * 0.115, 0, 0, Math.PI * 2);
+        g.fill();
+      } else if (expr === 'joy') {
+        g.strokeStyle = '#262033';
+        g.lineWidth = Math.max(1.4, r * 0.075);
+        g.lineCap = 'round';
+        for (const dir of [-1, 1]) {
+          g.beginPath();
+          g.arc(dir * ex, ey + eyeR * 0.35, eyeR * 1.0, Math.PI * 1.12, Math.PI * 1.88);
+          g.stroke();
+        }
+        g.beginPath();
+        g.arc(0, my - r * 0.02, r * 0.14, 0.15, Math.PI - 0.15);
+        g.stroke();
+      } else if (expr === 'charging') {
+        const isOver = overchargeRatio > 0;
+        g.strokeStyle = '#262033';
+        g.fillStyle = '#262033';
+        g.lineWidth = Math.max(1.4, r * 0.072);
+        g.lineCap = 'round';
+        for (const dir of [-1, 1]) {
+          const ox = dir * ex;
+          g.beginPath();
+          g.arc(ox, ey, eyeR * (isOver ? 1.12 : 0.92), 0, Math.PI * 2);
+          g.fill();
+          g.beginPath();
+          g.moveTo(ox - dir * eyeR * 0.95, ey - eyeR * 0.92);
+          g.lineTo(ox + dir * eyeR * 0.9, ey - eyeR * (isOver ? 1.38 : 1.16));
+          g.stroke();
+        }
+        if (isOver) {
+          g.beginPath();
+          g.ellipse(0, my + r * 0.02, r * 0.11, r * 0.095, 0, 0, Math.PI * 2);
           g.fill();
         } else {
-          drawRetroFace(g, r, tier, false);
+          g.beginPath();
+          g.moveTo(-r * 0.10, my + r * 0.02);
+          g.lineTo(r * 0.10, my + r * 0.02);
+          g.stroke();
         }
-      } else {
-        const expr = danger
-          ? 'danger'
-          : (impact
-              ? 'impact'
-              : (joy
-                  ? 'joy'
-                  : (flash > 0
-                      ? 'impact'
-                      : (dizzy
-                          ? 'dizzy'
-                          : (charging
-                              ? 'charging'
-                              : (blink ? 'blink' : 'idle'))))));
-        g.save();
-        g.rotate(faceAngle * (expr === 'dizzy' ? 1.0 : 0.35));
-        const ex = r * 0.30;
-        const ey = -r * 0.04;
-        const eyeR = Math.max(1.7, r * 0.10);
-        const my = ey + r * 0.18;
-        if (expr === 'idle') {
-          drawRetroFace(g, r, tier, Boolean(opts.animatePreview));
-        } else if (expr === 'blink') {
-          g.strokeStyle = '#262033';
-          g.lineWidth = Math.max(1.4, r * 0.072);
-          g.lineCap = 'round';
-          for (const side of [-1, 1]) {
-            g.beginPath();
-            g.moveTo(side * ex - eyeR, ey);
-            g.lineTo(side * ex + eyeR, ey);
-            g.stroke();
-          }
-          g.beginPath();
-          g.arc(0, my - r * 0.03, r * 0.10, 0.2, Math.PI - 0.2);
-          g.stroke();
-        } else if (expr === 'dizzy') {
-          drawDizzySpirals(g, ex, ey, eyeR, time * 8.2 + id);
-          g.strokeStyle = '#262033';
-          g.lineWidth = Math.max(1.3, r * 0.068);
-          g.lineCap = 'round';
-          const w = r * 0.15;
-          const wob = Math.sin(time * 12 + id) * r * 0.025;
-          g.beginPath();
-          g.moveTo(-w, my + wob);
-          g.quadraticCurveTo(-w * 0.5, my - r * 0.06 - wob, 0, my + wob * 0.5);
-          g.quadraticCurveTo(w * 0.5, my + r * 0.06 + wob, w, my - wob);
-          g.stroke();
-        } else if (expr === 'danger') {
-          drawRetroFace(g, r, tier, false);
-          g.fillStyle = '#9be8ff';
-          g.beginPath();
-          const sx2 = r * 0.52;
-          const sy2 = -r * 0.36 + (still ? 0 : Math.sin(time * 8) * 2);
-          g.moveTo(sx2, sy2 - r * 0.16);
-          g.quadraticCurveTo(sx2 + r * 0.13, sy2 + r * 0.05, sx2, sy2 + r * 0.1);
-          g.quadraticCurveTo(sx2 - r * 0.13, sy2 + r * 0.05, sx2, sy2 - r * 0.16);
-          g.fill();
-        } else if (expr === 'impact') {
-          g.strokeStyle = '#262033';
-          g.fillStyle = '#262033';
-          g.lineWidth = Math.max(1.4, r * 0.075);
-          g.lineCap = 'round';
-          for (const dir of [-1, 1]) {
-            const ox = dir * ex;
-            g.beginPath();
-            g.moveTo(ox - dir * eyeR * 0.85, ey - eyeR * 0.6);
-            g.lineTo(ox + dir * eyeR * 0.55, ey);
-            g.lineTo(ox - dir * eyeR * 0.85, ey + eyeR * 0.6);
-            g.stroke();
-          }
-          g.beginPath();
-          g.ellipse(0, my + r * 0.02, r * 0.095, r * 0.115, 0, 0, Math.PI * 2);
-          g.fill();
-        } else if (expr === 'joy') {
-          g.strokeStyle = '#262033';
-          g.lineWidth = Math.max(1.4, r * 0.075);
-          g.lineCap = 'round';
-          for (const dir of [-1, 1]) {
-            g.beginPath();
-            g.arc(dir * ex, ey + eyeR * 0.35, eyeR * 1.0, Math.PI * 1.12, Math.PI * 1.88);
-            g.stroke();
-          }
-          g.beginPath();
-          g.arc(0, my - r * 0.02, r * 0.14, 0.15, Math.PI - 0.15);
-          g.stroke();
-        } else if (expr === 'charging') {
-          const isOver = overchargeRatio > 0;
-          g.strokeStyle = '#262033';
-          g.fillStyle = '#262033';
-          g.lineWidth = Math.max(1.4, r * 0.072);
-          g.lineCap = 'round';
-          for (const dir of [-1, 1]) {
-            const ox = dir * ex;
-            g.beginPath();
-            g.arc(ox, ey, eyeR * (isOver ? 1.12 : 0.92), 0, Math.PI * 2);
-            g.fill();
-            g.beginPath();
-            g.moveTo(ox - dir * eyeR * 0.95, ey - eyeR * 0.92);
-            g.lineTo(ox + dir * eyeR * 0.9, ey - eyeR * (isOver ? 1.38 : 1.16));
-            g.stroke();
-          }
-          if (isOver) {
-            g.beginPath();
-            g.ellipse(0, my + r * 0.02, r * 0.11, r * 0.095, 0, 0, Math.PI * 2);
-            g.fill();
-          } else {
-            g.beginPath();
-            g.moveTo(-r * 0.10, my + r * 0.02);
-            g.lineTo(r * 0.10, my + r * 0.02);
-            g.stroke();
-          }
-        }
+      }
 
-        if (t.prismatic) {
-          g.fillStyle = '#ffe066';
-          g.strokeStyle = '#9a5800';
-          g.lineWidth = Math.max(1.2, r * 0.035);
-          const cy = -r * 0.68;
-          const cw = r * 0.28;
-          const ch = r * 0.20;
-          g.beginPath();
-          g.moveTo(-cw, cy + ch * 0.6);
-          g.lineTo(-cw * 1.15, cy - ch * 0.45);
-          g.lineTo(-cw * 0.4, cy + ch * 0.05);
-          g.lineTo(0, cy - ch * 0.72);
-          g.lineTo(cw * 0.4, cy + ch * 0.05);
-          g.lineTo(cw * 1.15, cy - ch * 0.45);
-          g.lineTo(cw, cy + ch * 0.6);
-          g.closePath();
-          g.fill();
-          g.stroke();
-        }
-        if (isCharge) drawLightningBolt(g, 0, -r * 0.56, Math.max(0.5, r / 30), '#ffe866');
-        g.restore();
+      drawSilhouetteLayer(g, r, spec.silhouette, 'front', silOpts);
+      if (isCharge) drawLightningBolt(g, 0, -r * 0.56, Math.max(0.5, r / 30), '#ffe866');
+      g.restore();
 
-        if (expr === 'dizzy' && opts.showDizzyStars) {
-          drawDizzyOrbitStars(g, r, time * 5.2 + id * 0.9);
-        }
+      if (expr === 'dizzy' && opts.showDizzyStars) {
+        drawDizzyOrbitStars(g, r, time * 5.2 + id * 0.9);
       }
     }
 
@@ -8262,13 +9595,14 @@
       drawRetroJelly(g, x, y, r, tier, opts);
       return;
     }
-    const t = TIERS[tier];
+    const spec = getTierSpec(tier);
     const kind = opts.kind ?? 'normal';
     const isWildLow = kind === 'wild_low';
     const isWildHigh = kind === 'wild_high';
     const isWild = isWildLow || isWildHigh;
     const isCharge = kind === 'charge';
     const isBouncy = kind === 'bouncy';
+    const isLocked = Boolean(opts.locked);
     const bounceCharges = opts.bounceCharges ?? 0;
     const sx = opts.scaleX ?? 1;
     const sy = opts.scaleY ?? 1;
@@ -8279,7 +9613,6 @@
     const id = opts.id ?? 0;
     const vx = opts.vx ?? 0;
     const vy = opts.vy ?? 0;
-    const omega = opts.omega ?? 0;
     const joy = opts.joy ?? false;
     const impact = opts.impact ?? false;
     const dizzy = opts.dizzy ?? false;
@@ -8292,16 +9625,17 @@
     const allowMicroAnim = opts.allowMicroAnim ?? true;
     const lookX = opts.lookX ?? 0;
     const lookY = opts.lookY ?? 0;
-    const trait = t.trait;
+    const face = spec.face;
+    const silOpts = { id, retroStyle: false, forceDarkStyle: true, locked: isLocked, preview: Boolean(opts.preview), guide: Boolean(opts.guide), allowMicroAnim };
 
     g.save();
     g.globalAlpha = alpha;
     g.translate(x, y);
 
-    // Lightweight soft outer chromatic glow (zero blur filter)
-    if (!opts.minimal) {
-      const auraR = r * (isWildHigh ? 1.62 : (isCharge || isWildLow || isBouncy ? 1.52 : 1.38));
-      const aura = g.createRadialGradient(0, 0, r * 0.6, 0, 0, auraR);
+    // Tightened outer chromatic glow (zero blur filter; preserves T0/T1 true size contrast)
+    if (!opts.minimal && !opts.preview && !opts.guide && !isLocked) {
+      const auraR = r * (isWildHigh ? 1.60 : (isCharge || isWildLow || isBouncy ? 1.46 : spec.auraScale));
+      const aura = g.createRadialGradient(0, 0, r * 0.62, 0, 0, auraR);
       if (isWildLow) {
         const h = 185 + Math.sin(time * 2.4) * 32;
         aura.addColorStop(0, `hsla(${h}, 85%, 80%, 0.44)`);
@@ -8310,7 +9644,7 @@
         aura.addColorStop(0, 'rgba(255, 214, 74, 0.60)');
         aura.addColorStop(0.55, `hsla(${(time * 95) % 360}, 95%, 68%, 0.24)`);
         aura.addColorStop(1, 'rgba(255, 190, 60, 0)');
-      } else if (t.prismatic) {
+      } else if (spec.prismatic) {
         const h = (time * 120) % 360;
         aura.addColorStop(0, `hsla(${h}, 96%, 72%, 0.46)`);
         aura.addColorStop(1, `hsla(${(h + 90) % 360}, 95%, 70%, 0)`);
@@ -8324,7 +9658,7 @@
         aura.addColorStop(0, 'rgba(78, 242, 201, 0.52)');
         aura.addColorStop(1, 'rgba(78, 242, 201, 0)');
       } else {
-        aura.addColorStop(0, t.glow);
+        aura.addColorStop(0, spec.glow);
         aura.addColorStop(1, 'rgba(0,0,0,0)');
       }
       g.fillStyle = aura;
@@ -8334,16 +9668,27 @@
     }
 
     // Squash & stretch deformation + gentle staggered idle breathing (±1.2%, 2.2s period)
-    const breathe = (!opts.minimal && !charging && !prefersReducedMotion)
+    const breathe = (!opts.minimal && !opts.preview && !opts.guide && !isLocked && !charging && !prefersReducedMotion)
       ? Math.sin(time * (Math.PI * 2 / 2.2) + id * 1.13) * 0.012
       : 0;
     g.rotate(sqAng);
     g.scale(sx * (1 + breathe), sy * (1 - breathe));
     g.rotate(-sqAng);
 
+    if (!isWild) {
+      g.save();
+      g.rotate(faceAngle * 0.65);
+      drawSilhouetteLayer(g, r, spec.silhouette, 'back', silOpts);
+      g.restore();
+    }
+
     // Layered gummy body (organic soft-body contour!)
     const bodyGrad = g.createRadialGradient(-r * 0.3, -r * 0.32, r * 0.08, 0, 0, r * 1.04);
-    if (isWildLow) {
+    if (isLocked) {
+      bodyGrad.addColorStop(0, '#465078');
+      bodyGrad.addColorStop(0.55, '#2b3252');
+      bodyGrad.addColorStop(1, '#181c33');
+    } else if (isWildLow) {
       const shift = Math.sin(time * 2.2) * 24;
       bodyGrad.addColorStop(0, '#ffffff');
       bodyGrad.addColorStop(0.30, `hsl(${185 + shift}, 74%, 86%)`);
@@ -8355,17 +9700,17 @@
       bodyGrad.addColorStop(0.28, '#ffe47a');
       bodyGrad.addColorStop(0.64, `hsl(${(38 + shift + 360) % 360}, 96%, 58%)`);
       bodyGrad.addColorStop(1, `hsl(${(295 + shift * 1.4 + 360) % 360}, 82%, 44%)`);
-    } else if (t.prismatic) {
+    } else if (spec.prismatic) {
       const hue = (time * 75) % 360;
       bodyGrad.addColorStop(0, '#ffffff');
       bodyGrad.addColorStop(0.28, `hsl(${hue}, 96%, 78%)`);
       bodyGrad.addColorStop(0.66, `hsl(${(hue + 85) % 360}, 92%, 62%)`);
       bodyGrad.addColorStop(1, `hsl(${(hue + 190) % 360}, 85%, 44%)`);
     } else {
-      bodyGrad.addColorStop(0, t.hi);
-      bodyGrad.addColorStop(0.45, t.mid);
-      bodyGrad.addColorStop(0.86, t.lo);
-      bodyGrad.addColorStop(1, t.lo);
+      bodyGrad.addColorStop(0, spec.hi);
+      bodyGrad.addColorStop(0.45, spec.mid);
+      bodyGrad.addColorStop(0.86, spec.lo);
+      bodyGrad.addColorStop(1, spec.lo);
     }
 
     g.fillStyle = bodyGrad;
@@ -8373,16 +9718,18 @@
     g.fill();
 
     // Inner caustic bounce glow near bottom
-    const caustic = g.createRadialGradient(0, r * 0.56, r * 0.05, 0, r * 0.55, r * 0.72);
-    caustic.addColorStop(0, 'rgba(255, 255, 255, 0.38)');
-    caustic.addColorStop(1, 'rgba(255, 255, 255, 0)');
-    g.fillStyle = caustic;
-    g.beginPath();
-    g.arc(0, 0, r * 0.92, 0, Math.PI * 2);
-    g.fill();
+    if (!isLocked) {
+      const caustic = g.createRadialGradient(0, r * 0.56, r * 0.05, 0, r * 0.55, r * 0.72);
+      caustic.addColorStop(0, 'rgba(255, 255, 255, 0.36)');
+      caustic.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      g.fillStyle = caustic;
+      g.beginPath();
+      g.arc(0, 0, r * 0.92, 0, Math.PI * 2);
+      g.fill();
+    }
 
     // Impact white sheen flash
-    if (flash > 0) {
+    if (flash > 0 && !isLocked) {
       g.save();
       g.globalAlpha = alpha * Math.min(0.75, flash * 4.5);
       g.fillStyle = '#ffffff';
@@ -8392,10 +9739,13 @@
     }
 
     // Subtle crisp glass rim (special balls get distinct glowing rims!)
-    if (isCharge) {
+    if (isLocked) {
+      g.strokeStyle = 'rgba(155, 175, 225, 0.34)';
+      g.lineWidth = Math.max(1.2, r * 0.05);
+    } else if (isCharge) {
       g.strokeStyle = 'rgba(255, 232, 110, 0.92)';
       g.lineWidth = Math.max(2, r * 0.08);
-    } else if (isBouncy && (bounceCharges > 0 || opts.minimal)) {
+    } else if (isBouncy && (bounceCharges > 0 || opts.minimal || opts.preview)) {
       g.strokeStyle = 'rgba(105, 255, 224, 0.92)';
       g.lineWidth = Math.max(2, r * 0.075);
       g.setLineDash([Math.max(4, r * 0.25), Math.max(3, r * 0.16)]);
@@ -8405,7 +9755,7 @@
     } else if (isWildHigh) {
       g.strokeStyle = '#ffe066';
       g.lineWidth = Math.max(2.4, r * 0.095);
-    } else if (t.prismatic) {
+    } else if (spec.prismatic) {
       g.strokeStyle = 'rgba(255,255,255,0.88)';
       g.lineWidth = Math.max(1.8, r * 0.06);
     } else {
@@ -8415,7 +9765,7 @@
     traceJellyBlob(g, r - g.lineWidth * 0.45, wobblePhase, wobbleAmp);
     g.stroke();
     g.setLineDash([]);
-    if (isWildHigh) {
+    if (isWildHigh && !isLocked) {
       g.strokeStyle = 'rgba(255, 255, 255, 0.78)';
       g.lineWidth = 1.2;
       g.beginPath();
@@ -8423,12 +9773,25 @@
       g.stroke();
     }
 
+    if (isLocked) {
+      drawSilhouetteLayer(g, r, spec.silhouette, 'front', silOpts);
+      g.font = `800 ${Math.max(10, Math.round(r * 0.68))}px ${CANVAS_FONT_NUM}`;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillStyle = 'rgba(205, 220, 255, 0.65)';
+      g.fillText('?', 0, r * 0.06);
+      g.restore();
+      return;
+    }
+
     // Tier-differentiated dynamic specular highlight
-    drawHighlight(g, r, trait.hl, faceAngle, vx, vy, id, Boolean(opts.minimal));
+    if (!opts.guide) {
+      drawHighlight(g, r, face.hl, faceAngle, vx, vy, id, Boolean(opts.minimal || opts.preview));
+    }
 
     // Special ball emblems (upright, zero blur filter)
     if (isWildLow) {
-      if (opts.minimal) {
+      if (opts.minimal || opts.preview) {
         drawStar(g, 0, 0, r * 0.50, time * 1.2, 'rgba(255, 255, 255, 0.95)');
       } else {
         drawStar(g, 0, -r * 0.16, r * 0.36, time * 1.1, 'rgba(255, 255, 255, 0.95)');
@@ -8443,12 +9806,12 @@
         g.fillText('≤5', 0, r * 0.44);
       }
     } else if (isWildHigh) {
-      const cy = opts.minimal ? -r * 0.12 : -r * 0.24;
-      const cw = opts.minimal ? r * 0.42 : r * 0.36;
-      const ch = opts.minimal ? r * 0.32 : r * 0.26;
+      const cy = (opts.minimal || opts.preview) ? -r * 0.12 : -r * 0.24;
+      const cw = (opts.minimal || opts.preview) ? r * 0.42 : r * 0.36;
+      const ch = (opts.minimal || opts.preview) ? r * 0.32 : r * 0.26;
       g.fillStyle = '#fff099';
       g.strokeStyle = '#8a4800';
-      g.lineWidth = opts.minimal ? 1.0 : Math.max(1.2, r * 0.05);
+      g.lineWidth = (opts.minimal || opts.preview) ? 1.0 : Math.max(1.2, r * 0.05);
       g.lineJoin = 'round';
       g.beginPath();
       g.moveTo(-cw, cy + ch * 0.6);
@@ -8461,8 +9824,8 @@
       g.closePath();
       g.fill();
       g.stroke();
-      drawStar(g, 0, cy - ch * 0.72, opts.minimal ? r * 0.16 : r * 0.12, time * 1.6, '#ffffff');
-      if (!opts.minimal) {
+      drawStar(g, 0, cy - ch * 0.72, (opts.minimal || opts.preview) ? r * 0.16 : r * 0.12, time * 1.6, '#ffffff');
+      if (!opts.minimal && !opts.preview) {
         g.font = `800 ${Math.max(9, Math.round(r * 0.42))}px ${CANVAS_FONT_NUM}`;
         g.textAlign = 'center';
         g.textBaseline = 'middle';
@@ -8473,9 +9836,23 @@
         g.fillStyle = '#fff7cc';
         g.fillText('≤7', 0, r * 0.44);
       }
+    } else if (opts.guide) {
+      drawSilhouetteLayer(g, r, spec.silhouette, 'front', silOpts);
+    } else if (opts.preview) {
+      drawSilhouetteLayer(g, r, spec.silhouette, 'front', silOpts);
+      drawMiniPreviewFace(g, r, face.eye);
+      if (isCharge) drawLightningBolt(g, 0, -r * 0.56, Math.max(0.45, r / 26), '#ffe866');
+      else if (isBouncy) {
+        g.fillStyle = '#d6fff4';
+        g.beginPath();
+        g.arc(0, r * 0.52, Math.max(1.5, r * 0.16), 0, Math.PI * 2);
+        g.fill();
+      }
     } else if (isCharge && opts.minimal) {
+      drawSilhouetteLayer(g, r, spec.silhouette, 'front', silOpts);
       drawLightningBolt(g, 0, 0, r / 17, '#ffe866');
     } else if (isBouncy && opts.minimal) {
+      drawSilhouetteLayer(g, r, spec.silhouette, 'front', silOpts);
       g.fillStyle = '#d6fff4';
       g.beginPath();
       g.arc(0, 0, r * 0.24, 0, Math.PI * 2);
@@ -8484,7 +9861,7 @@
 
     // Expression priority: danger > impact > joy > flash (sheen suppresses dizzy) > dizzy > charging > blink > idle
     // Note: merges spawn fresh bodies with dizzyTimer=0 so dizzy is never inherited.
-    if (!opts.minimal && !isWild) {
+    if (!opts.minimal && !opts.preview && !opts.guide && !isWild) {
       const expr = danger
         ? 'danger'
         : (impact
@@ -8505,10 +9882,10 @@
       const ey = -r * 0.02;
       const eyeR = Math.max(1.7, r * 0.105);
 
-      // Blushing cheeks (T6 gets extra plush cheeks)
-      const cRx = trait.bigCheek ? r * 0.19 : r * 0.14;
-      const cRy = trait.bigCheek ? r * 0.11 : r * 0.08;
-      g.fillStyle = t.cheek;
+      // Blushing cheeks (plush cheeks on configured tiers)
+      const cRx = face.bigCheek ? r * 0.19 : r * 0.14;
+      const cRy = face.bigCheek ? r * 0.11 : r * 0.08;
+      g.fillStyle = spec.cheek;
       g.beginPath();
       g.ellipse(-ex * 1.18, ey + r * 0.18, cRx, cRy, 0, 0, Math.PI * 2);
       g.ellipse(ex * 1.18, ey + r * 0.18, cRx, cRy, 0, 0, Math.PI * 2);
@@ -8619,14 +9996,14 @@
           g.lineTo(ox + eyeR, ey);
           g.stroke();
         }
-        drawTierMouth(g, trait.mouth, r, my);
+        drawTierMouth(g, face.mouth, r, my);
       } else {
-        drawTierEyes(g, trait.eye, ex, ey, eyeR, lookX, lookY, tier);
-        drawTierMouth(g, trait.mouth, r, my);
+        drawTierEyes(g, face.eye, ex, ey, eyeR, lookX, lookY, tier);
+        drawTierMouth(g, face.mouth, r, my);
       }
 
-      // Lightweight per-tier accessory
-      drawTierAccessory(g, r, tier, trait.acc, id, omega, allowMicroAnim);
+      // Pack-defined front silhouette primitive (+ optional orbiter)
+      drawSilhouetteLayer(g, r, spec.silhouette, 'front', silOpts);
 
       // Special ball badges positioned cleanly
       if (isCharge) {
@@ -8664,9 +10041,13 @@
     applyNextTransform();
     nextCtx.save();
     try {
-      const previewR = isRetro() ? 11.5 : 11;
-      drawJelly(nextCtx, NEXT_SIZE * 0.5, NEXT_SIZE * 0.5, previewR, nextTier, {
-        minimal: true,
+      const isWildNext = nextKind === 'wild_low' || nextKind === 'wild_high';
+      const previewR = isWildNext
+        ? 10.0
+        : Math.min(10.5, 7.2 + Math.min(nextTier, 4) * 0.72 + Math.max(0, nextTier - 4) * 0.14);
+      const py = isWildNext ? NEXT_SIZE * 0.50 : NEXT_SIZE * 0.56;
+      drawJelly(nextCtx, NEXT_SIZE * 0.5, py, previewR, nextTier, {
+        preview: true,
         kind: nextKind,
         bounceCharges: MAX_BOUNCE_CHARGES,
         animatePreview: isRetro() && !prefersReducedMotion
@@ -8676,40 +10057,54 @@
     }
   }
 
-  // Offscreen cached evolution ladder on left wall in retro mode (rebuilt only when maxTier changes)
+  // Offscreen cached evolution ladder on left wall for BOTH dark and retro themes
   const tierGuide = document.createElement('canvas');
-  const guideWidth = 34;
+  const guideWidth = 36;
   const guideHeight = H - DANGER_Y - 24;
   tierGuide.width = guideWidth * 2;
   tierGuide.height = guideHeight * 2;
-  let guideTier = -1;
+  let guideCacheKey = '';
 
   function drawTierGuide() {
-    if (guideTier !== maxTier) {
+    const nextKey = `${theme}:${activePackId}:${maxTier}`;
+    if (guideCacheKey !== nextKey) {
+      const retro = isRetro();
       const g = tierGuide.getContext('2d');
       g.setTransform(2, 0, 0, 2, 0, 0);
       g.clearRect(0, 0, guideWidth, guideHeight);
-      g.strokeStyle = 'rgba(213, 235, 214, 0.26)';
+      if (!retro) {
+        g.fillStyle = 'rgba(10, 14, 34, 0.36)';
+        g.beginPath();
+        if (g.roundRect) g.roundRect(1, 0, guideWidth - 3, guideHeight, 10);
+        else g.rect(1, 0, guideWidth - 3, guideHeight);
+        g.fill();
+      }
+      g.strokeStyle = retro ? 'rgba(213, 235, 214, 0.26)' : 'rgba(190, 218, 255, 0.22)';
       g.lineWidth = 1;
       g.setLineDash([3, 5]);
       g.beginPath();
-      g.moveTo(guideWidth - 1, 0);
-      g.lineTo(guideWidth - 1, guideHeight);
+      g.moveTo(guideWidth - 1, 2);
+      g.lineTo(guideWidth - 1, guideHeight - 2);
       g.stroke();
       g.setLineDash([]);
-      TIERS.forEach((tier, i) => {
-        const y = guideHeight - (i + 0.5) * guideHeight / TIERS.length;
-        const r = 6.5 + tier.r * 0.05;
-        drawRetroJelly(g, 16, y, r, i, { guide: true, alpha: i <= maxTier ? 0.9 : 0.32 });
+      TIERS_PHYS.forEach((phys, i) => {
+        const y = guideHeight - (i + 0.5) * guideHeight / TIERS_PHYS.length;
+        const r = 5.8 + phys.r * 0.048;
+        const alpha = i <= maxTier ? (retro ? 0.92 : 0.94) : 0.32;
+        if (retro) {
+          drawRetroJelly(g, 17, y, r, i, { guide: true, alpha });
+        } else {
+          drawJelly(g, 17, y, r, i, { guide: true, forceDarkStyle: true, alpha });
+        }
         if (i === maxTier) {
-          g.strokeStyle = '#fffaf0';
+          g.strokeStyle = retro ? '#fffaf0' : '#ffe270';
           g.lineWidth = 1.3;
           g.beginPath();
-          g.arc(16, y, r + 2.5, 0, Math.PI * 2);
+          g.arc(17, y, r + 2.6, 0, Math.PI * 2);
           g.stroke();
         }
       });
-      guideTier = maxTier;
+      guideCacheKey = nextKey;
     }
     ctx.drawImage(tierGuide, 0, DANGER_Y + 5, guideWidth, guideHeight);
   }
@@ -8942,6 +10337,8 @@
       floorGlow.addColorStop(1, feverGlow ? 'rgba(255, 215, 110, 0.16)' : 'rgba(140, 190, 255, 0.10)');
       ctx.fillStyle = floorGlow;
       ctx.fillRect(0, H - 64, W, 64);
+
+      drawTierGuide();
     }
 
     // Danger line (pulses red & shows fill bar when jellies sit above it)
@@ -8954,7 +10351,7 @@
     ctx.lineWidth = dangerRatio > 0 ? 2.5 : 1.5;
     ctx.setLineDash([7, 7]);
     ctx.beginPath();
-    ctx.moveTo(retro ? 29 : 10, DANGER_Y);
+    ctx.moveTo(retro ? 29 : 36, DANGER_Y);
     ctx.lineTo(retro ? W - 72 : W - 10, DANGER_Y);
     ctx.stroke();
     ctx.setLineDash([]);
@@ -9017,7 +10414,7 @@
 
       ctx.strokeStyle = isOver
         ? '#ff5f87'
-        : (currentKind === 'wild_high' ? '#ffd86b' : (currentKind === 'wild_low' ? '#a5f3fc' : (currentKind === 'bouncy' ? '#7cf7e4' : TIERS[currentTier].hi)));
+        : (currentKind === 'wild_high' ? '#ffd86b' : (currentKind === 'wild_low' ? '#a5f3fc' : (currentKind === 'bouncy' ? '#7cf7e4' : getTierSpec(currentTier).hi)));
       ctx.globalAlpha = (isTouchAim ? 0.38 : 0.28) + Math.min(1, chargeLevel) * 0.24;
       ctx.lineWidth = isTouchAim ? 2.2 : 1.8;
       ctx.beginPath();
@@ -9041,7 +10438,7 @@
       }
 
       if (isTouchAim) {
-        ctx.fillStyle = currentKind === 'wild_high' ? '#ffd86b' : (currentKind === 'wild_low' ? '#a5f3fc' : (currentKind === 'bouncy' ? '#7cf7e4' : TIERS[currentTier].hi));
+        ctx.fillStyle = currentKind === 'wild_high' ? '#ffd86b' : (currentKind === 'wild_low' ? '#a5f3fc' : (currentKind === 'bouncy' ? '#7cf7e4' : getTierSpec(currentTier).hi));
         ctx.globalAlpha = 0.72;
         ctx.beginPath();
         ctx.arc(x, landY, 3, 0, Math.PI * 2);
@@ -9746,7 +11143,7 @@
     const k = (ev.key || '').toLowerCase();
 
     if (code === 'Escape' || k === 'escape') {
-      if (activeOverlay === 'stages' || activeOverlay === 'lb' || activeOverlay === 'confirm') {
+      if (activeOverlay === 'stages' || activeOverlay === 'lb' || activeOverlay === 'confirm' || activeOverlay === 'pack') {
         ev.preventDefault();
         closeModalOverlay();
         return;
@@ -9817,6 +11214,12 @@
       markKeyboardUsed();
       triggerShakeJar();
       pulseButton(shakeBtn);
+    } else if (code === 'KeyP' || k === 'p') {
+      if (ev.repeat) return;
+      ev.preventDefault();
+      markKeyboardUsed();
+      openPackModal();
+      pulseButton(packBtn);
     } else if (code === 'KeyT' || k === 't') {
       if (ev.repeat) return;
       ev.preventDefault();
@@ -9912,6 +11315,9 @@
   stageChipBtn.addEventListener('click', (ev) => { blurIfPointerClick(ev); if (gameMode === 'stage') openStageSelect(); });
   goalCellBtn.addEventListener('click', (ev) => { blurIfPointerClick(ev); if (gameMode === 'stage') openStageSelect(); });
   stageSelectCloseBtn.addEventListener('click', (ev) => { blurIfPointerClick(ev); closeModalOverlay(); });
+  packBtn.addEventListener('click', (ev) => { blurIfPointerClick(ev); openPackModal(); });
+  packCloseBtn.addEventListener('click', (ev) => { blurIfPointerClick(ev); closeModalOverlay(); });
+  packOverlay.addEventListener('click', (ev) => { if (ev.target === packOverlay) closeModalOverlay(); });
   lbBtn.addEventListener('click', (ev) => { blurIfPointerClick(ev); openLeaderboard(); });
   lbCloseBtn.addEventListener('click', (ev) => { blurIfPointerClick(ev); closeModalOverlay(); });
   lbTabEndlessEl.addEventListener('click', (ev) => { blurIfPointerClick(ev); lbActiveTab = 'endless'; renderLeaderboard(); });
@@ -9937,7 +11343,7 @@
   window.addEventListener('pageshow', handleCanvasViewportEvent);
   canvas.addEventListener('contextlost', (ev) => ev.preventDefault());
   canvas.addEventListener('contextrestored', () => {
-    guideTier = -1;
+    guideCacheKey = '';
     retroJarBg = null;
     canvasMetricsDirty = true;
     syncCanvasMetrics(true);
@@ -9970,7 +11376,9 @@
   if (new URLSearchParams(window.location.search).get('qa') === '1') {
     window.__JELLY_QA__ = {
       getState: () => ({
-        lang, theme, inputMode, gameMode, runState, activeOverlay,
+        lang, theme, packId: activePackId,
+        discoveredMask: profile.discoveredTiers?.[activePackId] || 0,
+        inputMode, gameMode, runState, activeOverlay,
         currentStageId, movesLeft, movesLimit,
         stageTargets: currentStage ? currentStage.stars.slice() : [],
         unlockedStage: profile.unlockedStage,
@@ -10076,8 +11484,8 @@
         return nb ? nb.id : null;
       },
       triggerSupernova: (x = W * 0.5, y = H * 0.5) => {
-        const a = makeBody(x - 10, y, TIERS.length - 1, 0, 0, 'normal');
-        const b = makeBody(x + 10, y, TIERS.length - 1, 0, 0, 'normal');
+        const a = makeBody(x - 10, y, TIERS_PHYS.length - 1, 0, 0, 'normal');
+        const b = makeBody(x + 10, y, TIERS_PHYS.length - 1, 0, 0, 'normal');
         a.age = 2; b.age = 2;
         bodies.push(a, b);
         handleMerge(a, b);
@@ -10092,6 +11500,24 @@
       endGameNow: () => endGame(),
       setTheme: (nextTheme, persist = true) => setTheme(nextTheme, { persist }),
       getTheme: () => theme,
+      setPack: (id, persist = true) => setPack(id, { persist }),
+      getPack: () => activePackId,
+      listPacks: () => EVOLUTION_PACKS.map((p) => ({
+        id: p.id,
+        name: { ...p.name },
+        tagline: { ...p.tagline },
+        unlockRule: { ...p.unlockRule },
+        unlocked: isPackUnlocked(p.id),
+        discoveredCount: countDiscoveredTiers(p.id)
+      })),
+      validatePacks: () => validateAllPacks(),
+      getDiscovered: (id = activePackId) => {
+        const mask = clampInt(profile.discoveredTiers?.[id], 0, FULL_DISCOVERY_MASK, 0);
+        const tiers = [];
+        for (let i = 0; i < TIERS_PHYS.length; i++) if (mask & (1 << i)) tiers.push(i);
+        return { packId: id, mask, count: tiers.length, total: TIERS_PHYS.length, tiers };
+      },
+      openCodex: () => openPackModal(),
       setCombo: (n, opts = {}) => {
         combo = Math.max(0, Math.floor(Number(n) || 0));
         comboTimer = combo > 0 ? (opts.comboTimer ?? 4.0) : 0;
