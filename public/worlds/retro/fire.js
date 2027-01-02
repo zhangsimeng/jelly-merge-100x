@@ -1,3 +1,5 @@
+// Shared WebGL2 VFX slot controller (reused across worlds via `mode` uniform;
+// strictly <= 2 WebGL2 contexts per page by caching per canvas element).
 // Mobile adaptations of trinketMage's Perlin noise fire (after @febucci)
 // https://www.shadertoy.com/view/3tcBzH and Sjeiti's Sparks drifting
 // https://www.shadertoy.com/view/MlKSWm. Both use a tiled noise lookup instead
@@ -11,11 +13,14 @@ function createFire(canvas, score) {
   noopFire.isReady = () => false;
 
   if (!canvas || typeof canvas.getContext !== 'function') return noopFire;
+  if (canvas.__jellyGlFx) return canvas.__jellyGlFx;
 
   const gl = canvas.getContext('webgl2', {
     antialias: false, depth: false, alpha: !score, powerPreference: 'low-power'
   });
   if (!gl) return noopFire;
+
+  window.__JELLY_GL_CTX_COUNT__ = (window.__JELLY_GL_CTX_COUNT__ || 0) + 1;
 
   const parallel = gl.getExtension('KHR_parallel_shader_compile');
   const vertSource = `
@@ -32,7 +37,6 @@ function createFire(canvas, score) {
       return;
     }
     float rim = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - 16.;
-    // Lean the side flames upward. The bottom stays close to the glass.
     float side = smoothstep(-7., 7., q.x - q.y);
     float rise = side > .5 ? p.y - t*80. - rim*1.45 : p.x + sin(t*5. + p.x*.08)*rim*.4;
     vec2 flow = vec2(rise*.037, t*2.7 + p.x*.012);
@@ -42,25 +46,48 @@ function createFire(canvas, score) {
     float reach = 6.5 + lengthScale*tip*tip + pulse*3.;
     float d = rim - reach;
     float aa = clamp(fwidth(d)*.5, .32, .95);
-    vec3 ink = mix(vec3(.025,.23,.17), vec3(.39,.045,.075), boost);
-    vec3 body = mix(vec3(.04,.84,.56), vec3(.98,.10,.13), boost);
-    vec3 gold = mix(vec3(.76,1.,.28), vec3(1.,.61,.035), boost);
-    vec3 flame = mix(body, ink, smoothstep(-1.25-aa,-1.25+aa,d));
-    flame = mix(flame, gold, 1.-smoothstep(-.4,.4,rim-reach*.52));
-    flame = mix(flame, vec3(1.,1.,.86), 1.-smoothstep(1.2,2.,rim));
-    flame = mix(flame, vec3(1.), pulse*pulse*.92);
-    float alpha = smoothstep(-4.,0.,rim)*(1.-smoothstep(-aa,aa,d));
-    color = vec4(flame * alpha, alpha);
 
-    // One drifting four-point spark per cell, with an amber outline on cream.
-    if (abs(p.x) > 170. && abs(p.y) < 214.) {
-      float y = p.y - t*66. + sign(p.x)*14.;
-      float seed = noise2(vec2(floor(y/61.), sign(p.x)*17.));
-      vec2 star = abs(vec2(abs(p.x)-177.-seed*5.-pulse*2., mod(y,61.)-16.-28.*seed));
-      float size = (3. + seed*3. + pulse*1.8) * smoothstep(0.,22.,214.-abs(p.y));
-      float dist = dot(star,vec2(1.2,1.)) + min(star.x,star.y)*1.7 - size;
-      vec3 spark = mix(vec3(1.,.97,.67), vec3(.93,.52,.045), smoothstep(-1.6,-.6,dist));
-      color = mix(color, vec4(spark,1.), 1.-smoothstep(-.55,.55,dist));
+    if (mode < .5) {
+      vec3 ink = mix(vec3(.025,.23,.17), vec3(.39,.045,.075), boost);
+      vec3 body = mix(vec3(.04,.84,.56), vec3(.98,.10,.13), boost);
+      vec3 gold = mix(vec3(.76,1.,.28), vec3(1.,.61,.035), boost);
+      vec3 flame = mix(body, ink, smoothstep(-1.25-aa,-1.25+aa,d));
+      flame = mix(flame, gold, 1.-smoothstep(-.4,.4,rim-reach*.52));
+      flame = mix(flame, vec3(1.,1.,.86), 1.-smoothstep(1.2,2.,rim));
+      flame = mix(flame, vec3(1.), pulse*pulse*.92);
+      float alpha = smoothstep(-4.,0.,rim)*(1.-smoothstep(-aa,aa,d));
+      color = vec4(flame * alpha, alpha);
+
+      if (abs(p.x) > 170. && abs(p.y) < 214.) {
+        float y = p.y - t*66. + sign(p.x)*14.;
+        float seed = noise2(vec2(floor(y/61.), sign(p.x)*17.));
+        vec2 star = abs(vec2(abs(p.x)-177.-seed*5.-pulse*2., mod(y,61.)-16.-28.*seed));
+        float size = (3. + seed*3. + pulse*1.8) * smoothstep(0.,22.,214.-abs(p.y));
+        float dist = dot(star,vec2(1.2,1.)) + min(star.x,star.y)*1.7 - size;
+        vec3 spark = mix(vec3(1.,.97,.67), vec3(.93,.52,.045), smoothstep(-1.6,-.6,dist));
+        color = mix(color, vec4(spark,1.), 1.-smoothstep(-.55,.55,dist));
+      }
+    } else {
+      // Nile molten solar-gold corona & crimson-gold eclipse at boost=1 (30+ combo)
+      vec3 ink = mix(vec3(.24,.09,.01), vec3(.36,.04,.02), boost);
+      vec3 body = mix(vec3(.96,.64,.10), vec3(1.,.32,.08), boost);
+      vec3 core = mix(vec3(1.,.93,.54), vec3(1.,.78,.28), boost);
+      vec3 flame = mix(body, ink, smoothstep(-1.25-aa,-1.25+aa,d));
+      flame = mix(flame, core, 1.-smoothstep(-.4,.4,rim-reach*.54));
+      flame = mix(flame, vec3(1.,.98,.84), 1.-smoothstep(1.2,2.,rim));
+      flame = mix(flame, vec3(1.,.96,.72), pulse*pulse*.92);
+      float alpha = smoothstep(-4.,0.,rim)*(1.-smoothstep(-aa,aa,d));
+      color = vec4(flame * alpha, alpha);
+
+      if (abs(p.x) > 170. && abs(p.y) < 214.) {
+        float y = p.y - t*72. + sign(p.x)*19.;
+        float seed = noise2(vec2(floor(y/56.), sign(p.x)*23.));
+        vec2 dm = abs(vec2(abs(p.x)-176.-seed*6.-pulse*2.5, mod(y,56.)-14.-24.*seed));
+        float size = (3.2 + seed*3.2 + pulse*1.9) * smoothstep(0.,24.,214.-abs(p.y));
+        float dist = dm.x * 1.35 + dm.y * .95 - size;
+        vec3 spark = mix(vec3(1.,.96,.74), vec3(.86,.53,.09), smoothstep(-1.4,-.4,dist));
+        color = mix(color, vec4(spark,1.), 1.-smoothstep(-.55,.55,dist));
+      }
     }
   `;
   const scoreFire = `
@@ -75,10 +102,6 @@ function createFire(canvas, score) {
     float flames = pow(y * n, .9 * fuel);
     float f = 1.55 * pow(1. - flames, 8.);
     float hot = f*f*f;
-    vec3 orangeFire = vec3(f, .38*hot, .04*hot*hot);
-    vec3 blueFire = vec3(.14*hot + .16*hot*hot, .54*f + .38*hot, 1.12*f + .28*hot);
-    vec3 fire = mix(orangeFire, blueFire, blue);
-    float smoke = fuel * uv.y * (.16 * noise2(p*.4) + .05*(1.-n));
 
     vec2 grid = uv*vec2(13.,4.) - vec2(0., 3.5 * flowSpeed * t);
     grid.x += .6*noise2(grid*.5 + t);
@@ -87,16 +110,34 @@ function createFire(canvas, score) {
     vec2 offset = .33*vec2(sin(angle), cos(angle));
     float d = length(fract(grid) - .5 + offset);
     float spark = (1. - smoothstep(0., .055 + .13*seed, d)) * seed;
-    vec3 emberCol = mix(vec3(1., .54, .10), vec3(.44, .88, 1.), blue);
-    vec3 embers = emberCol * spark * (1. + boost);
-    vec3 baseCol = mix(vec3(.105,.035,.05), vec3(.025,.065,.165), blue);
-    vec3 smokeCol = mix(vec3(smoke), vec3(smoke * .45, smoke * .78, smoke * 1.25), blue);
-    color = vec4(baseCol + smokeCol + max(fire, embers), 1.);
+
+    if (mode < .5) {
+      vec3 orangeFire = vec3(f, .38*hot, .04*hot*hot);
+      vec3 blueFire = vec3(.14*hot + .16*hot*hot, .54*f + .38*hot, 1.12*f + .28*hot);
+      vec3 fire = mix(orangeFire, blueFire, blue);
+      float smoke = fuel * uv.y * (.16 * noise2(p*.4) + .05*(1.-n));
+      vec3 emberCol = mix(vec3(1., .54, .10), vec3(.44, .88, 1.), blue);
+      vec3 embers = emberCol * spark * (1. + boost);
+      vec3 baseCol = mix(vec3(.105,.035,.05), vec3(.025,.065,.165), blue);
+      vec3 smokeCol = mix(vec3(smoke), vec3(smoke * .45, smoke * .78, smoke * 1.25), blue);
+      color = vec4(baseCol + smokeCol + max(fire, embers), 1.);
+    } else {
+      // Nile molten solar Ra fire -> incandescent white-gold zenith fire with Nile-turquoise sparks at 15+
+      vec3 solarGold = vec3(1.05*f, .64*hot + .18*f, .10*hot*hot);
+      vec3 raZenith = vec3(1.08*f, .92*f + .20*hot, .52*hot + .36*hot*hot);
+      vec3 fire = mix(solarGold, raZenith, blue);
+      float haze = fuel * uv.y * (.18 * noise2(p*.4) + .05*(1.-n));
+      vec3 emberCol = mix(vec3(1., .84, .26), vec3(.45, .96, .88), blue);
+      vec3 embers = emberCol * spark * (1.1 + boost);
+      vec3 baseCol = mix(vec3(.18,.07,.01), vec3(.09,.13,.16), blue);
+      vec3 hazeCol = mix(vec3(haze * 1.15, haze * .76, haze * .22), vec3(haze * .95, haze * .92, haze * .68), blue);
+      color = vec4(baseCol + hazeCol + max(fire, embers), 1.);
+    }
   `;
   const fragSource = `
     precision highp float;
     uniform sampler2D lut;
-    uniform float t, boost, pulse;
+    uniform float t, boost, pulse, mode;
     in vec2 uv;
     out vec4 color;
     float noise2(vec2 p) {
@@ -113,11 +154,13 @@ function createFire(canvas, score) {
   let time = null;
   let boost = null;
   let pulse = null;
+  let modeLoc = null;
   let lastW = 0;
   let lastH = 0;
   let lastDraw = -1;
   let lastStrong;
   let lastPulse;
+  let lastMode;
 
   function attach(targetProgram, type, source) {
     const shader = gl.createShader(type);
@@ -144,15 +187,13 @@ function createFire(canvas, score) {
       state = 'failed';
       return;
     }
-    // Reading LINK_STATUS right after linkProgram makes the page wait for the GPU driver
-    // (about 45 ms on desktop, several times that on phones). Where the browser supports
-    // parallel compilation, poll for completion instead and skip frames until it is ready.
     gl.linkProgram(nextProgram);
     program = nextProgram;
     noiseTex = null;
     time = null;
     boost = null;
     pulse = null;
+    modeLoc = null;
     lastW = 0;
     lastH = 0;
     state = 'compiling';
@@ -175,6 +216,7 @@ function createFire(canvas, score) {
     time = gl.getUniformLocation(program, 't');
     boost = gl.getUniformLocation(program, 'boost');
     pulse = gl.getUniformLocation(program, 'pulse');
+    modeLoc = gl.getUniformLocation(program, 'mode');
     noiseTex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, noiseTex);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
@@ -195,6 +237,7 @@ function createFire(canvas, score) {
     time = null;
     boost = null;
     pulse = null;
+    modeLoc = null;
     lastW = 0;
     lastH = 0;
   });
@@ -203,12 +246,13 @@ function createFire(canvas, score) {
     lastDraw = -1;
     lastStrong = undefined;
     lastPulse = undefined;
+    lastMode = undefined;
     initProgram();
   });
 
   initProgram();
 
-  function draw(seconds, strong, dt, hit = 0) {
+  function draw(seconds, strong, dt, hit = 0, modeVal = 0) {
     if (paused || state === 'lost' || gl.isContextLost()) {
       if (gl.isContextLost()) state = 'lost';
       return;
@@ -219,20 +263,23 @@ function createFire(canvas, score) {
       lastH = canvas.height;
       gl.viewport(0, 0, lastW, lastH);
     }
-    // Leave more time for input and physics when frames take over 25 ms.
     const fps = dt > .025 ? 15 : 30;
-    if (hit === lastPulse && strong === lastStrong && seconds - lastDraw < 1 / fps - .001) return;
+    const mVal = modeVal >= 0.5 ? 1 : 0;
+    if (mVal === lastMode && hit === lastPulse && strong === lastStrong && seconds - lastDraw < 1 / fps - .001) return;
+    lastMode = mVal;
     lastPulse = hit;
     lastStrong = strong;
     lastDraw = seconds;
     gl.uniform1f(time, seconds);
     gl.uniform1f(boost, typeof strong === 'number' ? strong : (strong ? 1 : 0));
     gl.uniform1f(pulse, hit);
+    if (modeLoc !== null) gl.uniform1f(modeLoc, mVal);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
   draw.pause = () => {
     paused = true;
+    lastDraw = -1;
     if (state === 'ready' && !gl.isContextLost()) {
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
@@ -243,10 +290,15 @@ function createFire(canvas, score) {
     lastDraw = -1;
     lastStrong = undefined;
     lastPulse = undefined;
+    lastMode = undefined;
   };
   draw.isPaused = () => paused;
   draw.isLost = () => state === 'lost' || gl.isContextLost();
   draw.isReady = () => state === 'ready' && !gl.isContextLost();
 
+  canvas.__jellyGlFx = draw;
   return draw;
 }
+
+window.createWorldFire = createFire;
+window.createFire = createFire;

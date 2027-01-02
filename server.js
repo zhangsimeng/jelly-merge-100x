@@ -54,14 +54,22 @@ const host = process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1';
 
 const MIME = {
   '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
+  '.map': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.ico': 'image/x-icon'
 };
+
+const STATIC_EXTS = new Set([
+  '.js', '.mjs', '.css', '.woff', '.woff2', '.ttf', '.otf',
+  '.png', '.jpg', '.jpeg', '.gif', '.webp', '.avif', '.svg',
+  '.json', '.ico', '.map', '.txt', '.wasm'
+]);
 
 const server = http.createServer((req, res) => {
   const method = (req.method || 'GET').toUpperCase();
@@ -128,6 +136,11 @@ const server = http.createServer((req, res) => {
   fs.stat(filePath, (statErr, stat) => {
     if (!statErr && stat.isFile()) {
       serveFile(filePath, stat.mtimeMs);
+      return;
+    }
+    const reqExt = path.extname(decodedPath).toLowerCase();
+    if (reqExt !== '' || STATIC_EXTS.has(reqExt)) {
+      sendText(res, 404, 'Not Found', isHead);
       return;
     }
     const fallbackIndex = path.join(publicDir, 'index.html');
