@@ -639,10 +639,16 @@
     color: #8fffdf;
   }
 
-  .special-pill.wild {
-    border-color: rgba(255, 155, 232, 0.85);
-    background: rgba(112, 44, 150, 0.82);
-    color: #ffffff;
+  .special-pill.wild-low {
+    border-color: rgba(165, 243, 252, 0.88);
+    background: rgba(24, 54, 84, 0.88);
+    color: #e0fbff;
+  }
+
+  .special-pill.wild-high {
+    border-color: rgba(255, 216, 107, 0.94);
+    background: linear-gradient(135deg, rgba(118, 52, 16, 0.92), rgba(108, 34, 126, 0.88));
+    color: #fff3b8;
   }
 
   #gameCanvas {
@@ -1643,6 +1649,10 @@
   const STAGE_CLEAR_STEP_SEC = 0.09;
   const STAGE_SETTLE_MAX_SEC = 2.2;
   const SPAWN_WEIGHTS = [34, 28, 20, 12, 6];
+  const WILD_LOW_MAX_TIER = 5;   // T0–T5 (max merge result T6)
+  const WILD_HIGH_MAX_TIER = 7;  // T0–T7 (max merge result T8; blocks T8/T9/T10)
+  const SPAWN_KIND_PROBS = { bouncy: 0.082, charge: 0.072, wildLow: 0.0032, wildHigh: 0.0008 };
+  const LUCKY_REWARD_PROBS = { bouncy: 0.32, charge: 0.30, wildLow: 0.04, wildHigh: 0.008, shake: 0.162 };
   const FEVER_DURATION = 10.0;
   const SHAKE_RECHARGE_STEP = 1500;
   const MAX_SHAKES = 2;
@@ -1730,7 +1740,8 @@
       luckyPop: 'LUCKY POP!',
       luckyBouncy: '+BOUNCY BALL!',
       luckyCharge: '+CHARGE BALL!',
-      luckyWild: '+WILD ORB!',
+      luckyWildLow: '+SILVER WILD!',
+      luckyWildHigh: '+GOLD WILD!',
       luckyShake: '+1 SHAKE!',
       luckyFever: 'FEVER BOOST!',
       shake: 'Shake',
@@ -1779,12 +1790,15 @@
       combo: (n) => `x${n} COMBO!`,
       slam: 'SLAM!',
       boing: 'BOING!',
-      wildPop: 'WILD MERGE!',
+      wildLowPop: 'SILVER WILD!',
+      wildHighPop: 'GOLD WILD!',
+      wildCapPopup: (maxTier) => `Max T${maxTier}`,
       clearBonus: (pts) => `+${pts}`,
       lbMeta: (combo, tierName, stars) => `${stars ? '★'.repeat(stars) + ' · ' : ''}x${combo} · ${tierName}`,
       badgeCharge: '⚡ CHARGE · Impact shockwave',
       badgeBouncy: '🫧 BOUNCY · Super elastic',
-      badgeWild: '🌈 WILD · Merges with any',
+      badgeWildLow: '✦ SILVER WILD · T0–T5',
+      badgeWildHigh: '👑 GOLD WILD · T0–T7',
       tiers: ['Dewdrop Coral', 'Berry Rose', 'Tangerine', 'Lemon Fizz', 'Neon Lime', 'Mint Aqua', 'Sapphire', 'Amethyst', 'Sakura', 'Solar Gold', 'Prismatic']
     },
     zh: {
@@ -1829,7 +1843,8 @@
       luckyPop: '自动开盒！',
       luckyBouncy: '送出高弹球！',
       luckyCharge: '送出蓄力球！',
-      luckyWild: '送出万能球！',
+      luckyWildLow: '送出银虹万能！',
+      luckyWildHigh: '送出金虹万能！',
       luckyShake: '摇一摇 +1！',
       luckyFever: '狂热充能！',
       shake: '摇一摇',
@@ -1878,12 +1893,15 @@
       combo: (n) => `x${n} 连击！`,
       slam: '蓄力冲击！',
       boing: '高弹！',
-      wildPop: '万能合成！',
+      wildLowPop: '银虹合成！',
+      wildHighPop: '金虹合成！',
+      wildCapPopup: (maxTier) => `仅限 T0–T${maxTier}`,
       clearBonus: (pts) => `+${pts}`,
       lbMeta: (combo, tierName, stars) => `${stars ? '★'.repeat(stars) + ' · ' : ''}x${combo} · ${tierName}`,
       badgeCharge: '⚡ 蓄力球 · 落地冲击波',
       badgeBouncy: '🫧 高弹球 · 超强回弹',
-      badgeWild: '🌈 万能球 · 碰谁都能合',
+      badgeWildLow: '✦ 银虹万能 · 限T0–T5',
+      badgeWildHigh: '👑 金虹万能 · 限T0–T7',
       tiers: ['珊瑚露珠', '莓果玫瑰', '甜橙汽水', '柠檬气泡', '荧光青柠', '薄荷海盐', '蓝莓晶冻', '紫葡萄冻', '樱花蜜桃', '芒果金星', '彩虹皇冠']
     }
   };
@@ -2297,6 +2315,7 @@
     lastBoingAt: 0,
     lastDizzyAt: 0,
     lastMergeAt: 0,
+    lastWildRejectAt: 0,
     recentMergeCount: 0,
     noiseBuffer: null,
     overchargeNodes: null,
@@ -2657,23 +2676,62 @@
       });
     },
 
-    playWildMerge() {
+    playWildMerge(isHigh = false) {
       if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
       const now = this.ctx.currentTime;
-      [659.25, 880, 1174.66, 1567.98].forEach((f, i) => {
+      const notes = isHigh
+        ? [587.33, 880, 1174.66, 1567.98, 2093.0]
+        : [659.25, 880, 1174.66, 1567.98];
+      const decay = isHigh ? 0.34 : 0.28;
+      notes.forEach((f, i) => {
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
         const t0 = now + i * 0.032;
         osc.type = 'triangle';
         osc.frequency.setValueAtTime(f, t0);
         gain.gain.setValueAtTime(0.001, t0);
-        gain.gain.linearRampToValueAtTime(0.12, t0 + 0.008);
-        gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.28);
+        gain.gain.linearRampToValueAtTime(isHigh ? 0.13 : 0.12, t0 + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.001, t0 + decay);
         osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(this.out());
         osc.start(t0);
-        osc.stop(t0 + 0.3);
+        osc.stop(t0 + decay + 0.02);
       });
+    },
+
+    playWildReject() {
+      if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+      const ms = performance.now();
+      if (ms - this.lastWildRejectAt < 120) return;
+      this.lastWildRejectAt = ms;
+      const now = this.ctx.currentTime;
+      const dest = this.out();
+
+      const osc1 = this.ctx.createOscillator();
+      const g1 = this.ctx.createGain();
+      osc1.type = 'sine';
+      osc1.frequency.setValueAtTime(560, now);
+      osc1.frequency.exponentialRampToValueAtTime(380, now + 0.09);
+      g1.gain.setValueAtTime(0.001, now);
+      g1.gain.linearRampToValueAtTime(0.085, now + 0.006);
+      g1.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+      osc1.connect(g1);
+      g1.connect(dest);
+      osc1.start(now);
+      osc1.stop(now + 0.10);
+
+      const osc2 = this.ctx.createOscillator();
+      const g2 = this.ctx.createGain();
+      osc2.type = 'triangle';
+      osc2.frequency.setValueAtTime(840, now);
+      osc2.frequency.exponentialRampToValueAtTime(620, now + 0.07);
+      g2.gain.setValueAtTime(0.001, now);
+      g2.gain.linearRampToValueAtTime(0.045, now + 0.005);
+      g2.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+      osc2.connect(g2);
+      g2.connect(dest);
+      osc2.start(now);
+      osc2.stop(now + 0.08);
     },
 
     playChargeReady() {
@@ -3291,7 +3349,7 @@
   let displayScore = 0;
   let best = profile.endlessBest;
   let bestBeforeRun = profile.endlessBest;
-  let lastLegacyBestSaveMs = 0;
+  let lastLegacyBestSaveMs = -1200;
   let newBestShown = false;
   let maxTier = 0;
   let combo = 0;
@@ -3471,11 +3529,49 @@
     return 0;
   }
 
+  function isWildKind(kind) {
+    return kind === 'wild_low' || kind === 'wild_high';
+  }
+
+  function getWildMaxTier(kind) {
+    if (kind === 'wild_low') return WILD_LOW_MAX_TIER;
+    if (kind === 'wild_high') return WILD_HIGH_MAX_TIER;
+    return -1;
+  }
+
+  function evaluatePairMerge(a, b) {
+    const aWild = isWildKind(a.kind);
+    const bWild = isWildKind(b.kind);
+    if (aWild && bWild) {
+      // Two wild balls never merge with each other; clean elastic bounce preserves both
+      return { canMerge: false, isWildMerge: false, blockedWild: null };
+    }
+    if (aWild || bWild) {
+      const wildBall = aWild ? a : b;
+      const otherBall = aWild ? b : a;
+      const maxTier = getWildMaxTier(wildBall.kind);
+      if (otherBall.tier <= maxTier) {
+        return { canMerge: true, isWildMerge: true, wildKind: wildBall.kind, baseTier: otherBall.tier };
+      }
+      return { canMerge: false, isWildMerge: false, blockedWild: wildBall, blockedTarget: otherBall, maxTier };
+    }
+    if (a.tier === b.tier) {
+      return { canMerge: true, isWildMerge: false, wildKind: null, baseTier: a.tier };
+    }
+    return { canMerge: false, isWildMerge: false, blockedWild: null };
+  }
+
   function pickSpawnKind() {
     if (dropCount < 2) return 'normal';
     const roll = Math.random();
-    if (roll < 0.085) return 'bouncy';
-    if (roll < 0.16) return 'charge';
+    let acc = SPAWN_KIND_PROBS.bouncy;
+    if (roll < acc) return 'bouncy';
+    acc += SPAWN_KIND_PROBS.charge;
+    if (roll < acc) return 'charge';
+    acc += SPAWN_KIND_PROBS.wildLow;
+    if (roll < acc) return 'wild_low';
+    acc += SPAWN_KIND_PROBS.wildHigh;
+    if (roll < acc) return 'wild_high';
     return 'normal';
   }
 
@@ -3490,7 +3586,9 @@
   }
 
   function getPreviewRadius(tier, kind) {
-    return kind === 'wild' ? 24 : TIERS[tier].r;
+    if (kind === 'wild_low') return 23;
+    if (kind === 'wild_high') return 26;
+    return TIERS[tier].r;
   }
 
   function clampAim(x, tier = currentTier, kind = currentKind) {
@@ -3537,6 +3635,7 @@
       slamAftershock: 0,
       aftershockArmed: false,
       aftershockDelay: 0,
+      wildRejectCd: 0,
       lookX: 0,
       lookY: 0,
       lookTargetX: 0,
@@ -3945,9 +4044,12 @@
     } else if (currentKind === 'bouncy') {
       specialPillEl.textContent = t.badgeBouncy;
       specialPillEl.classList.add('show', 'bouncy');
-    } else if (currentKind === 'wild') {
-      specialPillEl.textContent = t.badgeWild;
-      specialPillEl.classList.add('show', 'wild');
+    } else if (currentKind === 'wild_low') {
+      specialPillEl.textContent = t.badgeWildLow;
+      specialPillEl.classList.add('show', 'wild-low');
+    } else if (currentKind === 'wild_high') {
+      specialPillEl.textContent = t.badgeWildHigh;
+      specialPillEl.classList.add('show', 'wild-high');
     }
   }
 
@@ -3963,16 +4065,20 @@
 
     // Pick an instant fun reward automatically — zero user decision required
     const roll = Math.random();
-    if (roll < 0.28) {
+    let acc = LUCKY_REWARD_PROBS.bouncy;
+    if (roll < acc) {
       nextKind = 'bouncy';
       spawnPopup(W / 2, 184, tr().luckyBouncy, '#8fffdf', 20);
-    } else if (roll < 0.54) {
+    } else if (roll < (acc += LUCKY_REWARD_PROBS.charge)) {
       nextKind = 'charge';
       spawnPopup(W / 2, 184, tr().luckyCharge, '#ffe875', 20);
-    } else if (roll < 0.72) {
-      nextKind = 'wild';
-      spawnPopup(W / 2, 184, tr().luckyWild, '#fface6', 20);
-    } else if (roll < 0.86 && shakeCharges < MAX_SHAKES) {
+    } else if (roll < (acc += LUCKY_REWARD_PROBS.wildLow)) {
+      nextKind = 'wild_low';
+      spawnPopup(W / 2, 184, tr().luckyWildLow, '#a5f3fc', 20);
+    } else if (roll < (acc += LUCKY_REWARD_PROBS.wildHigh)) {
+      nextKind = 'wild_high';
+      spawnPopup(W / 2, 184, tr().luckyWildHigh, '#ffe066', 20);
+    } else if (roll < (acc += LUCKY_REWARD_PROBS.shake) && shakeCharges < MAX_SHAKES) {
       shakeCharges++;
       updateShakeUI();
       spawnPopup(W / 2, 184, tr().luckyShake, '#ffd166', 20);
@@ -4106,6 +4212,12 @@
   }
 
   function setGameOverOverlayVisible(show) {
+    if (show) {
+      setOverlayVisible(stageSelectOverlay, false);
+      setOverlayVisible(leaderboardOverlay, false);
+      setOverlayVisible(confirmOverlay, false);
+      pendingModeSwitch = null;
+    }
     setOverlayVisible(gameOverOverlay, show, show ? playAgainBtn : null);
     if (show) activeOverlay = 'result';
     else if (activeOverlay === 'result') activeOverlay = null;
@@ -4239,7 +4351,11 @@
     if (activeOverlay === 'stages' || activeOverlay === 'lb') {
       setOverlayVisible(stageSelectOverlay, false);
       setOverlayVisible(leaderboardOverlay, false);
-      if (runState === 'STAGE_CLEAR' || runState === 'STAGE_FAIL' || runState === 'GAME_OVER') {
+      if (
+        (runState === 'STAGE_CLEAR' && clearBonusStepsLeft === 0) ||
+        runState === 'STAGE_FAIL' ||
+        runState === 'GAME_OVER'
+      ) {
         setGameOverOverlayVisible(true);
       } else {
         activeOverlay = null;
@@ -4281,6 +4397,17 @@
     }
   }
 
+  function flushPendingEndlessBestIfNeeded() {
+    if (gameMode === 'endless' && !gameOver && best > profile.endlessBest) {
+      const cleanBest = clampInt(Math.floor(best), 0, 999999999, 0);
+      if (cleanBest > profile.endlessBest) {
+        profile.endlessBest = cleanBest;
+        saveLegacyBest(cleanBest);
+        saveProfile(profile);
+      }
+    }
+  }
+
   function requestModeSwitch(targetMode) {
     if (targetMode === gameMode) return;
     if (gameMode === 'stage' && (runState === 'CLEAR_WAIT' || runState === 'STAGE_CLEAR')) {
@@ -4303,6 +4430,7 @@
 
   function switchMode(targetMode, stageId = null) {
     flushPendingStageClearIfNeeded();
+    flushPendingEndlessBestIfNeeded();
     gameMode = targetMode === 'endless' ? 'endless' : 'stage';
     if (gameMode === 'stage') {
       currentStageId = stageId
@@ -4314,6 +4442,7 @@
 
   function startStage(stageId) {
     flushPendingStageClearIfNeeded();
+    flushPendingEndlessBestIfNeeded();
     gameMode = 'stage';
     currentStageId = clampInt(stageId, 1, 999, 1);
     profile.lastStageId = Math.min(profile.unlockedStage, currentStageId);
@@ -4337,6 +4466,7 @@
 
   function resetGame() {
     flushPendingStageClearIfNeeded();
+    flushPendingEndlessBestIfNeeded();
     closeAllOverlays();
     bodies = [];
     particles = [];
@@ -4349,7 +4479,7 @@
     displayScore = 0;
     best = profile.endlessBest;
     bestBeforeRun = profile.endlessBest;
-    lastLegacyBestSaveMs = 0;
+    lastLegacyBestSaveMs = -1200;
     newBestShown = false;
     maxTier = 0;
     combo = 0;
@@ -4628,18 +4758,19 @@
 
   // Merge handler (tiered hitstop + camDipVel + 4-layer zero-blur explosions + Supernova slowMo)
   function handleMerge(a, b) {
-    if (a.dead || b.dead) return;
+    if (a.dead || b.dead) return null;
+    const mergeInfo = evaluatePairMerge(a, b);
+    if (!mergeInfo.canMerge) return null;
     a.dead = true;
     b.dead = true;
     mergeCount++;
 
     const mx = (a.x + b.x) * 0.5;
     const my = (a.y + b.y) * 0.5;
-    const isWildMerge = a.kind === 'wild' || b.kind === 'wild';
+    const isWildMerge = mergeInfo.isWildMerge;
+    const isHighWild = mergeInfo.wildKind === 'wild_high';
     const hasChargeBonus = a.kind === 'charge' || b.kind === 'charge';
-    const baseTier = isWildMerge
-      ? Math.max(a.kind === 'wild' ? 0 : a.tier, b.kind === 'wild' ? 0 : b.tier)
-      : a.tier;
+    const baseTier = mergeInfo.baseTier;
 
     combo = comboTimer > 0 ? combo + 1 : 1;
     comboTimer = 1.7;
@@ -4768,23 +4899,26 @@
       dip = 215;
       triggerScreenFlash(t.hi, 0.30, 11.0, true, mx, my);
     }
-    if (isWildMerge) hs = Math.max(hs, 0.036);
+    if (isWildMerge) hs = Math.max(hs, isHighWild ? 0.044 : 0.036);
     if (hasChargeBonus) hs = Math.max(hs, 0.032);
     if (hs > 0) hitstopTimer = Math.max(hitstopTimer, hs * (prefersReducedMotion ? 0.45 : 1));
     camDipVel += dip * motionScale;
     trauma = Math.min(1, trauma + 0.14 + nt * 0.055 + (combo > 1 ? 0.05 : 0) + (hasChargeBonus ? 0.12 : 0));
 
-    if (isWildMerge) AudioEngine.playWildMerge();
+    if (isWildMerge) AudioEngine.playWildMerge(isHighWild);
     else AudioEngine.playMerge(nt, combo, false);
 
     // Layer 1: bright core highlight orb
-    spawnCoreFlash(mx, my, newBody.r * 1.48, isWildMerge ? '#fff0fb' : '#ffffff', 0.12 + nt * 0.008);
+    spawnCoreFlash(mx, my, newBody.r * 1.48, isWildMerge ? (isHighWild ? '#fff4cc' : '#e6fbff') : '#ffffff', 0.12 + nt * 0.008);
     // Layer 2: velocity-stretched jelly droplets + spark streaks + stars
     const pCount = Math.min(48, 16 + nt * 3 + (hasChargeBonus ? 8 : 0));
     spawnBurst(mx, my, nt, pCount, false, isWildMerge);
     // Layer 3: dual different-speed shockwave rings + elastic overshoot afterimage
     spawnRing(mx, my, t.r * 0.45, t.r * 2.15, '#ffffff', 3.4 + nt * 0.3, 0.28);
-    spawnRing(mx, my, t.r * 0.60, t.r * 3.15, isWildMerge ? '#fface6' : (hasChargeBonus ? '#ffe066' : t.mid), 4.0 + nt * 0.32, 0.48);
+    spawnRing(mx, my, t.r * 0.60, t.r * 3.15, isWildMerge ? (isHighWild ? '#ffd86b' : '#a5f3fc') : (hasChargeBonus ? '#ffe066' : t.mid), 4.0 + nt * 0.32, 0.48);
+    if (isHighWild) {
+      spawnRing(mx, my, t.r * 0.52, t.r * 2.65, '#fface6', 3.2, 0.38);
+    }
     spawnAfterimage(mx, my, t.r, nt, 1.68, 0.48, t.hi, 0.22);
     // Layer 4: jar wall pulse flash for T6+ or 4+ combo
     if (nt >= 5 || combo >= 4 || hasChargeBonus) {
@@ -4795,10 +4929,10 @@
     }
 
     const gained = Math.round(t.pts * comboMult * feverMult * chargeMult);
-    const labelColor = isWildMerge ? '#ffd1f5' : (feverTimer > 0 || hasChargeBonus ? '#ffe066' : t.hi);
+    const labelColor = isWildMerge ? (isHighWild ? '#ffe48a' : '#c4f5ff') : (feverTimer > 0 || hasChargeBonus ? '#ffe066' : t.hi);
     addScore(gained, mx, my, `+${gained}`, labelColor, Math.min(28, 17 + nt * 1.0));
     if (isWildMerge) {
-      spawnPopup(mx, my - 26, tr().wildPop, '#ffbef0', 18);
+      spawnPopup(mx, my - 26, isHighWild ? tr().wildHighPop : tr().wildLowPop, isHighWild ? '#ffe48a' : '#c4f5ff', 18);
     } else if (combo >= 2) {
       spawnPopup(mx, my - 26, tr().combo(combo), combo >= 4 ? '#ff7eb6' : '#ffe066', Math.min(25, 16 + combo * 1.8));
     }
@@ -4829,6 +4963,7 @@
       const gMult = b.kind === 'bouncy' && b.bounceCharges > 0 ? 0.94 : 1;
       b.inContact = false;
       if (b.aftershockDelay > 0) b.aftershockDelay = Math.max(0, b.aftershockDelay - dt);
+      if (b.wildRejectCd > 0) b.wildRejectCd = Math.max(0, b.wildRejectCd - dt);
       b.vy += GRAVITY * gMult * dt;
       b.vx *= 0.9988;
       b.vy *= 0.9988;
@@ -4966,14 +5101,11 @@
           const minD = a.r + b.r;
           const distSq = dx * dx + dy * dy;
 
-          // Merge check (same tier OR either is a Rainbow Wild orb)
-          const canWild = a.kind === 'wild' || b.kind === 'wild';
-          if ((a.tier === b.tier || canWild) && distSq <= (minD + 1.8) * (minD + 1.8)) {
+          // Merge check (same tier OR tiered wild orb within cap; two wild orbs bounce cleanly)
+          const pairInfo = evaluatePairMerge(a, b);
+          if (pairInfo.canMerge && distSq <= (minD + 1.8) * (minD + 1.8)) {
             if (!mergeSet.has(a.id) && !mergeSet.has(b.id)) {
-              const mergeBaseTier = canWild
-                ? Math.max(a.kind === 'wild' ? 0 : a.tier, b.kind === 'wild' ? 0 : b.tier)
-                : a.tier;
-              const isSupernovaMerge = mergeBaseTier === TIERS.length - 1;
+              const isSupernovaMerge = pairInfo.baseTier === TIERS.length - 1;
               const aSlam = !a.slamUsed && a.slamPower > 0.24;
               const bSlam = !b.slamUsed && b.slamPower > 0.24;
               if (aSlam || bSlam) {
@@ -5069,6 +5201,27 @@
             b.omega -= jt * b.r * invIb * torqueGain;
           }
 
+          const blockedWild = pairInfo.blockedWild;
+          if (iter === 0 && blockedWild && velAlongNormal < -40) {
+            rest = Math.max(rest, 0.56);
+          }
+          let didWildReject = false;
+          if (iter === 0 && blockedWild && blockedWild.wildRejectCd <= 0 && velAlongNormal < -25) {
+            didWildReject = true;
+            blockedWild.wildRejectCd = 0.9;
+            blockedWild.flashTimer = Math.max(blockedWild.flashTimer, 0.14);
+            blockedWild.impactTimer = Math.max(blockedWild.impactTimer, 0.28);
+            const rcx = a.x + nx * a.r;
+            const rcy = a.y + ny * a.r;
+            const isHigh = blockedWild.kind === 'wild_high';
+            const rejColor = isHigh ? '#ffd86b' : '#a5f3fc';
+            AudioEngine.playWildReject();
+            spawnRing(rcx, rcy, 8, blockedWild.r * 1.9, rejColor, 3.0, 0.34);
+            spawnImpactSparks(rcx, rcy, blockedWild === a ? -nx : nx, blockedWild === a ? -ny : ny, rejColor, 6, 150);
+            spawnPopup(rcx, rcy - 22, tr().wildCapPopup(pairInfo.maxTier), isHigh ? '#ffe48a' : '#c4f5ff', 15);
+            triggerSquash(blockedWild, 1.18, 0.84, Math.atan2(ny, nx), 0.08);
+          }
+
           if (iter === 0 && velAlongNormal < -140) {
             const impact = -velAlongNormal;
             const cx = a.x + nx * a.r;
@@ -5079,7 +5232,7 @@
               AudioEngine.playBouncyBoing(impact, Math.min(a.bounceCharges, b.bounceCharges));
               spawnImpactSparks(cx, cy, tx, ty, '#7cf7e4', 6, 175);
               if (impact > 360) spawnPopup(cx, cy - 16, tr().boing, '#8fffdf', 14);
-            } else {
+            } else if (!didWildReject) {
               AudioEngine.playBoing(impact, Math.min(a.tier, b.tier));
             }
             const ang = Math.atan2(ny, nx);
@@ -5267,7 +5420,7 @@
             else endStageFail('moves');
           }
         }
-      } else if (gameMode === 'stage' && runState === 'STAGE_CLEAR' && clearBonusStepsLeft > 0) {
+      } else if (activeOverlay === null && gameMode === 'stage' && runState === 'STAGE_CLEAR' && clearBonusStepsLeft > 0) {
         clearBonusAcc += dt;
         while (clearBonusAcc >= STAGE_CLEAR_STEP_SEC && clearBonusStepsLeft > 0) {
           clearBonusAcc -= STAGE_CLEAR_STEP_SEC;
@@ -5455,7 +5608,7 @@
         }
       }
 
-      if (allowGlance && b.kind !== 'wild' && !b.inDanger && b.dizzyTimer <= 0 && b.impactTimer <= 0 && b.joyTimer <= 0) {
+      if (allowGlance && !isWildKind(b.kind) && !b.inDanger && b.dizzyTimer <= 0 && b.impactTimer <= 0 && b.joyTimer <= 0) {
         b.lookTimer -= dt;
         if (b.lookTimer <= 0) {
           b.lookTimer = 1.35 + Math.random() * 0.4;
@@ -5465,7 +5618,7 @@
           let found = false;
           for (let j = 0; j < bodies.length; j++) {
             const o = bodies[j];
-            if (o.dead || o.id === b.id || o.kind === 'wild' || o.tier !== b.tier) continue;
+            if (o.dead || o.id === b.id || isWildKind(o.kind) || o.tier !== b.tier) continue;
             const ddx = o.x - b.x;
             const ddy = o.y - b.y;
             const d2 = ddx * ddx + ddy * ddy;
@@ -6099,7 +6252,9 @@
   function drawJelly(g, x, y, r, tier, opts = {}) {
     const t = TIERS[tier];
     const kind = opts.kind ?? 'normal';
-    const isWild = kind === 'wild';
+    const isWildLow = kind === 'wild_low';
+    const isWildHigh = kind === 'wild_high';
+    const isWild = isWildLow || isWildHigh;
     const isCharge = kind === 'charge';
     const isBouncy = kind === 'bouncy';
     const bounceCharges = opts.bounceCharges ?? 0;
@@ -6133,9 +6288,17 @@
 
     // Lightweight soft outer chromatic glow (zero blur filter)
     if (!opts.minimal) {
-      const auraR = r * (isCharge || isWild || isBouncy ? 1.52 : 1.38);
+      const auraR = r * (isWildHigh ? 1.62 : (isCharge || isWildLow || isBouncy ? 1.52 : 1.38));
       const aura = g.createRadialGradient(0, 0, r * 0.6, 0, 0, auraR);
-      if (t.prismatic || isWild) {
+      if (isWildLow) {
+        const h = 185 + Math.sin(time * 2.4) * 32;
+        aura.addColorStop(0, `hsla(${h}, 85%, 80%, 0.44)`);
+        aura.addColorStop(1, `hsla(${h + 40}, 80%, 72%, 0)`);
+      } else if (isWildHigh) {
+        aura.addColorStop(0, 'rgba(255, 214, 74, 0.60)');
+        aura.addColorStop(0.55, `hsla(${(time * 95) % 360}, 95%, 68%, 0.24)`);
+        aura.addColorStop(1, 'rgba(255, 190, 60, 0)');
+      } else if (t.prismatic) {
         const h = (time * 120) % 360;
         aura.addColorStop(0, `hsla(${h}, 96%, 72%, 0.46)`);
         aura.addColorStop(1, `hsla(${(h + 90) % 360}, 95%, 70%, 0)`);
@@ -6168,8 +6331,20 @@
 
     // Layered gummy body (organic soft-body contour!)
     const bodyGrad = g.createRadialGradient(-r * 0.3, -r * 0.32, r * 0.08, 0, 0, r * 1.04);
-    if (t.prismatic || isWild) {
-      const hue = (time * (isWild ? 130 : 75)) % 360;
+    if (isWildLow) {
+      const shift = Math.sin(time * 2.2) * 24;
+      bodyGrad.addColorStop(0, '#ffffff');
+      bodyGrad.addColorStop(0.30, `hsl(${185 + shift}, 74%, 86%)`);
+      bodyGrad.addColorStop(0.68, `hsl(${215 + shift}, 68%, 68%)`);
+      bodyGrad.addColorStop(1, `hsl(${248 + shift}, 58%, 48%)`);
+    } else if (isWildHigh) {
+      const shift = Math.sin(time * 2.6) * 26;
+      bodyGrad.addColorStop(0, '#fffef0');
+      bodyGrad.addColorStop(0.28, '#ffe47a');
+      bodyGrad.addColorStop(0.64, `hsl(${(38 + shift + 360) % 360}, 96%, 58%)`);
+      bodyGrad.addColorStop(1, `hsl(${(295 + shift * 1.4 + 360) % 360}, 82%, 44%)`);
+    } else if (t.prismatic) {
+      const hue = (time * 75) % 360;
       bodyGrad.addColorStop(0, '#ffffff');
       bodyGrad.addColorStop(0.28, `hsl(${hue}, 96%, 78%)`);
       bodyGrad.addColorStop(0.66, `hsl(${(hue + 85) % 360}, 92%, 62%)`);
@@ -6212,7 +6387,13 @@
       g.strokeStyle = 'rgba(105, 255, 224, 0.92)';
       g.lineWidth = Math.max(2, r * 0.075);
       g.setLineDash([Math.max(4, r * 0.25), Math.max(3, r * 0.16)]);
-    } else if (isWild || t.prismatic) {
+    } else if (isWildLow) {
+      g.strokeStyle = 'rgba(220, 245, 255, 0.94)';
+      g.lineWidth = Math.max(2, r * 0.085);
+    } else if (isWildHigh) {
+      g.strokeStyle = '#ffe066';
+      g.lineWidth = Math.max(2.4, r * 0.095);
+    } else if (t.prismatic) {
       g.strokeStyle = 'rgba(255,255,255,0.88)';
       g.lineWidth = Math.max(1.8, r * 0.06);
     } else {
@@ -6222,13 +6403,64 @@
     traceJellyBlob(g, r - g.lineWidth * 0.45, wobblePhase, wobbleAmp);
     g.stroke();
     g.setLineDash([]);
+    if (isWildHigh) {
+      g.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+      g.lineWidth = 1.2;
+      g.beginPath();
+      g.arc(0, 0, r * 0.80, 0, Math.PI * 2);
+      g.stroke();
+    }
 
     // Tier-differentiated dynamic specular highlight
     drawHighlight(g, r, trait.hl, faceAngle, vx, vy, id, Boolean(opts.minimal));
 
-    // Special ball emblems
-    if (isWild) {
-      drawStar(g, 0, 0, r * 0.54, time * 1.4, 'rgba(255, 255, 255, 0.94)');
+    // Special ball emblems (upright, zero blur filter)
+    if (isWildLow) {
+      if (opts.minimal) {
+        drawStar(g, 0, 0, r * 0.50, time * 1.2, 'rgba(255, 255, 255, 0.95)');
+      } else {
+        drawStar(g, 0, -r * 0.16, r * 0.36, time * 1.1, 'rgba(255, 255, 255, 0.95)');
+        g.font = `800 ${Math.max(9, Math.round(r * 0.44))}px ${CANVAS_FONT_NUM}`;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.lineWidth = 2.6;
+        g.lineJoin = 'round';
+        g.strokeStyle = 'rgba(14, 28, 52, 0.88)';
+        g.strokeText('≤5', 0, r * 0.44);
+        g.fillStyle = '#ffffff';
+        g.fillText('≤5', 0, r * 0.44);
+      }
+    } else if (isWildHigh) {
+      const cy = opts.minimal ? -r * 0.12 : -r * 0.24;
+      const cw = opts.minimal ? r * 0.42 : r * 0.36;
+      const ch = opts.minimal ? r * 0.32 : r * 0.26;
+      g.fillStyle = '#fff099';
+      g.strokeStyle = '#8a4800';
+      g.lineWidth = opts.minimal ? 1.0 : Math.max(1.2, r * 0.05);
+      g.lineJoin = 'round';
+      g.beginPath();
+      g.moveTo(-cw, cy + ch * 0.6);
+      g.lineTo(-cw * 1.15, cy - ch * 0.45);
+      g.lineTo(-cw * 0.4, cy + ch * 0.05);
+      g.lineTo(0, cy - ch * 0.72);
+      g.lineTo(cw * 0.4, cy + ch * 0.05);
+      g.lineTo(cw * 1.15, cy - ch * 0.45);
+      g.lineTo(cw, cy + ch * 0.6);
+      g.closePath();
+      g.fill();
+      g.stroke();
+      drawStar(g, 0, cy - ch * 0.72, opts.minimal ? r * 0.16 : r * 0.12, time * 1.6, '#ffffff');
+      if (!opts.minimal) {
+        g.font = `800 ${Math.max(9, Math.round(r * 0.42))}px ${CANVAS_FONT_NUM}`;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.lineWidth = 2.8;
+        g.lineJoin = 'round';
+        g.strokeStyle = 'rgba(64, 26, 0, 0.92)';
+        g.strokeText('≤7', 0, r * 0.44);
+        g.fillStyle = '#fff7cc';
+        g.fillText('≤7', 0, r * 0.44);
+      }
     } else if (isCharge && opts.minimal) {
       drawLightningBolt(g, 0, 0, r / 17, '#ffe866');
     } else if (isBouncy && opts.minimal) {
@@ -6575,7 +6807,7 @@
 
       ctx.strokeStyle = isOver
         ? '#ff5f87'
-        : (currentKind === 'wild' ? '#fface6' : (currentKind === 'bouncy' ? '#7cf7e4' : TIERS[currentTier].hi));
+        : (currentKind === 'wild_high' ? '#ffd86b' : (currentKind === 'wild_low' ? '#a5f3fc' : (currentKind === 'bouncy' ? '#7cf7e4' : TIERS[currentTier].hi)));
       ctx.globalAlpha = (isTouchAim ? 0.38 : 0.28) + Math.min(1, chargeLevel) * 0.24;
       ctx.lineWidth = isTouchAim ? 2.2 : 1.8;
       ctx.beginPath();
@@ -6599,7 +6831,7 @@
       }
 
       if (isTouchAim) {
-        ctx.fillStyle = currentKind === 'wild' ? '#fface6' : (currentKind === 'bouncy' ? '#7cf7e4' : TIERS[currentTier].hi);
+        ctx.fillStyle = currentKind === 'wild_high' ? '#ffd86b' : (currentKind === 'wild_low' ? '#a5f3fc' : (currentKind === 'bouncy' ? '#7cf7e4' : TIERS[currentTier].hi));
         ctx.globalAlpha = 0.72;
         ctx.beginPath();
         ctx.arc(x, landY, 3, 0, Math.PI * 2);
@@ -6742,7 +6974,7 @@
         const dy = -b.vy / speed;
         ctx.save();
         ctx.globalAlpha = a;
-        ctx.strokeStyle = b.overcharged ? '#ff648c' : (b.kind === 'bouncy' ? '#7cf7e4' : (b.slamPower > 0.35 ? '#ffe875' : '#ffffff'));
+        ctx.strokeStyle = b.overcharged ? '#ff648c' : (b.kind === 'wild_high' ? '#ffd86b' : (b.kind === 'wild_low' ? '#a5f3fc' : (b.kind === 'bouncy' ? '#7cf7e4' : (b.slamPower > 0.35 ? '#ffe875' : '#ffffff'))));
         ctx.lineWidth = b.overcharged ? 2.8 : 2;
         ctx.lineCap = 'round';
         [-0.5, 0, 0.5].forEach((off) => {
@@ -7309,6 +7541,7 @@
   });
   window.addEventListener('pagehide', () => {
     flushPendingStageClearIfNeeded();
+    flushPendingEndlessBestIfNeeded();
     if (gameMode === 'endless' && best > bestBeforeRun) saveBest(best, true);
   });
   window.addEventListener('resize', setupCanvas);
@@ -7325,7 +7558,7 @@
         currentStageId, movesLeft, movesLimit,
         stageTargets: currentStage ? currentStage.stars.slice() : [],
         unlockedStage: profile.unlockedStage,
-        score, displayScore, best, bestBeforeRun, maxTier, combo, maxCombo,
+        score, displayScore, best, bestBeforeRun, profileEndlessBest: profile.endlessBest, maxTier, combo, maxCombo,
         dropCount, mergeCount, supernovaCount,
         feverMeter, feverTimer, luckyMeter, dangerTimer, gameOver,
         dropCooldown, chargeLevel, holdTime,
@@ -7357,11 +7590,30 @@
         bodies.push(b);
         return b.id;
       },
+      spawnWildLow: (x, y, vx = 0, vy = 0) => {
+        const b = makeBody(x, y, 0, vx, vy, 'wild_low');
+        b.scaleX = 1; b.scaleY = 1; b.wobbleAmp = 0; b.age = 2.0;
+        bodies.push(b);
+        return b.id;
+      },
+      spawnWildHigh: (x, y, vx = 0, vy = 0) => {
+        const b = makeBody(x, y, 0, vx, vy, 'wild_high');
+        b.scaleX = 1; b.scaleY = 1; b.wobbleAmp = 0; b.age = 2.0;
+        bodies.push(b);
+        return b.id;
+      },
       setBodyProps: (id, props) => {
         const b = bodies.find((item) => item.id === id);
         if (b) Object.assign(b, props);
       },
       setCurrent: (tier, kind = 'normal') => { currentTier = tier; currentKind = kind; dropCooldown = 0; updateSpecialPill(); },
+      setCurrentWild: (level = 'low') => { currentTier = 0; currentKind = level === 'high' ? 'wild_high' : 'wild_low'; dropCooldown = 0; updateSpecialPill(); },
+      getWildConfig: () => ({
+        wildLowMaxTier: WILD_LOW_MAX_TIER,
+        wildHighMaxTier: WILD_HIGH_MAX_TIER,
+        spawnKindProbs: { ...SPAWN_KIND_PROBS },
+        luckyRewardProbs: { ...LUCKY_REWARD_PROBS }
+      }),
       setNext: (tier, kind = 'normal') => { nextTier = tier; nextKind = kind; drawNextPreview(); },
       setMode: (mode, stageId = null) => switchMode(mode, stageId),
       startStage: (stageId) => startStage(stageId),
