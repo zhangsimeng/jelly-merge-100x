@@ -3,7 +3,7 @@
 零外部依赖的纯前端 HTML5 物理果冻合成小游戏（桌面键鼠 + 手机触控，EN/中文，关卡 + 无尽双模式）。
 
 ## 1. 仓库结构与关键文件
-- `public/index.html`：单文件完整前端（内嵌 `<style>`、DOM 与 `<script>`，纯系统字体栈 `--font-num`/`--font-ui`，零 blur 滤镜）。
+- `public/index.html`：单文件完整前端（内嵌 `<style>`、DOM 与 `<script>`，纯系统字体栈 `--font-num`/`--font-ui`，Canvas 零 shadowBlur）。
 - `server.js`：Node `node:http` 静态服务，托管 `public/`，提供 `GET /healthz`（`200 ok`）、路径穿越校验（`403`）及 SPA 回退 `index.html`。
 - `package.json`：`"start": "node server.js"`，`"engines": { "node": ">=20" }`，无第三方依赖。
 - `.gcloudignore`：忽略 `.git/`、`.env*`、缓存、`coverage/`、`*.map`、`*.d.ts`、`*.tsbuildinfo`。
@@ -25,7 +25,7 @@
 - **双模式与关卡状态机**：默认进入关卡模式第 1 关（顶栏二段滑块切无尽，局中弹确认）；`STAGES_PRESET`（L1–L10 锯齿阶梯）+ `getStageConfig`（L11+ 确定性程序化）；`runState`（`PLAYING` / `SETTLING` 2.2s 宽限 / `CLEAR_WAIT` / `STAGE_CLEAR` 剩余每步 `+80` 分烟花可点击跳过 / `STAGE_FAIL` / `GAME_OVER`）。最后 5 步距目标 `<25%` 隐性提升易合球权重 `+20%`。
 - **存档迁移与排行榜**：`loadOrMigrateProfile` 自动迁移旧键 `jelly_merge_100x_best` 至 `jelly_merge_100x_profile_v1`（无尽破纪录双写）；异步 `ScoreStore` / `LocalLeaderboardProvider` 提供 `submitRun`、`getLeaderboard`（本地 Top5 + 全球榜占位）、`getProfile`、`syncPending`，预留 `RunRecord` 防作弊字段。
 - **核心常量与上限**：`W=420`/`H=560`、`DANGER_Y=86`、`FIXED_DT=1/120`、`GRAVITY=1760`、`SPAWN_WEIGHTS`、`FEVER_DURATION=10.0`、`STAGE_BONUS_PER_MOVE=80`、`MAX_PARTICLES=160`、`MAX_RINGS=24`、`MAX_AFTERIMAGES=16`、`MAX_CORE_FLASHES=12`、`MAX_WALL_FLASHES=12`、`MAX_POPUPS=18`。
-- **物理与特效**：`physicsStep`（`ITERS=8`，旋转摩擦与眩晕彩蛋、蓄力楔形撬起/过充）、`handleMerge`（推力半径 `2.65r+nt*0.08r`、力 `+28%`、角速度 `omega`、1.68/0.48 过冲残影、分级 hitstop + `camDipVel`、双 T10 Supernova 95ms 顿帧+白金闪+0.25s 慢动作）；四层零 blur 特效 + `uiCache` 脏检查零闲置 DOM 写入 + `spawnPopup` 动态夹紧边界。
+- **物理与特效**：`physicsStep`（`ITERS=8`，旋转摩擦与眩晕彩蛋、蓄力楔形撬起/过充）、`handleMerge`（推力半径 `2.65r+nt*0.08r`、力 `+28%`、角速度 `omega`、1.68/0.48 过冲残影、分级 hitstop + `camDipVel`、双 T10 Supernova 95ms 顿帧+暖金径向闪+0.25s 慢动作）；四层零 shadowBlur 特效 + `uiCache` 脏检查零闲置 DOM 写入 + `spawnPopup` 动态夹紧边界。
 - **音效**：`AudioEngine`（含 `DynamicsCompressorNode` 与并发自动增益）：25ms 清脆起音、连击 12+ 八度交叉升调、T4+ `145Hz->42Hz` 低频 Punch、T7+ 短噪爆裂、过关步数烟花与结算音效。
 - **输入自适应与 QA**：`setInputMode`（触控/鼠标/键盘）；`?qa=1` 暴露 `window.__JELLY_QA__`（支持模式/关卡切换、盘面注入、合成/Supernova 触发、`ScoreStore`、`uiDomWrites`、`prefersReducedMotion` 校验）。
 

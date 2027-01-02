@@ -598,7 +598,7 @@
 
   .special-pill {
     position: absolute;
-    top: 8px;
+    top: 19.2%;
     left: 50%;
     transform: translateX(-50%) scale(0.92);
     z-index: 2;
@@ -1761,7 +1761,7 @@
       failOverflowTitle: 'Jar Overflow!',
       failSubMoves: 'Out of moves before target',
       failSubOverflow: 'Jellies crossed the line',
-      failGap: (gap) => `Only ${gap} pts away!`,
+      failGap: (gap) => `${gap} pts to 1★ target`,
       goTier: 'Top Jelly',
       goCombo: 'Max Combo',
       playAgain: 'Play Again',
@@ -1860,7 +1860,7 @@
       failOverflowTitle: '瓶子满啦！',
       failSubMoves: '步数用尽，未达到过关目标',
       failSubOverflow: '果冻越过警戒线了',
-      failGap: (gap) => `差一点点！还差 ${gap} 分`,
+      failGap: (gap) => `距 1★ 目标还差 ${gap} 分`,
       goTier: '最高果冻',
       goCombo: '最高连击',
       playAgain: '再来一局',
@@ -2804,54 +2804,144 @@
     } catch {}
   }
 
+  function clampInt(val, min, max, fallback) {
+    const n = Number(val);
+    if (!Number.isFinite(n)) return fallback;
+    const i = Math.floor(n);
+    if (i < min) return min;
+    if (i > max) return max;
+    return i;
+  }
+
+  function sanitizeStageMap(rawStages) {
+    const clean = {};
+    let healed = false;
+    if (!rawStages || typeof rawStages !== 'object' || Array.isArray(rawStages)) {
+      return { clean, healed: rawStages !== undefined && rawStages !== null };
+    }
+    for (const [k, v] of Object.entries(rawStages)) {
+      const id = clampInt(k, 1, 999, -1);
+      if (id < 1 || String(id) !== k || !v || typeof v !== 'object' || Array.isArray(v)) {
+        healed = true;
+        continue;
+      }
+      const bestScore = clampInt(v.bestScore, 0, 999999999, 0);
+      const stars = clampInt(v.stars, 0, 3, 0);
+      const clears = clampInt(v.clears, 0, 999999, 0);
+      if (bestScore !== v.bestScore || stars !== v.stars || clears !== v.clears) healed = true;
+      clean[String(id)] = { bestScore, stars, clears };
+    }
+    return { clean, healed };
+  }
+
+  function sanitizeRunsList(rawRuns, fallbackPlayerId) {
+    if (!Array.isArray(rawRuns)) return { clean: [], healed: rawRuns !== undefined && rawRuns !== null };
+    const clean = [];
+    let healed = false;
+    for (const r of rawRuns) {
+      if (!r || typeof r !== 'object' || Array.isArray(r)) {
+        healed = true;
+        continue;
+      }
+      const mode = r.mode === 'endless' ? 'endless' : (r.mode === 'stage' ? 'stage' : null);
+      if (!mode) {
+        healed = true;
+        continue;
+      }
+      const score = clampInt(r.score, 0, 999999999, 0);
+      const stageId = mode === 'stage' ? clampInt(r.stageId, 1, 999, 1) : null;
+      if (score !== r.score || (mode === 'stage' && stageId !== r.stageId)) healed = true;
+      clean.push({
+        runId: typeof r.runId === 'string' && r.runId ? r.runId : genId('run'),
+        playerId: typeof r.playerId === 'string' && r.playerId ? r.playerId : fallbackPlayerId,
+        nickname: typeof r.nickname === 'string' ? r.nickname : '',
+        mode,
+        stageId,
+        score,
+        stars: clampInt(r.stars, 0, 3, 0),
+        cleared: Boolean(r.cleared),
+        maxTier: clampInt(r.maxTier, 0, TIERS.length - 1, 0),
+        maxCombo: clampInt(r.maxCombo, 1, 9999, 1),
+        dropCount: clampInt(r.dropCount, 0, 999999, 0),
+        durationMs: clampInt(r.durationMs, 0, 86400000, 0),
+        mergeCount: clampInt(r.mergeCount, 0, 999999, 0),
+        supernovaCount: clampInt(r.supernovaCount, 0, 99999, 0),
+        clientVersion: typeof r.clientVersion === 'string' ? r.clientVersion : CLIENT_VERSION,
+        endedAt: typeof r.endedAt === 'string' ? r.endedAt : new Date().toISOString(),
+        legacy: Boolean(r.legacy)
+      });
+    }
+    return { clean: pruneRunsBucket(clean), healed };
+  }
+
   function createRunRecord(data) {
-    const mode = data.mode === 'endless' ? 'endless' : 'stage';
+    const src = (data && typeof data === 'object') ? data : {};
+    const mode = src.mode === 'endless' ? 'endless' : 'stage';
     return {
-      runId: data.runId || genId('run'),
-      playerId: data.playerId || profile.playerId,
-      nickname: typeof data.nickname === 'string' ? data.nickname : (profile.nickname || ''),
+      runId: (typeof src.runId === 'string' && src.runId) ? src.runId : genId('run'),
+      playerId: (typeof src.playerId === 'string' && src.playerId) ? src.playerId : profile.playerId,
+      nickname: typeof src.nickname === 'string' ? src.nickname : (profile.nickname || ''),
       mode,
-      stageId: mode === 'stage' ? Math.max(1, Math.floor(data.stageId || 1)) : null,
-      score: Math.max(0, Math.round(data.score || 0)),
-      stars: Math.max(0, Math.min(3, Math.floor(data.stars || 0))),
-      cleared: Boolean(data.cleared),
-      maxTier: Math.max(0, Math.min(TIERS.length - 1, Math.floor(data.maxTier || 0))),
-      maxCombo: Math.max(1, Math.floor(data.maxCombo || 1)),
-      dropCount: Math.max(0, Math.floor(data.dropCount || 0)),
-      durationMs: Math.max(0, Math.round(data.durationMs || 0)),
-      mergeCount: Math.max(0, Math.floor(data.mergeCount || 0)),
-      supernovaCount: Math.max(0, Math.floor(data.supernovaCount || 0)),
-      clientVersion: data.clientVersion || CLIENT_VERSION,
-      endedAt: data.endedAt || new Date().toISOString()
+      stageId: mode === 'stage' ? clampInt(src.stageId, 1, 999, 1) : null,
+      score: clampInt(Math.round(Number(src.score) || 0), 0, 999999999, 0),
+      stars: clampInt(src.stars, 0, 3, 0),
+      cleared: Boolean(src.cleared),
+      maxTier: clampInt(src.maxTier, 0, TIERS.length - 1, 0),
+      maxCombo: clampInt(src.maxCombo, 1, 9999, 1),
+      dropCount: clampInt(src.dropCount, 0, 999999, 0),
+      durationMs: clampInt(Math.round(Number(src.durationMs) || 0), 0, 86400000, 0),
+      mergeCount: clampInt(src.mergeCount, 0, 999999, 0),
+      supernovaCount: clampInt(src.supernovaCount, 0, 99999, 0),
+      clientVersion: typeof src.clientVersion === 'string' ? src.clientVersion : CLIENT_VERSION,
+      endedAt: typeof src.endedAt === 'string' ? src.endedAt : new Date().toISOString()
     };
   }
 
   function loadOrMigrateProfile() {
-    const legacyBest = loadLegacyBest();
+    const legacyBest = clampInt(loadLegacyBest(), 0, 999999999, 0);
     let p = null;
+    let dirty = false;
     try {
       const raw = localStorage.getItem(PROFILE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && parsed.schemaVersion === 1 && typeof parsed.playerId === 'string') {
+        if (parsed && parsed.schemaVersion === 1 && typeof parsed.playerId === 'string' && parsed.playerId) {
+          const unlockedStage = clampInt(parsed.unlockedStage, 1, 999, 1);
+          const lastStageId = clampInt(parsed.lastStageId, 1, unlockedStage, 1);
+          const endlessBest = clampInt(parsed.endlessBest, 0, 999999999, 0);
+          const stageRes = sanitizeStageMap(parsed.stages);
+          const runsRes = sanitizeRunsList(parsed.runs, parsed.playerId);
+          if (
+            unlockedStage !== parsed.unlockedStage ||
+            lastStageId !== parsed.lastStageId ||
+            endlessBest !== parsed.endlessBest ||
+            stageRes.healed ||
+            runsRes.healed ||
+            !Array.isArray(parsed.pendingSync)
+          ) {
+            dirty = true;
+          }
           p = {
             schemaVersion: 1,
             playerId: parsed.playerId,
             nickname: typeof parsed.nickname === 'string' ? parsed.nickname : '',
-            unlockedStage: Math.max(1, Math.floor(parsed.unlockedStage || 1)),
-            lastStageId: Math.max(1, Math.floor(parsed.lastStageId || 1)),
-            endlessBest: Math.max(0, Math.floor(parsed.endlessBest || 0)),
-            stages: (parsed.stages && typeof parsed.stages === 'object') ? parsed.stages : {},
-            runs: Array.isArray(parsed.runs) ? parsed.runs : [],
-            pendingSync: Array.isArray(parsed.pendingSync) ? parsed.pendingSync : [],
+            unlockedStage,
+            lastStageId,
+            endlessBest,
+            stages: stageRes.clean,
+            runs: runsRes.clean,
+            pendingSync: Array.isArray(parsed.pendingSync) ? parsed.pendingSync.filter((x) => x && typeof x === 'object') : [],
             migratedFromLegacy: Boolean(parsed.migratedFromLegacy),
-            updatedAt: parsed.updatedAt || new Date().toISOString()
+            updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : new Date().toISOString()
           };
+        } else {
+          dirty = true;
         }
       }
-    } catch {}
+    } catch {
+      dirty = true;
+    }
 
-    let dirty = false;
     if (!p) {
       p = {
         schemaVersion: 1,
@@ -2891,7 +2981,7 @@
     } else if (legacyBest > p.endlessBest) {
       p.endlessBest = legacyBest;
       p.migratedFromLegacy = true;
-      if (!p.runs.some((r) => r.mode === 'endless' && r.score === legacyBest)) {
+      if (!p.runs.some((r) => r && r.mode === 'endless' && r.score === legacyBest)) {
         p.runs.push({
           runId: 'legacy_migrated_best',
           playerId: p.playerId,
@@ -2932,16 +3022,17 @@
   function pruneRunsBucket(runs) {
     const buckets = new Map();
     for (const r of runs) {
-      const key = r.mode === 'stage' ? `stage:${r.stageId || 1}` : 'endless';
+      if (!r || typeof r !== 'object' || Array.isArray(r)) continue;
+      const key = r.mode === 'stage' ? `stage:${clampInt(r.stageId, 1, 999, 1)}` : 'endless';
       if (!buckets.has(key)) buckets.set(key, []);
       buckets.get(key).push(r);
     }
     const kept = [];
     for (const arr of buckets.values()) {
-      arr.sort((a, b) => (b.score - a.score) || String(b.endedAt).localeCompare(String(a.endedAt)));
+      arr.sort((a, b) => ((Number(b.score) || 0) - (Number(a.score) || 0)) || String(b.endedAt).localeCompare(String(a.endedAt)));
       kept.push(...arr.slice(0, 10));
     }
-    kept.sort((a, b) => (b.score - a.score) || String(b.endedAt).localeCompare(String(a.endedAt)));
+    kept.sort((a, b) => ((Number(b.score) || 0) - (Number(a.score) || 0)) || String(b.endedAt).localeCompare(String(a.endedAt)));
     return kept.slice(0, 80);
   }
 
@@ -2957,16 +3048,24 @@
         }
       } else {
         const key = String(run.stageId);
-        const prev = profile.stages[key] || { bestScore: 0, stars: 0, clears: 0 };
+        const existing = profile.stages[key];
+        const prev = (existing && typeof existing === 'object' && !Array.isArray(existing))
+          ? {
+              bestScore: clampInt(existing.bestScore, 0, 999999999, 0),
+              stars: clampInt(existing.stars, 0, 3, 0),
+              clears: clampInt(existing.clears, 0, 999999, 0)
+            }
+          : { bestScore: 0, stars: 0, clears: 0 };
         if (run.score > prev.bestScore) {
           prev.bestScore = run.score;
           isNewBest = true;
         }
         if (run.stars > prev.stars) prev.stars = run.stars;
         if (run.cleared) {
-          prev.clears = (prev.clears || 0) + 1;
-          if (run.stageId + 1 > profile.unlockedStage) {
-            profile.unlockedStage = run.stageId + 1;
+          prev.clears = prev.clears + 1;
+          const nextUnlock = clampInt(run.stageId + 1, 1, 999, 1);
+          if (nextUnlock > profile.unlockedStage) {
+            profile.unlockedStage = nextUnlock;
           }
         }
         profile.stages[key] = prev;
@@ -2974,7 +3073,8 @@
       }
 
       if (run.score > 0 || run.cleared) {
-        profile.runs = pruneRunsBucket([...profile.runs, run]);
+        const safeRuns = Array.isArray(profile.runs) ? profile.runs.filter((r) => r && typeof r === 'object' && !Array.isArray(r)) : [];
+        profile.runs = pruneRunsBucket([...safeRuns, run]);
       }
       saveProfile(profile);
       return {
@@ -2987,27 +3087,29 @@
     },
 
     async getLeaderboard({ mode = 'endless', stageId = null, scope = 'local', limit = 5 } = {}) {
-      const safeLimit = Math.max(1, Math.min(20, Math.floor(limit || 5)));
+      const safeLimit = clampInt(limit, 1, 20, 5);
       if (scope === 'global') {
         return {
           scope: 'global',
           available: false,
           comingSoon: true,
           mode,
-          stageId: mode === 'stage' ? Math.max(1, Math.floor(stageId || 1)) : null,
+          stageId: mode === 'stage' ? clampInt(stageId, 1, 999, 1) : null,
           entries: [],
           message: 'coming_soon'
         };
       }
-      const targetStage = mode === 'stage' ? Math.max(1, Math.floor(stageId || 1)) : null;
-      const entries = profile.runs
-        .filter((r) => mode === 'endless' ? r.mode === 'endless' : (r.mode === 'stage' && r.stageId === targetStage))
-        .sort((a, b) => (b.score - a.score) || String(b.endedAt).localeCompare(String(a.endedAt)))
+      const targetStage = mode === 'stage' ? clampInt(stageId, 1, 999, 1) : null;
+      const safeRuns = Array.isArray(profile.runs) ? profile.runs.filter((r) => r && typeof r === 'object' && !Array.isArray(r)) : [];
+      const entries = safeRuns
+        .filter((r) => mode === 'endless' ? r.mode === 'endless' : (r.mode === 'stage' && clampInt(r.stageId, 1, 999, 1) === targetStage))
+        .sort((a, b) => ((Number(b.score) || 0) - (Number(a.score) || 0)) || String(b.endedAt).localeCompare(String(a.endedAt)))
         .slice(0, safeLimit)
         .map((r, i) => ({ ...cloneJSON(r), rank: i + 1 }));
+      const stEntry = mode === 'stage' ? profile.stages[String(targetStage)] : null;
       const personalBest = mode === 'endless'
         ? profile.endlessBest
-        : ((profile.stages[String(targetStage)] && profile.stages[String(targetStage)].bestScore) || 0);
+        : ((stEntry && typeof stEntry === 'object') ? clampInt(stEntry.bestScore, 0, 999999999, 0) : 0);
       return {
         scope: 'local',
         available: true,
@@ -3153,9 +3255,10 @@
   }
 
   // Game state
+  const MAX_SPEED = 1180;
   let profile = loadOrMigrateProfile();
   let gameMode = 'stage'; // Owner decision #2: default boot = Stage Mode Level 1
-  let currentStageId = Math.max(1, Math.min(profile.unlockedStage, profile.lastStageId || 1));
+  let currentStageId = clampInt(profile.lastStageId, 1, profile.unlockedStage, 1);
   let currentStage = getStageConfig(currentStageId);
   let runState = 'PLAYING'; // PLAYING | SETTLING | CLEAR_WAIT | STAGE_CLEAR | STAGE_FAIL | GAME_OVER
   let movesLimit = currentStage.movesLimit;
@@ -3168,6 +3271,7 @@
   let clearBonusStepsLeft = 0;
   let clearBonusAcc = 0;
   let clearStepIdx = 0;
+  let stageClearCommitted = false;
   let failReason = 'moves';
   let activeOverlay = null; // null | 'result' | 'stages' | 'lb' | 'confirm'
   let pendingModeSwitch = null;
@@ -3186,6 +3290,8 @@
   let score = 0;
   let displayScore = 0;
   let best = profile.endlessBest;
+  let bestBeforeRun = profile.endlessBest;
+  let lastLegacyBestSaveMs = 0;
   let newBestShown = false;
   let maxTier = 0;
   let combo = 0;
@@ -3312,11 +3418,21 @@
     return profile.endlessBest;
   }
 
-  function saveBest(val) {
-    if (val > profile.endlessBest) {
-      profile.endlessBest = Math.floor(val);
-      saveLegacyBest(profile.endlessBest);
-      saveProfile(profile);
+  function saveBest(val, force = false) {
+    const clean = clampInt(Math.floor(val), 0, 999999999, 0);
+    if (clean <= bestBeforeRun) return;
+    const nowMs = performance.now();
+    if (!force && nowMs - lastLegacyBestSaveMs < 1200) return;
+    lastLegacyBestSaveMs = nowMs;
+    saveLegacyBest(clean);
+  }
+
+  function clampBodySpeed(b) {
+    const spd = Math.hypot(b.vx, b.vy);
+    if (spd > MAX_SPEED) {
+      const k = MAX_SPEED / spd;
+      b.vx *= k;
+      b.vy *= k;
     }
   }
 
@@ -3590,6 +3706,7 @@
         o.omega += (Math.random() * 2 - 1) * 5.0 * falloff;
       }
       o.impactTimer = Math.max(o.impactTimer, 0.28);
+      clampBodySpeed(o);
       triggerSquash(o, 1.24, 0.76, Math.atan2(dy, dx), 0.11);
     }
   }
@@ -4004,11 +4121,13 @@
 
   function renderStageSelectGrid() {
     const t = tr();
-    const maxShow = Math.max(10, Math.ceil(profile.unlockedStage / 5) * 5);
+    const safeUnlocked = clampInt(profile.unlockedStage, 1, 999, 1);
+    profile.unlockedStage = safeUnlocked;
+    const maxShow = Math.min(1000, Math.max(10, Math.ceil(safeUnlocked / 5) * 5));
     stageGridEl.textContent = '';
     for (let id = 1; id <= maxShow; id++) {
-      const unlocked = id <= profile.unlockedStage;
-      const stInfo = profile.stages[String(id)] || { stars: 0, bestScore: 0, clears: 0 };
+      const unlocked = id <= safeUnlocked;
+      const stInfo = (profile.stages && typeof profile.stages[String(id)] === 'object' && profile.stages[String(id)]) || { stars: 0, bestScore: 0, clears: 0 };
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'stage-tile';
@@ -4040,6 +4159,7 @@
   }
 
   function openStageSelect() {
+    flushPendingStageClearIfNeeded();
     clearInputState();
     setOverlayVisible(gameOverOverlay, false);
     setOverlayVisible(leaderboardOverlay, false);
@@ -4103,6 +4223,7 @@
   }
 
   function openLeaderboard(tab = null) {
+    flushPendingStageClearIfNeeded();
     clearInputState();
     if (tab === 'endless' || tab === 'stage') lbActiveTab = tab;
     else lbActiveTab = gameMode === 'stage' ? 'stage' : 'endless';
@@ -4132,9 +4253,42 @@
     }
   }
 
+  function commitStageClearOnce() {
+    if (stageClearCommitted || gameMode !== 'stage') return;
+    stageClearCommitted = true;
+    const remMoves = runState === 'STAGE_CLEAR' ? clearBonusStepsLeft : movesLeft;
+    const finalScore = score + Math.max(0, remMoves) * STAGE_BONUS_PER_MOVE;
+    const stars = Math.max(1, calcStageStars(finalScore, currentStage));
+    const runRec = createRunRecord({
+      mode: 'stage',
+      stageId: currentStageId,
+      score: finalScore,
+      stars,
+      cleared: true,
+      maxTier,
+      maxCombo,
+      dropCount,
+      durationMs: performance.now() - runStartMs,
+      mergeCount,
+      supernovaCount
+    });
+    ScoreStore.submitRun(runRec).catch(() => {});
+  }
+
+  function flushPendingStageClearIfNeeded() {
+    if (gameMode === 'stage' && (runState === 'CLEAR_WAIT' || runState === 'STAGE_CLEAR') && !stageClearCommitted) {
+      commitStageClearOnce();
+    }
+  }
+
   function requestModeSwitch(targetMode) {
     if (targetMode === gameMode) return;
-    const midRun = runState === 'PLAYING' && dropCount > 0 && !gameOver;
+    if (gameMode === 'stage' && (runState === 'CLEAR_WAIT' || runState === 'STAGE_CLEAR')) {
+      flushPendingStageClearIfNeeded();
+      switchMode(targetMode);
+      return;
+    }
+    const midRun = (runState === 'PLAYING' || runState === 'SETTLING') && dropCount > 0 && !gameOver;
     if (midRun) {
       clearInputState();
       pendingModeSwitch = targetMode;
@@ -4148,19 +4302,21 @@
   }
 
   function switchMode(targetMode, stageId = null) {
+    flushPendingStageClearIfNeeded();
     gameMode = targetMode === 'endless' ? 'endless' : 'stage';
     if (gameMode === 'stage') {
       currentStageId = stageId
-        ? Math.max(1, Math.floor(stageId))
-        : Math.max(1, Math.min(profile.unlockedStage, currentStageId || profile.lastStageId || 1));
+        ? clampInt(stageId, 1, 999, 1)
+        : clampInt(currentStageId || profile.lastStageId || 1, 1, profile.unlockedStage, 1);
     }
     resetGame();
   }
 
   function startStage(stageId) {
+    flushPendingStageClearIfNeeded();
     gameMode = 'stage';
-    currentStageId = Math.max(1, Math.floor(stageId || 1));
-    profile.lastStageId = Math.min(Math.max(profile.unlockedStage, currentStageId), currentStageId);
+    currentStageId = clampInt(stageId, 1, 999, 1);
+    profile.lastStageId = Math.min(profile.unlockedStage, currentStageId);
     saveProfile(profile);
     resetGame();
   }
@@ -4180,6 +4336,7 @@
   }
 
   function resetGame() {
+    flushPendingStageClearIfNeeded();
     closeAllOverlays();
     bodies = [];
     particles = [];
@@ -4191,6 +4348,8 @@
     score = 0;
     displayScore = 0;
     best = profile.endlessBest;
+    bestBeforeRun = profile.endlessBest;
+    lastLegacyBestSaveMs = 0;
     newBestShown = false;
     maxTier = 0;
     combo = 0;
@@ -4219,6 +4378,7 @@
     clearBonusStepsLeft = 0;
     clearBonusAcc = 0;
     clearStepIdx = 0;
+    stageClearCommitted = false;
     failReason = 'moves';
 
     if (gameMode === 'stage') {
@@ -4314,6 +4474,8 @@
     clearBonusStepsLeft = movesLeft;
     clearBonusAcc = 0;
     clearStepIdx = 0;
+    // Commit final score (including remaining moves bonus) and next-stage unlock once up front
+    commitStageClearOnce();
     updateShakeUI();
     updateSpecialPill();
     updateStageHUD(true);
@@ -4356,20 +4518,8 @@
     scoreEl.textContent = String(score);
     uiCache.score = String(score);
 
-    const runRec = createRunRecord({
-      mode: 'stage',
-      stageId: currentStageId,
-      score,
-      stars,
-      cleared: true,
-      maxTier,
-      maxCombo,
-      dropCount,
-      durationMs: performance.now() - runStartMs,
-      mergeCount,
-      supernovaCount
-    });
-    ScoreStore.submitRun(runRec).catch(() => {});
+    // Idempotent guard: no-op when startStageClear already committed
+    commitStageClearOnce();
 
     resultModalEl.className = 'modal theme-clear';
     resStarsEl.style.display = 'flex';
@@ -4429,14 +4579,7 @@
   }
 
   function endGame() {
-    // Tap during Stage Clear fireworks skips directly to final star card
-    if (runState === 'STAGE_CLEAR' && clearBonusStepsLeft > 0) {
-      ev.preventDefault();
-      fastForwardStageClear();
-      return;
-    }
-
-    if (gameOver || runState !== 'PLAYING' || activeOverlay !== null) return;
+    if (gameOver || (runState !== 'PLAYING' && runState !== 'SETTLING') || activeOverlay !== null) return;
     if (gameMode === 'stage') {
       if (score >= currentStage.stars[0]) {
         startStageClear();
@@ -4513,14 +4656,14 @@
       const gained = Math.round(2500 * comboMult * feverMult * chargeMult);
       hitstopTimer = Math.max(hitstopTimer, 0.095 * (prefersReducedMotion ? 0.45 : 1));
       slowMoTimer = prefersReducedMotion ? 0 : 0.25;
-      trauma = 1;
+      trauma = prefersReducedMotion ? 0.35 : 1;
       camDipVel += 280 * motionScale;
-      jarPulseTimer = Math.max(jarPulseTimer, 0.48);
-      triggerScreenFlash('#fff7e0', 0.62, 4.2, false, mx, my);
-      spawnCoreFlash(mx, my, 128, '#ffffff', 0.22);
+      jarPulseTimer = Math.max(jarPulseTimer, prefersReducedMotion ? 0.16 : 0.48);
+      triggerScreenFlash('#ffe082', 0.42, 4.8, true, mx, my);
+      spawnCoreFlash(mx, my, 128, '#fff7cc', 0.22);
       addWallFlash('left', 0, my, '#ffd166', 1);
       addWallFlash('right', W, my, '#7cf7ff', 1);
-      addWallFlash('bottom', mx, H, '#fff7e0', 1);
+      addWallFlash('bottom', mx, H, '#ffe082', 1);
       AudioEngine.playMerge(10, combo, true);
       spawnBurst(mx, my, 10, 56, true);
       spawnRing(mx, my, 20, 320, '#ffffff', 10, 0.54);
@@ -4539,6 +4682,7 @@
           o.vx += ux * force;
           o.vy += (dy / d) * force - 190;
           o.omega += (ux >= 0 ? 1 : -1) * (6.2 * (1 - d / 340));
+          clampBodySpeed(o);
           triggerSquash(o, 1.36, 0.68, Math.atan2(dy, dx), 0.18);
         }
       }
@@ -4579,6 +4723,7 @@
         o.vx += ux * push;
         o.vy += uy * push - (82 + nt * 5) * falloff;
         o.omega += (ux >= 0 ? 1 : -1) * (3.2 + nt * 0.55) * falloff;
+        clampBodySpeed(o);
         triggerSquash(o, 1.26, 0.76, Math.atan2(dy, dx), 0.10);
       }
     }
@@ -5082,55 +5227,58 @@
     spawnScale += (1 - spawnScale) * Math.min(1, dt * 14);
 
     // Stage Mode state machine: CLEAR_WAIT, SETTLING (grace 2.2s), STAGE_CLEAR fireworks (90ms/move)
-    if (gameMode === 'stage' && !gameOver) {
-      if ((runState === 'PLAYING' || runState === 'SETTLING') && score >= currentStage.stars[0]) {
-        runState = 'CLEAR_WAIT';
-        clearWaitTimer = 0;
-        clearInputState();
-        updateShakeUI();
-        updateSpecialPill();
-        updateStageHUD();
-      } else if (runState === 'CLEAR_WAIT') {
-        clearWaitTimer += dt;
-        let maxSpd = 0;
-        for (const b of bodies) {
-          const sp = Math.hypot(b.vx, b.vy);
-          if (sp > maxSpd) maxSpd = sp;
+    const gameplayPaused = activeOverlay !== null && !gameOver;
+    if (!gameplayPaused) {
+      if (gameMode === 'stage' && !gameOver) {
+        if ((runState === 'PLAYING' || runState === 'SETTLING') && score >= currentStage.stars[0]) {
+          runState = 'CLEAR_WAIT';
+          clearWaitTimer = 0;
+          clearInputState();
+          updateShakeUI();
+          updateSpecialPill();
+          updateStageHUD();
+        } else if (runState === 'CLEAR_WAIT') {
+          clearWaitTimer += dt;
+          let maxSpd = 0;
+          for (const b of bodies) {
+            const sp = Math.hypot(b.vx, b.vy);
+            if (sp > maxSpd) maxSpd = sp;
+          }
+          if (clearWaitTimer >= 0.85 || (clearWaitTimer >= 0.22 && comboTimer <= 0.35 && maxSpd < 90)) {
+            startStageClear();
+          }
+        } else if (runState === 'SETTLING') {
+          settleTimer += dt;
+          let maxSpd = 0;
+          let maxW = 0;
+          for (const b of bodies) {
+            const sp = Math.hypot(b.vx, b.vy);
+            if (sp > maxSpd) maxSpd = sp;
+            const aw = Math.abs(b.omega);
+            if (aw > maxW) maxW = aw;
+          }
+          if (comboTimer <= 0 && maxSpd < 22 && maxW < 0.8) {
+            settleCalmTimer += dt;
+          } else {
+            settleCalmTimer = 0;
+          }
+          if ((settleTimer >= 0.45 && settleCalmTimer >= 0.25) || settleTimer >= STAGE_SETTLE_MAX_SEC) {
+            if (score >= currentStage.stars[0]) startStageClear();
+            else endStageFail('moves');
+          }
         }
-        if (clearWaitTimer >= 0.85 || (clearWaitTimer >= 0.22 && comboTimer <= 0.35 && maxSpd < 90)) {
-          startStageClear();
-        }
-      } else if (runState === 'SETTLING') {
-        settleTimer += dt;
-        let maxSpd = 0;
-        let maxW = 0;
-        for (const b of bodies) {
-          const sp = Math.hypot(b.vx, b.vy);
-          if (sp > maxSpd) maxSpd = sp;
-          const aw = Math.abs(b.omega);
-          if (aw > maxW) maxW = aw;
-        }
-        if (comboTimer <= 0 && maxSpd < 22 && maxW < 0.8) {
-          settleCalmTimer += dt;
-        } else {
-          settleCalmTimer = 0;
-        }
-        if ((settleTimer >= 0.45 && settleCalmTimer >= 0.25) || settleTimer >= STAGE_SETTLE_MAX_SEC) {
-          if (score >= currentStage.stars[0]) startStageClear();
-          else endStageFail('moves');
-        }
-      }
-    } else if (gameMode === 'stage' && runState === 'STAGE_CLEAR' && clearBonusStepsLeft > 0) {
-      clearBonusAcc += dt;
-      while (clearBonusAcc >= STAGE_CLEAR_STEP_SEC && clearBonusStepsLeft > 0) {
-        clearBonusAcc -= STAGE_CLEAR_STEP_SEC;
-        clearBonusStepsLeft--;
-        movesLeft = Math.max(0, movesLeft - 1);
-        score += STAGE_BONUS_PER_MOVE;
-        spawnClearFirework(clearStepIdx++);
-        if (clearBonusStepsLeft === 0) {
-          finishStageClear();
-          break;
+      } else if (gameMode === 'stage' && runState === 'STAGE_CLEAR' && clearBonusStepsLeft > 0) {
+        clearBonusAcc += dt;
+        while (clearBonusAcc >= STAGE_CLEAR_STEP_SEC && clearBonusStepsLeft > 0) {
+          clearBonusAcc -= STAGE_CLEAR_STEP_SEC;
+          clearBonusStepsLeft--;
+          movesLeft = Math.max(0, movesLeft - 1);
+          score += STAGE_BONUS_PER_MOVE;
+          spawnClearFirework(clearStepIdx++);
+          if (clearBonusStepsLeft === 0) {
+            finishStageClear();
+            break;
+          }
         }
       }
     }
@@ -5230,12 +5378,14 @@
     if (screenFlashAlpha > 0) screenFlashAlpha = Math.max(0, screenFlashAlpha - screenFlashDecay * dt);
     if (jarPulseTimer > 0) jarPulseTimer = Math.max(0, jarPulseTimer - dt);
 
-    if (comboTimer > 0) {
-      comboTimer -= dt;
-      if (comboTimer <= 0) combo = 0;
-    }
-    if (feverTimer > 0) {
-      feverTimer = Math.max(0, feverTimer - dt);
+    if (!gameplayPaused) {
+      if (comboTimer > 0) {
+        comboTimer -= dt;
+        if (comboTimer <= 0) combo = 0;
+      }
+      if (feverTimer > 0) {
+        feverTimer = Math.max(0, feverTimer - dt);
+      }
     }
     if (luckyPopTimer > 0) {
       luckyPopTimer = Math.max(0, luckyPopTimer - dt);
@@ -6642,9 +6792,10 @@
     }
 
     // Layer 1: bright core highlight flash orbs (zero blur filter)
+    const rmAlpha = prefersReducedMotion ? 0.35 : 1;
     for (const cf of coreFlashes) {
       const t = cf.life / cf.maxLife;
-      const a = (1 - t) * 0.85;
+      const a = (1 - t) * 0.85 * rmAlpha;
       const rad = cf.r * (0.45 + (1 - t) * 0.72);
       const grad = ctx.createRadialGradient(cf.x, cf.y, 1, cf.x, cf.y, Math.max(2, rad));
       grad.addColorStop(0, cf.color);
@@ -6722,7 +6873,7 @@
 
     // Localized wall / floor bounce flashes
     for (const wf of wallFlashes) {
-      const a = (1 - wf.life / wf.maxLife) * wf.strength * 0.65;
+      const a = (1 - wf.life / wf.maxLife) * wf.strength * 0.65 * rmAlpha;
       const rad = 58;
       const grad = ctx.createRadialGradient(wf.x, wf.y, 4, wf.x, wf.y, rad);
       grad.addColorStop(0, wf.color);
@@ -6737,7 +6888,7 @@
     }
 
     // Frosted glass walls specular edges (+ pulse glow on T6+/combo 4+/Supernova)
-    const pulseBoost = jarPulseTimer > 0 ? Math.min(0.45, jarPulseTimer * 1.4) : 0;
+    const pulseBoost = jarPulseTimer > 0 ? Math.min(0.45, jarPulseTimer * 1.4) * rmAlpha : 0;
     const leftEdge = ctx.createLinearGradient(0, 0, 14 + pulseBoost * 16, 0);
     leftEdge.addColorStop(0, feverGlow || pulseBoost > 0
       ? `rgba(255, 228, 130, ${(0.35 + pulseBoost).toFixed(3)})`
@@ -6760,16 +6911,19 @@
       : 'rgba(210, 235, 255, 0.28)';
     ctx.fillRect(0, H - 3, W, 3);
 
-    // Radial color flash (T7-T10) or full-screen platinum flash (Supernova)
+    // Radial color flash (T7-T10 & Supernova warm-gold radial glow)
     if (screenFlashAlpha > 0.005) {
       ctx.save();
-      ctx.globalAlpha = Math.min(0.75, screenFlashAlpha);
       if (screenFlashRadial) {
-        const rg = ctx.createRadialGradient(screenFlashX, screenFlashY, 16, screenFlashX, screenFlashY, 340);
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = Math.min(0.45, screenFlashAlpha);
+        const rg = ctx.createRadialGradient(screenFlashX, screenFlashY, 12, screenFlashX, screenFlashY, 380);
         rg.addColorStop(0, screenFlashColor);
-        rg.addColorStop(1, 'rgba(0,0,0,0)');
+        rg.addColorStop(0.38, 'rgba(255, 198, 92, 0.42)');
+        rg.addColorStop(1, 'rgba(255, 160, 50, 0)');
         ctx.fillStyle = rg;
       } else {
+        ctx.globalAlpha = Math.min(0.75, screenFlashAlpha);
         ctx.fillStyle = screenFlashColor;
       }
       ctx.fillRect(-20, -20, W + 40, H + 40);
@@ -6779,14 +6933,15 @@
     ctx.restore();
   }
 
-  // Main animation loop (supports Supernova 0.25s slow-motion aftershock)
+  // Main animation loop (pauses physics/timers while overlays are open)
   function frame(now) {
     const rawDt = Math.min(0.05, Math.max(0, (now - lastFrameTime) / 1000));
     lastFrameTime = now;
-    if (slowMoTimer > 0) slowMoTimer = Math.max(0, slowMoTimer - rawDt);
-    const physDt = slowMoTimer > 0 ? rawDt * 0.38 : rawDt;
+    const paused = gameOver || activeOverlay !== null;
 
-    if (!gameOver) {
+    if (!paused) {
+      if (slowMoTimer > 0) slowMoTimer = Math.max(0, slowMoTimer - rawDt);
+      const physDt = slowMoTimer > 0 ? rawDt * 0.38 : rawDt;
       if (hitstopTimer > 0) {
         hitstopTimer = Math.max(0, hitstopTimer - rawDt);
       } else {
@@ -6796,6 +6951,8 @@
           accumulator -= FIXED_DT;
         }
       }
+    } else {
+      accumulator = 0;
     }
 
     visualUpdate(rawDt);
@@ -7029,6 +7186,13 @@
       keys.right = true;
       updateHintKeyHighlights();
     } else if (code === 'Space' || code === 'ArrowDown' || code === 'Enter' || k === ' ' || k === 'arrowdown' || k === 'enter') {
+      // Let focused secondary buttons inside the result modal handle Enter/Space natively
+      if (gameOver && activeOverlay === 'result') {
+        const ae = document.activeElement;
+        if (ae && ae.tagName === 'BUTTON' && ae !== playAgainBtn) {
+          return;
+        }
+      }
       ev.preventDefault();
       markKeyboardUsed();
       if (runState === 'STAGE_CLEAR' && clearBonusStepsLeft > 0) {
@@ -7143,6 +7307,10 @@
     closeModalOverlay();
     if (target) switchMode(target);
   });
+  window.addEventListener('pagehide', () => {
+    flushPendingStageClearIfNeeded();
+    if (gameMode === 'endless' && best > bestBeforeRun) saveBest(best, true);
+  });
   window.addEventListener('resize', setupCanvas);
 
   // Boot
@@ -7157,12 +7325,12 @@
         currentStageId, movesLeft, movesLimit,
         stageTargets: currentStage ? currentStage.stars.slice() : [],
         unlockedStage: profile.unlockedStage,
-        score, displayScore, best, maxTier, combo, maxCombo,
+        score, displayScore, best, bestBeforeRun, maxTier, combo, maxCombo,
         dropCount, mergeCount, supernovaCount,
         feverMeter, feverTimer, luckyMeter, dangerTimer, gameOver,
         dropCooldown, chargeLevel, holdTime,
         aimX, currentTier, currentKind, nextTier, nextKind, camDipY,
-        settleTimer, clearBonusStepsLeft,
+        settleTimer, clearBonusStepsLeft, stageClearCommitted, failReason,
         particleCount: particles.length,
         ringCount: rings.length,
         afterimageCount: afterimages.length,
@@ -7209,7 +7377,7 @@
       setScore: (val) => {
         score = Math.max(0, Math.round(val));
         displayScore = score;
-        if (gameMode === 'endless' && score > best) { best = score; saveBest(best); }
+        if (gameMode === 'endless' && score > best) best = score;
         scoreEl.textContent = String(score);
         uiCache.score = String(score);
         updateStageHUD(true);
@@ -7236,7 +7404,8 @@
       openStageSelect: () => openStageSelect(),
       openLeaderboard: (tab = null) => openLeaderboard(tab),
       closeModals: () => closeAllOverlays(),
-      unlockStages: (n) => { profile.unlockedStage = Math.max(profile.unlockedStage, Math.floor(n)); saveProfile(profile); },
+      unlockStages: (n) => { profile.unlockedStage = Math.max(profile.unlockedStage, clampInt(n, 1, 999, 1)); saveProfile(profile); },
+      endGameNow: () => endGame(),
       setInputMode: (mode) => setInputMode(mode),
       setReducedMotion: (flag) => { prefersReducedMotion = Boolean(flag); },
       triggerShake: () => { shakeCharges = Math.max(1, shakeCharges); triggerShakeJar(); },
