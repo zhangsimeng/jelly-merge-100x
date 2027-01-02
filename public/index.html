@@ -1,10 +1,18 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <title>JELLY MERGE 100x</title>
 <style>
+  @font-face {
+    font-family: 'ShanghaiModeng';
+    src: url('./ShanghaiModeng.woff') format('woff');
+    font-weight: 100 900;
+    font-display: swap;
+    unicode-range: U+0030-0039;
+  }
+
   :root {
     --font-num: 'Avenir Next', 'DIN Alternate', 'Helvetica Neue', 'SF Pro Display', 'HarmonyOS Sans', sans-serif;
     --font-ui: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Noto Sans SC', 'SF Pro Text', system-ui, -apple-system, sans-serif;
@@ -48,6 +56,7 @@
     background: var(--background, #0b0e1e);
     color: var(--foreground, var(--text-main));
     overflow-x: hidden;
+    overflow-x: clip;
     overscroll-behavior: none;
     -webkit-touch-callout: none;
   }
@@ -101,12 +110,67 @@
     text-shadow: 0 2px 0 #c97704, 0 0 14px rgba(255, 224, 102, 0.55);
   }
 
+  .brand-tools {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    max-width: 66%;
+    min-width: 0;
+  }
+
+  .theme-btn {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid rgba(244, 239, 227, 0.36);
+    background: rgba(244, 239, 227, 0.14);
+    color: #f7eed6;
+    font-family: var(--font-ui);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.3;
+    white-space: nowrap;
+    cursor: pointer;
+    touch-action: manipulation;
+    box-shadow: 0 2px 0 rgba(12, 14, 30, 0.55);
+    transition: transform var(--dur-fast) var(--ease-snappy), background var(--dur-fast) ease, border-color var(--dur-fast) ease;
+  }
+
+  .theme-btn:hover {
+    background: rgba(244, 239, 227, 0.24);
+  }
+
+  .theme-btn:active {
+    transform: translateY(1px);
+  }
+
+  .theme-btn.key-pulse {
+    transform: translateY(1px);
+    border-color: var(--candy-amber);
+  }
+
+  .theme-btn svg {
+    width: 12px;
+    height: 12px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+  }
+
   .stage-chip {
     flex-shrink: 0;
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    max-width: 58%;
+    max-width: 100%;
+    min-width: 0;
     padding: 2px 9px;
     border-radius: 999px;
     border: 1px solid rgba(255, 224, 102, 0.38);
@@ -253,6 +317,7 @@
   }
 
   .icon-btn:focus-visible,
+  .theme-btn:focus-visible,
   .shake-btn:focus-visible,
   .play-btn:focus-visible,
   .sec-btn:focus-visible,
@@ -572,12 +637,29 @@
     color: #6ef7dc;
   }
 
-  .stage-wrap {
+  .instrument {
     --chrome-reserve: 222px;
     position: relative;
     width: 100%;
     margin: 0 auto;
     max-width: min(100%, max(260px, calc((100vh - var(--chrome-reserve)) * 0.75)));
+    transform-origin: center center;
+  }
+
+  :root[data-input-mode="mouse"] .instrument,
+  :root[data-input-mode="keyboard"] .instrument {
+    --chrome-reserve: 280px;
+  }
+
+  @supports (height: 100dvh) {
+    .instrument {
+      max-width: min(100%, max(260px, calc((100dvh - var(--chrome-reserve)) * 0.75)));
+    }
+  }
+
+  .stage-wrap {
+    position: relative;
+    width: 100%;
     border-radius: 20px;
     overflow: hidden;
     background: #0b0e1e;
@@ -585,15 +667,15 @@
     box-shadow: 0 6px 0 rgba(5, 7, 16, 0.58), 0 16px 40px rgba(0, 0, 0, 0.36);
   }
 
-  :root[data-input-mode="mouse"] .stage-wrap,
-  :root[data-input-mode="keyboard"] .stage-wrap {
-    --chrome-reserve: 280px;
+  #scoreFire,
+  #scoreCombo,
+  #comboLayer,
+  .instrument-foot {
+    display: none;
   }
 
-  @supports (height: 100dvh) {
-    .stage-wrap {
-      max-width: min(100%, max(260px, calc((100dvh - var(--chrome-reserve)) * 0.75)));
-    }
+  .go-best-val {
+    color: #ffd43b;
   }
 
   .special-pill {
@@ -1282,6 +1364,14 @@
     box-shadow: none;
   }
 
+  .shake-btn.is-shaking {
+    transition: none;
+    opacity: 1;
+    background: #ffe08a;
+    color: #2b1900;
+    box-shadow: 0 0 14px rgba(255, 190, 46, 0.55), 0 2px 0 #b97106;
+  }
+
   .shake-count {
     display: inline-flex;
     align-items: center;
@@ -1406,14 +1496,857 @@
     #nextCanvas { width: 26px; height: 26px; }
     .fever-badge { min-width: 60px; font-size: 9.5px; }
     .lucky-badge { min-width: 44px; font-size: 9.5px; }
-    .stage-wrap { --chrome-reserve: 228px; border-radius: 18px; }
+    .instrument { --chrome-reserve: 228px; }
+    .stage-wrap { border-radius: 18px; }
     .bottom-bar { padding: 5px 8px; }
     .evo-dot { width: 11px; height: 11px; }
     .shake-btn { padding: 6px 9px; font-size: 11px; }
     .hint-chip { padding: 2px 7px; font-size: 10px; }
   }
 
+  @media (max-width: 360px) {
+    .brand-bar { gap: 5px; }
+    .title { font-size: 13px; }
+    .theme-btn { padding: 2px 6px; font-size: 10px; }
+    .stage-chip { padding: 2px 7px; font-size: 10px; }
+    .mode-switch { min-width: 92px; }
+    .mode-btn { font-size: 10.5px; padding: 3px 5px; }
+    .icon-btn { width: 27px; height: 27px; }
+    .lang-btn { min-width: 28px; padding: 0 4px; font-size: 10px; }
+  }
+
+  /* =====================================================================
+     Retro Cream Handheld Theme ([data-theme="retro"])
+     ===================================================================== */
+  :root[data-theme="retro"] {
+    color-scheme: light;
+    --font-num: 'ShanghaiModeng', 'Avenir Next', 'DIN Alternate', 'Helvetica Neue', 'SF Pro Display', 'HarmonyOS Sans', sans-serif;
+    --background: #e5e1d8;
+    --foreground: #232822;
+    --muted-foreground: #575c50;
+    --rim: #cfc8b9;
+    --panel: #fbf8ef;
+    --cabinet: #f4efe3;
+    --accent: #a14b29;
+    --glass: #111b18;
+    --text-main: #232822;
+    --text-muted: #575c50;
+  }
+
+  :root[data-theme="retro"] body {
+    background-color: var(--background);
+    background-image: radial-gradient(ellipse at 50% 12%, #f7f4ec, transparent 70%),
+      radial-gradient(rgba(166, 156, 138, 0.34) 0.65px, transparent 0.65px);
+    background-size: auto, 6px 6px;
+    padding: 8px 10px 10px;
+  }
+
+  :root[data-theme="retro"] .app {
+    max-width: 468px;
+    gap: 6px;
+    padding: clamp(9px, 2.6vw, 15px);
+    background: linear-gradient(160deg, #fffcf4 0%, var(--cabinet) 64%, #eee7da 100%);
+    border: 1px solid #c6bdac;
+    border-radius: 26px;
+    box-shadow: 0 4px 0 #c9bfad, 0 6px 0 #b4aa97, 0 23px 52px rgba(80, 71, 51, 0.19), inset 0 1px 0 #ffffff;
+  }
+
+  :root[data-theme="retro"] .brand-bar {
+    padding: 0 2px;
+  }
+
+  :root[data-theme="retro"] .title {
+    color: var(--foreground);
+    text-shadow: 0 1px 0 #ffffff;
+  }
+
+  :root[data-theme="retro"] .title.fever-highlight {
+    color: var(--accent);
+    text-shadow: 0 1px 0 #fff7e6;
+  }
+
+  :root[data-theme="retro"] .theme-btn {
+    background: #30382e;
+    border: 1px solid #1e261d;
+    color: #fff8ec;
+    box-shadow: 0 2px 0 #1e261d, inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+
+  :root[data-theme="retro"] .theme-btn:hover {
+    background: #3b4739;
+  }
+
+  :root[data-theme="retro"] .stage-chip {
+    background: #f8eed9;
+    border: 1px solid #c9b595;
+    color: #6b341b;
+    box-shadow: 0 2px 0 #d5c7ae;
+  }
+
+  :root[data-theme="retro"] .stage-chip:hover {
+    background: #fff6e6;
+  }
+
+  :root[data-theme="retro"] .stage-chip.is-endless {
+    background: #e3ece7;
+    border-color: #a9c1b5;
+    color: #265143;
+    box-shadow: 0 2px 0 #c3d3ca;
+  }
+
+  :root[data-theme="retro"] .hud {
+    background: var(--panel);
+    border: 1px solid var(--rim);
+    border-radius: 15px;
+    box-shadow: inset 0 2px 3px rgba(75, 66, 50, 0.08), 0 1px 0 #ffffff;
+  }
+
+  :root[data-theme="retro"] .mode-switch {
+    background: #e6dfd1;
+    border: 1px solid #cbc1b0;
+  }
+
+  :root[data-theme="retro"] .mode-thumb {
+    background: var(--accent);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 2px 0 #6f311a;
+  }
+
+  :root[data-theme="retro"] .app[data-mode="endless"] .mode-thumb {
+    background: #2f5e4e;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 2px 0 #1c3d32;
+  }
+
+  :root[data-theme="retro"] .mode-btn {
+    color: var(--muted-foreground);
+  }
+
+  :root[data-theme="retro"] .mode-btn.active {
+    color: #fff8ec;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.18);
+  }
+
+  :root[data-theme="retro"] .icon-btn {
+    background: #faf5e9;
+    border: 1px solid #bfb7a7;
+    color: var(--foreground);
+    box-shadow: 0 2px 0 #cfc4b1, inset 0 1px 0 #ffffff;
+  }
+
+  :root[data-theme="retro"] .icon-btn:hover {
+    background: #fffdf7;
+  }
+
+  :root[data-theme="retro"] .icon-btn:active {
+    transform: translateY(2px);
+    box-shadow: 0 0 0 #cfc4b1;
+  }
+
+  :root[data-theme="retro"] .icon-btn.key-pulse,
+  :root[data-theme="retro"] .shake-btn.key-pulse,
+  :root[data-theme="retro"] .theme-btn.key-pulse {
+    border-color: var(--accent);
+    background: #fae8cf;
+  }
+
+  :root[data-theme="retro"] :is(.icon-btn, .theme-btn, .shake-btn, .play-btn, .sec-btn, .mode-btn, .stage-chip, .hud-cell-btn, .stage-tile, .lb-tab, .modal-close):focus-visible {
+    outline: 2px solid #9d4b27;
+    outline-offset: 2px;
+  }
+
+  :root[data-theme="retro"] .hud-cell {
+    background: #f2ece0;
+    border: 1px solid #d5ccb9;
+    box-shadow: inset 0 1px 2px rgba(75, 66, 50, 0.08);
+  }
+
+  :root[data-theme="retro"] .hud-cell-btn:hover {
+    background: #f8f3e8;
+    border-color: #bfa581;
+  }
+
+  :root[data-theme="retro"] .cell-score {
+    position: relative;
+    isolation: isolate;
+    overflow: visible;
+    background: var(--panel);
+    border-color: var(--rim);
+    transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+  }
+
+  :root[data-theme="retro"] #scorePanel.is-hot .stat-label,
+  :root[data-theme="retro"] #scorePanel.is-hot .stat-val {
+    position: relative;
+    z-index: 1;
+  }
+
+  :root[data-theme="retro"] #scoreFire {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 9px;
+    pointer-events: none;
+  }
+
+  :root[data-theme="retro"] #scorePanel:not(.is-hot) #scoreFire {
+    display: none;
+  }
+
+  :root[data-theme="retro"] #scorePanel.is-hot {
+    z-index: 2;
+    background: #421f1c;
+    border-color: #aa572f;
+    color: #fff7eb;
+    box-shadow: 0 0 14px rgba(236, 133, 91, 0.34), inset 0 2px 3px rgba(43, 17, 11, 0.44);
+  }
+
+  :root[data-theme="retro"] #scorePanel.is-hot .stat-label {
+    color: rgba(255, 232, 200, 0.82);
+  }
+
+  :root[data-theme="retro"] #scorePanel.is-hot .stat-val {
+    color: #fff7eb;
+    text-shadow: 0 2px 2px #310d05, 0 0 6px #400b04;
+  }
+
+  :root[data-theme="retro"] #scorePanel.is-blue-fire {
+    background: #0c1c36;
+    border-color: #4ea8ff;
+    color: #f4fbff;
+    box-shadow: 0 0 18px rgba(59, 158, 255, 0.52), 0 0 26px rgba(99, 216, 255, 0.25), inset 0 2px 3px rgba(5, 15, 36, 0.56);
+  }
+
+  :root[data-theme="retro"] #scorePanel.is-blue-fire .stat-label {
+    color: rgba(214, 240, 255, 0.84);
+  }
+
+  :root[data-theme="retro"] #scorePanel.is-blue-fire .stat-val {
+    color: #f4fbff;
+    text-shadow: 0 2px 3px #041029, 0 0 10px rgba(94, 200, 255, 0.6);
+  }
+
+  :root[data-theme="retro"] #scorePanel.is-hot .stat-val {
+    font-weight: 900;
+  }
+
+  @keyframes comboPop {
+    0% { transform: scale(0.84) rotate(-2deg); }
+    45% { transform: scale(1.16) rotate(1.5deg); }
+    100% { transform: scale(1) rotate(0deg); }
+  }
+
+  :root[data-theme="retro"] #scoreCombo:not([hidden]) {
+    display: inline-flex;
+    align-items: center;
+    position: absolute;
+    bottom: -9px;
+    right: 6px;
+    z-index: 4;
+    overflow: hidden;
+    padding: 2px 7px 4px;
+    border-radius: 6px;
+    background: #ffe3a8;
+    color: #533010;
+    font-family: var(--font-num);
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 1.1;
+    white-space: nowrap;
+    box-shadow: 0 1px 3px rgba(64, 25, 14, 0.28);
+    transform-origin: center;
+    pointer-events: none;
+  }
+
+  :root[data-theme="retro"] #scoreCombo::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2.5px;
+    background: currentColor;
+    opacity: 0.42;
+    transform-origin: left center;
+    transform: scaleX(var(--combo-pct, 1));
+  }
+
+  :root[data-theme="retro"] #scoreCombo.combo-pop {
+    animation: comboPop 0.26s cubic-bezier(0.22, 1.4, 0.36, 1);
+  }
+
+  :root[data-theme="retro"] #scoreCombo[data-combo-tier="2"] {
+    background: #9ef3d8;
+    color: #103b2f;
+    box-shadow: 0 2px 8px rgba(59, 209, 166, 0.4);
+  }
+
+  :root[data-theme="retro"] #scoreCombo[data-combo-tier="3"] {
+    background: linear-gradient(135deg, #ffd88a, #ff99b8);
+    color: #421520;
+    box-shadow: 0 2px 10px rgba(255, 133, 157, 0.44);
+  }
+
+  :root[data-theme="retro"] #scoreCombo[data-combo-tier="4"] {
+    background: linear-gradient(135deg, #fff1a8, #9df7e5 52%, #e4b5ff);
+    color: #241538;
+    box-shadow: 0 2px 12px rgba(255, 216, 133, 0.5);
+  }
+
+  :root[data-theme="retro"] .stat-label {
+    color: var(--muted-foreground);
+  }
+
+  :root[data-theme="retro"] .stat-val {
+    color: var(--foreground);
+    letter-spacing: -0.02em;
+  }
+
+  :root[data-theme="retro"] .stat-val.best {
+    color: var(--accent);
+  }
+
+  :root[data-theme="retro"] .stat-val.goal {
+    color: #1e6c56;
+  }
+
+  :root[data-theme="retro"] .stat-val.moves {
+    color: var(--foreground);
+  }
+
+  :root[data-theme="retro"] .mini-stars {
+    color: rgba(87, 92, 80, 0.28);
+  }
+
+  :root[data-theme="retro"] .mini-stars .lit {
+    color: #c77b16;
+  }
+
+  :root[data-theme="retro"] .goal-bar {
+    background: #dcd4c5;
+  }
+
+  :root[data-theme="retro"] .goal-bar-fill {
+    background: #3d8e77;
+  }
+
+  :root[data-theme="retro"] .goal-bar-fill.gold {
+    background: #c5761a;
+  }
+
+  :root[data-theme="retro"] .cell-moves.warn {
+    border-color: #cf9135;
+    background: #f9edd5;
+  }
+
+  :root[data-theme="retro"] .cell-moves.warn .stat-val.moves {
+    color: #8f4f07;
+  }
+
+  :root[data-theme="retro"] .cell-moves.crit {
+    border-color: #c65344;
+    background: #f8dfd9;
+  }
+
+  :root[data-theme="retro"] .cell-moves.crit .stat-val.moves {
+    color: #8b2016;
+  }
+
+  :root[data-theme="retro"] .cell-moves.settling {
+    border-color: #5b8779;
+    background: #e1eee9;
+  }
+
+  :root[data-theme="retro"] .cell-moves.settling .stat-val.moves {
+    color: #1e5344;
+  }
+
+  :root[data-theme="retro"] .next-box {
+    background: #ede7d9;
+    border: 1px solid var(--rim);
+    box-shadow: inset 0 2px 3px rgba(75, 66, 50, 0.08), 0 1px 0 #ffffff;
+  }
+
+  :root[data-theme="retro"] .next-label {
+    color: var(--muted-foreground);
+  }
+
+  :root[data-theme="retro"] #nextCanvas {
+    border-radius: 50%;
+    background: radial-gradient(circle, #fffaf0 42%, #dbd3c3 45%, #f7f1e5 50%, transparent 52%);
+  }
+
+  :root[data-theme="retro"] .fever-track,
+  :root[data-theme="retro"] .lucky-track {
+    background: #dbd3c4;
+    border: 1px solid #c9bfad;
+    box-shadow: inset 0 1px 1.5px rgba(75, 66, 50, 0.09);
+  }
+
+  :root[data-theme="retro"] .fever-fill {
+    background: #ba693d;
+  }
+
+  :root[data-theme="retro"] .fever-track.active .fever-fill {
+    background: linear-gradient(90deg, #d66152, #e69944 45%, #8174c0 76%, #559c86);
+  }
+
+  :root[data-theme="retro"] .lucky-fill {
+    background: #5ca892;
+  }
+
+  :root[data-theme="retro"] .lucky-track.pop .lucky-fill {
+    background: linear-gradient(90deg, #4b9c85, #e69944, #d66152);
+  }
+
+  :root[data-theme="retro"] .fever-badge {
+    color: var(--accent);
+  }
+
+  :root[data-theme="retro"] .fever-badge.active {
+    color: #963f1c;
+  }
+
+  :root[data-theme="retro"] .lucky-badge {
+    color: var(--muted-foreground);
+  }
+
+  :root[data-theme="retro"] .lucky-badge.pop {
+    color: #2c6756;
+  }
+
+  :root[data-theme="retro"] .instrument {
+    --chrome-reserve: 274px;
+    isolation: isolate;
+    padding: 6px;
+    background: #30382e;
+    border: 1px solid #514d40;
+    border-radius: 22px;
+    box-shadow: 0 2px 0 #fffdf4, inset 0 1px 0 #777a68, 0 5px 10px rgba(44, 53, 38, 0.18);
+  }
+
+  :root[data-input-mode="mouse"][data-theme="retro"] .instrument,
+  :root[data-input-mode="keyboard"][data-theme="retro"] .instrument {
+    --chrome-reserve: 330px;
+  }
+
+  :root[data-theme="retro"] .instrument::before {
+    content: '';
+    position: absolute;
+    inset: 2px;
+    border-radius: 19px;
+    z-index: -1;
+    pointer-events: none;
+    background: conic-gradient(from 22deg, #f7cc86, #e98676, #cfa8ff, #82d1bb, #f7cc86);
+    opacity: 0;
+    transition: opacity 200ms ease;
+  }
+
+  :root[data-theme="retro"] .instrument.is-fever::before {
+    opacity: 0.82;
+  }
+
+  :root[data-theme="retro"] .instrument.is-prismatic::before {
+    opacity: 1;
+  }
+
+  :root[data-theme="retro"] .instrument.is-prismatic {
+    box-shadow: 0 0 18px rgba(232, 157, 107, 0.56), 0 0 28px rgba(105, 166, 148, 0.42);
+  }
+
+  :root[data-theme="retro"] #comboLayer:not([hidden]) {
+    display: block;
+    position: absolute;
+    inset: 6px;
+    z-index: 0;
+    border-radius: 16px;
+    background: linear-gradient(#233b31, #14271f);
+    box-shadow: inset 0 0 14px rgba(53, 240, 162, 0.6);
+    pointer-events: none;
+  }
+
+  :root[data-theme="retro"] #comboLayer.red-rim {
+    box-shadow: inset 0 0 14px rgba(255, 83, 44, 0.62);
+  }
+
+  :root[data-theme="retro"] #comboLayer #jarFire {
+    position: absolute;
+    inset: -5% -9%;
+    width: 118%;
+    height: 110%;
+    opacity: var(--fx-opacity, 1);
+    border-radius: 0;
+    pointer-events: none;
+  }
+
+  :root[data-theme="retro"] .stage-wrap {
+    z-index: 1;
+    border-radius: 16px;
+    background: var(--glass);
+    border: 1px solid #111814;
+    box-shadow: none;
+  }
+
+  :root[data-theme="retro"] #comboLayer:not([hidden]) + .stage-wrap {
+    background: transparent;
+  }
+
+  :root[data-theme="retro"] .special-pill {
+    top: 19.2%;
+    background: #18261f;
+    border-color: rgba(255, 255, 255, 0.28);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  :root[data-theme="retro"] .special-pill.charge {
+    border-color: rgba(255, 214, 102, 0.85);
+    color: #ffe88a;
+  }
+
+  :root[data-theme="retro"] .special-pill.bouncy {
+    border-color: rgba(78, 242, 201, 0.85);
+    color: #8fffdf;
+  }
+
+  :root[data-theme="retro"] .special-pill.wild-low {
+    background: #16303d;
+    border-color: rgba(165, 243, 252, 0.9);
+    color: #e0fbff;
+  }
+
+  :root[data-theme="retro"] .special-pill.wild-high {
+    background: #3b2214;
+    border-color: rgba(255, 216, 107, 0.94);
+    color: #fff3b8;
+  }
+
+  :root[data-theme="retro"] .overlay {
+    background: rgba(11, 22, 15, 0.74);
+  }
+
+  :root[data-theme="retro"] .modal {
+    background: var(--panel);
+    border: 1px solid var(--rim);
+    color: var(--foreground);
+    box-shadow: 0 6px 0 #c9bfad, 0 18px 40px rgba(0, 0, 0, 0.42);
+  }
+
+  :root[data-theme="retro"] .modal h2 {
+    color: var(--foreground);
+    text-shadow: none;
+  }
+
+  :root[data-theme="retro"] .modal.theme-clear h2 {
+    color: #1e6c56;
+    text-shadow: none;
+  }
+
+  :root[data-theme="retro"] .modal.theme-fail h2 {
+    color: var(--accent);
+    text-shadow: none;
+  }
+
+  :root[data-theme="retro"] .modal-close {
+    background: #eee8da;
+    border: 1px solid #cfc5b3;
+    color: var(--foreground);
+  }
+
+  :root[data-theme="retro"] .modal-close:hover {
+    background: #e4dccb;
+  }
+
+  :root[data-theme="retro"] .modal-sub {
+    color: var(--muted-foreground);
+  }
+
+  :root[data-theme="retro"] .res-star {
+    color: #d6cebe;
+  }
+
+  :root[data-theme="retro"] .res-star.lit {
+    color: #c77b16;
+    text-shadow: 0 1px 0 #fff7de;
+  }
+
+  :root[data-theme="retro"] .res-breakdown {
+    background: #e2efe9;
+    border: 1px solid #9ec4b6;
+    color: #1d5746;
+  }
+
+  :root[data-theme="retro"] .fail-progress {
+    background: #f8e6e0;
+    border: 1px solid #dca89a;
+  }
+
+  :root[data-theme="retro"] .fail-gap-text {
+    color: #8a2e1f;
+  }
+
+  :root[data-theme="retro"] .fail-bar-track {
+    background: #e5d2cb;
+  }
+
+  :root[data-theme="retro"] .fail-bar-fill {
+    background: var(--accent);
+  }
+
+  :root[data-theme="retro"] .modal-cell {
+    background: #eee8da;
+    border: 1px solid #d9d0bf;
+  }
+
+  :root[data-theme="retro"] .modal-cell .k {
+    color: var(--muted-foreground);
+  }
+
+  :root[data-theme="retro"] .modal-cell .v {
+    color: var(--foreground);
+  }
+
+  :root[data-theme="retro"] .go-best-val {
+    color: var(--accent);
+  }
+
+  :root[data-theme="retro"] .play-btn {
+    background: #303e32;
+    color: #fff8ec;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 4px 0 #1e2820, 0 8px 16px rgba(30, 40, 32, 0.2);
+  }
+
+  :root[data-theme="retro"] .play-btn.btn-mint {
+    background: #2f6b58;
+    color: #f6fffb;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 4px 0 #1d4639;
+  }
+
+  :root[data-theme="retro"] .play-btn.btn-amber {
+    background: var(--accent);
+    color: #fff8ec;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 4px 0 #6f311a;
+  }
+
+  :root[data-theme="retro"] .sec-btn {
+    background: #efe9dc;
+    border: 1px solid #cbc1b0;
+    color: var(--foreground);
+    box-shadow: 0 2px 0 #cec4b1;
+  }
+
+  :root[data-theme="retro"] .sec-btn:hover {
+    background: #e7dfd0;
+  }
+
+  :root[data-theme="retro"] .stage-tile {
+    background: #efe9dc;
+    border: 1px solid #cfc5b3;
+    color: var(--foreground);
+    box-shadow: 0 3px 0 #cec4b1;
+  }
+
+  :root[data-theme="retro"] .stage-tile:hover:not(:disabled) {
+    background: #f8f3e6;
+  }
+
+  :root[data-theme="retro"] .stage-tile.current {
+    background: var(--accent);
+    border-color: #6f311a;
+    color: #fff8ec;
+    box-shadow: 0 3px 0 #6f311a;
+  }
+
+  :root[data-theme="retro"] .stage-tile.cleared {
+    border-color: #5b9e88;
+  }
+
+  :root[data-theme="retro"] .stage-pips {
+    color: rgba(87, 92, 80, 0.30);
+  }
+
+  :root[data-theme="retro"] .stage-pips .lit {
+    color: #c77b16;
+  }
+
+  :root[data-theme="retro"] .stage-tile.current .stage-pips {
+    color: rgba(255, 248, 236, 0.38);
+  }
+
+  :root[data-theme="retro"] .stage-tile.current .stage-pips .lit {
+    color: #ffe39a;
+  }
+
+  :root[data-theme="retro"] .global-banner {
+    background: #efe7db;
+    border: 1px dashed #bfa88c;
+    color: #6d4725;
+  }
+
+  :root[data-theme="retro"] .lb-tab {
+    background: #efe9dc;
+    border: 1px solid #cfc5b3;
+    color: var(--muted-foreground);
+  }
+
+  :root[data-theme="retro"] .lb-tab.active {
+    background: #303e32;
+    border-color: #1f2921;
+    color: #fff8ec;
+    box-shadow: 0 2px 0 #1f2921;
+  }
+
+  :root[data-theme="retro"] .lb-row {
+    background: #f2ece0;
+    border: 1px solid #d9d0bf;
+  }
+
+  :root[data-theme="retro"] .lb-row.top1 {
+    background: #f8ecd2;
+    border-color: #d1a357;
+  }
+
+  :root[data-theme="retro"] .lb-rank {
+    background: #dfd7c6;
+    color: var(--foreground);
+  }
+
+  :root[data-theme="retro"] .lb-row.top1 .lb-rank {
+    background: var(--accent);
+    color: #fff8ec;
+  }
+
+  :root[data-theme="retro"] .lb-score {
+    color: var(--accent);
+  }
+
+  :root[data-theme="retro"] .bottom-bar {
+    background: var(--panel);
+    border: 1px solid var(--rim);
+    box-shadow: inset 0 2px 3px rgba(75, 66, 50, 0.06), 0 1px 0 #ffffff;
+  }
+
+  :root[data-theme="retro"] .evo-dot {
+    border-color: rgba(35, 40, 34, 0.25);
+  }
+
+  :root[data-theme="retro"] .evo-dot.max {
+    border-color: var(--accent);
+  }
+
+  :root[data-theme="retro"] .shake-btn {
+    background: #303e32;
+    color: #fff8ec;
+    border: 1px solid #203027;
+    box-shadow: 0 2px 0 #203027, inset 0 1px 0 #657262;
+  }
+
+  :root[data-theme="retro"] .shake-btn:hover:not(:disabled) {
+    background: #3a4b3d;
+  }
+
+  :root[data-theme="retro"] .shake-btn:disabled {
+    opacity: 1;
+    color: var(--muted-foreground);
+    border-color: #cbc1b0;
+    background: #e6dfd1;
+    box-shadow: 0 2px 0 #ccc1ae;
+  }
+
+  :root[data-theme="retro"] .shake-btn.is-shaking {
+    color: #303e32;
+    background: #ffdb80;
+    border-color: #bd782d;
+    box-shadow: 0 2px 0 #bd782d, 0 0 14px rgba(255, 186, 72, 0.5);
+  }
+
+  :root[data-theme="retro"] .shake-count {
+    background: #faf2e4;
+    color: #303e32;
+  }
+
+  :root[data-theme="retro"] .shake-btn:disabled .shake-count {
+    background: #d3cbb9;
+    color: var(--muted-foreground);
+  }
+
+  :root[data-theme="retro"] .instrument-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    border-top: 1px solid #d3cabb;
+    padding: 4px 2px 0;
+  }
+
+  .instrument-mark {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--muted-foreground);
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .instrument-mark svg {
+    width: 14px;
+    height: 14px;
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+
+  .instrument-foot-best {
+    font-family: var(--font-num);
+    font-variant-numeric: tabular-nums;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted-foreground);
+  }
+
+  :root[data-theme="retro"] .hint-line {
+    color: var(--muted-foreground);
+  }
+
+  :root[data-theme="retro"] .hint-chip {
+    background: #ebe4d6;
+    border: 1px solid #d2c8b6;
+    color: #454a3f;
+  }
+
+  :root[data-theme="retro"] .hint-kbd {
+    background: #faf5e9;
+    border: 1px solid #c6bcab;
+    color: var(--foreground);
+    box-shadow: 0 1px 0 #cfc4b1;
+  }
+
+  :root[data-theme="retro"] .hint-kbd.active {
+    background: #fae2ba;
+    border-color: var(--accent);
+    color: #6b2c15;
+  }
+
+  @media (max-width: 390px) {
+    :root[data-theme="retro"] body {
+      padding: 6px 6px 6px;
+    }
+    :root[data-theme="retro"] .app {
+      padding: 8px;
+      border-radius: 22px;
+      gap: 5px;
+    }
+    :root[data-theme="retro"] .instrument {
+      --chrome-reserve: 266px;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
+    #scoreFire,
+    #jarFire {
+      display: none !important;
+    }
     *, *::before, *::after {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
@@ -1429,18 +2362,33 @@
     .overlay,
     .modal,
     .res-star,
-    .cell-moves.crit {
+    .cell-moves.crit,
+    #scoreCombo {
       animation: none !important;
       transition: none !important;
     }
   }
 </style>
+<script>
+  try {
+    if (localStorage.getItem('jelly_merge_100x_theme') === 'retro') {
+      document.documentElement.dataset.theme = 'retro';
+    }
+  } catch {}
+</script>
 </head>
 <body>
 <div class="app" id="appRoot" data-mode="stage">
   <div class="brand-bar">
     <h1 class="title" id="appTitle">Q弹果冻合成</h1>
-    <button class="stage-chip" id="stageChipBtn" type="button" title="Select Stage">第 1 关 ▾</button>
+    <div class="brand-tools">
+      <button class="theme-btn" id="themeBtn" type="button" aria-label="Switch Theme" title="Theme">
+        <svg id="themeIconRetro" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3h6m-5 0v6l-4 5a2 2 0 0 0 2 3h8a2 2 0 0 0 2-3l-4-5V3M6 13h8"/></svg>
+        <svg id="themeIconDark" viewBox="0 0 20 20" aria-hidden="true" style="display:none"><path d="M15.5 12.2A6.5 6.5 0 0 1 7.8 4.5a6.5 6.5 0 1 0 7.7 7.7z"/></svg>
+        <span id="themeBtnLabel">复古</span>
+      </button>
+      <button class="stage-chip" id="stageChipBtn" type="button" title="Select Stage">第 1 关 ▾</button>
+    </div>
   </div>
 
   <header class="hud">
@@ -1483,9 +2431,11 @@
     </div>
 
     <div class="hud-stats">
-      <div class="hud-cell cell-score">
+      <div class="hud-cell cell-score" id="scorePanel">
+        <canvas id="scoreFire" width="256" height="80" aria-hidden="true"></canvas>
         <span class="stat-label" id="scoreLabel">得分</span>
         <span class="stat-val" id="scoreVal">0</span>
+        <span class="score-combo" id="scoreCombo" hidden></span>
       </div>
       <button class="hud-cell hud-cell-btn cell-goal" id="goalCellBtn" type="button" title="Select Stage">
         <div class="stat-top-row">
@@ -1525,9 +2475,13 @@
     </div>
   </div>
 
-  <div class="stage-wrap">
-    <div class="special-pill" id="specialPill"></div>
-    <canvas id="gameCanvas" width="420" height="560"></canvas>
+  <div class="instrument" id="instrument">
+    <div id="comboLayer" hidden aria-hidden="true">
+      <canvas id="jarFire" width="576" height="720"></canvas>
+    </div>
+    <div class="stage-wrap" id="stageWrap">
+      <div class="special-pill" id="specialPill"></div>
+      <canvas id="gameCanvas" width="420" height="560"></canvas>
 
     <div class="overlay" id="gameOverOverlay" role="dialog" aria-modal="true" aria-labelledby="goTitle" aria-hidden="true" inert>
       <div class="modal" id="resultModal">
@@ -1551,7 +2505,7 @@
           </div>
           <div class="modal-cell">
             <div class="k" id="goBestLabel">最高</div>
-            <div class="v" id="goBest" style="color:#ffd43b">0</div>
+            <div class="v go-best-val" id="goBest">0</div>
           </div>
           <div class="modal-cell">
             <div class="k" id="goTierLabel">最高果冻</div>
@@ -1611,6 +2565,7 @@
         </div>
       </div>
     </div>
+    </div>
   </div>
 
   <div class="bottom-bar">
@@ -1621,9 +2576,20 @@
     </button>
   </div>
 
+  <div class="instrument-foot">
+    <span class="instrument-mark">
+      <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M7 3h6m-5 0v6l-4 5a2 2 0 0 0 2 3h8a2 2 0 0 0 2-3l-4-5V3M6 13h8"/>
+      </svg>
+      <span id="retroFootLabel">果冻实验室 · 100x</span>
+    </span>
+    <span class="instrument-foot-best" id="retroFootBest">最高 0</span>
+  </div>
+
   <div class="hint-line" id="hintLine" aria-live="polite"></div>
 </div>
 
+<script src="./fire.js"></script>
 <script>
 (() => {
   'use strict';
@@ -1636,10 +2602,13 @@
   const STORAGE_KEY = 'jelly_merge_100x_best';
   const PROFILE_KEY = 'jelly_merge_100x_profile_v1';
   const LANG_KEY = 'jelly_merge_100x_lang';
+  const THEME_KEY = 'jelly_merge_100x_theme';
   const CLIENT_VERSION = '2.0.0';
   const CANVAS_FONT_UI = "'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Noto Sans SC', 'SF Pro Text', system-ui, -apple-system, sans-serif";
   const CANVAS_FONT_NUM = "'Avenir Next', 'DIN Alternate', 'Helvetica Neue', 'SF Pro Display', 'HarmonyOS Sans', sans-serif";
+  const RETRO_FONT_NUM = "'ShanghaiModeng', 'Avenir Next', 'DIN Alternate', 'Helvetica Neue', system-ui, sans-serif";
   const MAX_PARTICLES = 160;
+  const MAX_COMBO_STARS = 140;
   const MAX_RINGS = 24;
   const MAX_AFTERIMAGES = 16;
   const MAX_CORE_FLASHES = 12;
@@ -1656,6 +2625,12 @@
   const FEVER_DURATION = 10.0;
   const SHAKE_RECHARGE_STEP = 1500;
   const MAX_SHAKES = 2;
+  const SHAKE_DURATION = 1.5;
+  const SHAKE_REBOUND = 0.3;
+  const BLUE_FIRE_COMBO = 15;
+  const VFX_COMBO = 20;
+  const RED_RIM_COMBO = 30;
+  const COMBO_STAR_COLORS = ['#ffde69', '#fff5cb', '#80ffe4', '#ff9b7e'];
   const MOUSE_CHARGE_DELAY = 0.15;
   const KEY_CHARGE_DELAY = 0.15;
   const TOUCH_CHARGE_DELAY = 0.30;
@@ -1758,6 +2733,16 @@
       kLang: 'Lang',
       kMute: 'Mute',
       kRestart: 'Restart',
+      themeToRetro: 'Retro',
+      themeToDark: 'Dark',
+      themeTitleRetro: 'Switch to Retro Cream (T)',
+      themeTitleDark: 'Switch to Classic Dark (T)',
+      themeTitleRetroTouch: 'Switch to Retro Cream',
+      themeTitleDarkTouch: 'Switch to Classic Dark',
+      scoreCombo: (n) => `COMBO ×${n}`,
+      comboStampLabel: 'COMBO',
+      retroFoot: 'JELLY LAB · 100x',
+      retroFootBest: (v) => `BEST ${v}`,
       chargeMax: '⚡ MAX!',
       chargeOver: '🔥 OVERCHARGE!',
       overchargePopup: 'OVERCHARGE!',
@@ -1861,6 +2846,16 @@
       kLang: '语言',
       kMute: '静音',
       kRestart: '重开',
+      themeToRetro: '复古',
+      themeToDark: '暗夜',
+      themeTitleRetro: '切换复古奶油风格 (T)',
+      themeTitleDark: '切换经典暗夜风格 (T)',
+      themeTitleRetroTouch: '切换复古奶油风格',
+      themeTitleDarkTouch: '切换经典暗夜风格',
+      scoreCombo: (n) => `连击 ×${n}`,
+      comboStampLabel: '连击',
+      retroFoot: '果冻实验室 · 100x',
+      retroFootBest: (v) => `最高 ${v}`,
       chargeMax: '⚡ 满力!',
       chargeOver: '🔥 过充失控!',
       overchargePopup: '过充！',
@@ -1917,6 +2912,11 @@
   let lang = detectLang();
   const tr = () => I18N[lang];
 
+  let theme = document.documentElement.dataset.theme === 'retro' ? 'retro' : 'dark';
+  const isRetro = () => theme === 'retro';
+
+  const RETRO_MIDS = ['#ff96a6', '#f54576', '#ff903e', '#ffcc40', '#91df53', '#3bdbb4', '#61a6ff', '#b384fc', '#ff9bd6', '#ffac27', '#91e8ed'];
+
   const TIERS = [
     { name: 'Dewdrop Coral', r: 15,  pts: 2,    hi: '#ffc2d1', mid: '#ff5d8f', lo: '#b5174a', glow: 'rgba(255, 93, 143, 0.55)', cheek: 'rgba(255, 220, 232, 0.65)', trait: { hl: 'drop',      eye: 'dot',         mouth: 'smallO',    acc: 'sprout' } },
     { name: 'Berry Rose',    r: 21,  pts: 6,    hi: '#ffccd5', mid: '#e63973', lo: '#8c1240', glow: 'rgba(230, 57, 115, 0.55)', cheek: 'rgba(255, 210, 225, 0.6)',  trait: { hl: 'drop',      eye: 'happyArc',    mouth: 'catW',      acc: 'calyx' } },
@@ -1942,6 +2942,18 @@
 
   // DOM references
   const appRootEl = document.getElementById('appRoot');
+  const themeBtn = document.getElementById('themeBtn');
+  const themeBtnLabelEl = document.getElementById('themeBtnLabel');
+  const themeIconRetroEl = document.getElementById('themeIconRetro');
+  const themeIconDarkEl = document.getElementById('themeIconDark');
+  const instrumentEl = document.getElementById('instrument');
+  const comboLayerEl = document.getElementById('comboLayer');
+  const jarFireCanvas = document.getElementById('jarFire');
+  const scorePanelEl = document.getElementById('scorePanel');
+  const scoreFireCanvas = document.getElementById('scoreFire');
+  const scoreComboEl = document.getElementById('scoreCombo');
+  const retroFootLabelEl = document.getElementById('retroFootLabel');
+  const retroFootBestEl = document.getElementById('retroFootBest');
   const stageChipBtn = document.getElementById('stageChipBtn');
   const modeStageBtn = document.getElementById('modeStageBtn');
   const modeEndlessBtn = document.getElementById('modeEndlessBtn');
@@ -2219,6 +3231,21 @@
     soundBtn.title = isTouch ? t.soundTitleTouch : t.soundTitle;
     restartBtn.title = isTouch ? t.restartTitleTouch : t.restartTitle;
     shakeBtn.title = isTouch ? t.shakeTitleTouch : t.shakeTitle;
+    themeBtn.title = isRetro()
+      ? (isTouch ? t.themeTitleDarkTouch : t.themeTitleDark)
+      : (isTouch ? t.themeTitleRetroTouch : t.themeTitleRetro);
+  }
+
+  function updateThemeUI() {
+    const t = tr();
+    const retro = isRetro();
+    themeBtnLabelEl.textContent = retro ? t.themeToDark : t.themeToRetro;
+    themeBtn.setAttribute('aria-label', retro ? t.themeTitleDarkTouch : t.themeTitleRetroTouch);
+    themeIconRetroEl.style.display = retro ? 'none' : '';
+    themeIconDarkEl.style.display = retro ? '' : 'none';
+    retroFootLabelEl.textContent = t.retroFoot;
+    applyButtonTitles();
+    updateRetroFoot(true);
   }
 
   function createKbd(label, group) {
@@ -2290,6 +3317,7 @@
         { text: '↓', group: 'drop' }
       ], t.kDrop));
       row2.appendChild(createHintItem([{ text: 'S', group: null }], t.kShake));
+      row2.appendChild(createHintItem([{ text: 'T', group: null }], isRetro() ? t.themeToDark : t.themeToRetro));
       row2.appendChild(createHintItem([{ text: 'L', group: null }], t.kLang));
       row2.appendChild(createHintItem([{ text: 'M', group: null }], t.kMute));
       row2.appendChild(createHintItem([{ text: 'R', group: null }], t.kRestart));
@@ -2316,6 +3344,7 @@
       const row2 = document.createElement('div');
       row2.className = 'hint-row secondary';
       row2.appendChild(createHintItem([{ text: 'S', group: null }], t.kShake));
+      row2.appendChild(createHintItem([{ text: 'T', group: null }], isRetro() ? t.themeToDark : t.themeToRetro));
       row2.appendChild(createHintItem([{ text: 'L', group: null }], t.kLang));
       row2.appendChild(createHintItem([{ text: 'M', group: null }], t.kMute));
       row2.appendChild(createHintItem([{ text: 'R', group: null }], t.kRestart));
@@ -2389,10 +3418,13 @@
     resEndlessBtn.textContent = t.switchEndlessBtn;
     resLbBtn.textContent = t.ranksBtn;
     updateModeUI();
+    updateThemeUI();
     updateEvoStrip();
     updateFeverUI(true);
     updateLuckyUI(true);
     updateStageHUD(true);
+    updateComboUI(false, true);
+    updateRetroFoot(true);
     updateSpecialPill();
     if (runState === 'STAGE_CLEAR') {
       renderStageClearCopy();
@@ -2428,6 +3460,8 @@
     recentMergeCount: 0,
     noiseBuffer: null,
     overchargeNodes: null,
+    shakeOutput: null,
+    chargeNode: null,
 
     unlock() {
       if (this.muted) return;
@@ -2465,8 +3499,13 @@
       this.muted = !this.muted;
       soundIconOn.style.display = this.muted ? 'none' : '';
       soundIconOff.style.display = this.muted ? '' : '';
-      if (this.muted) this.stopOverchargeHum();
-      else this.unlock();
+      if (this.muted) {
+        this.stopOverchargeHum();
+        this.syncCharge(0);
+        this.stopShake();
+      } else {
+        this.unlock();
+      }
     },
 
     playDrop(tier) {
@@ -2661,36 +3700,109 @@
         gain.gain.linearRampToValueAtTime(0.12, t0 + 0.015);
         gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.4);
         osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(this.out());
         osc.start(t0);
         osc.stop(t0 + 0.42);
       });
     },
 
-    playShake() {
-      if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
-      const now = this.ctx.currentTime;
-      const len = Math.floor(this.ctx.sampleRate * 0.28);
-      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-      const data = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) {
-        data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    stopShake() {
+      if (this.shakeOutput) {
+        try { this.shakeOutput.disconnect(); } catch {}
+        this.shakeOutput = null;
       }
-      const src = this.ctx.createBufferSource();
-      src.buffer = buf;
-      const filter = this.ctx.createBiquadFilter();
-      filter.type = 'bandpass';
-      filter.frequency.setValueAtTime(220, now);
-      filter.frequency.linearRampToValueAtTime(680, now + 0.14);
-      filter.frequency.linearRampToValueAtTime(240, now + 0.28);
-      filter.Q.value = 1.6;
-      const gain = this.ctx.createGain();
-      gain.gain.setValueAtTime(0.16, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
-      src.connect(filter);
-      filter.connect(gain);
-      gain.connect(this.ctx.destination);
-      src.start(now);
+    },
+
+    playShake() {
+      const ac = this.ctx;
+      if (this.muted || !ac || ac.state === 'closed') return;
+      this.stopShake();
+      const now = ac.currentTime;
+      const swing = SHAKE_DURATION - SHAKE_REBOUND;
+      const out = this.shakeOutput = ac.createStereoPanner?.() ?? ac.createGain();
+      out.connect(this.out());
+
+      const pop = (at, hz, endHz, volume, length) => {
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(hz, at);
+        osc.frequency.exponentialRampToValueAtTime(endHz, at + length * 0.55);
+        gain.gain.setValueAtTime(0, at);
+        gain.gain.linearRampToValueAtTime(volume, at + 0.003);
+        if (endHz > hz) gain.gain.linearRampToValueAtTime(volume * 0.65, at + length * 0.46);
+        gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
+        osc.connect(gain).connect(out);
+        osc.start(at);
+        osc.stop(at + length);
+      };
+      pop(now, 1750, 530, 0.12, 0.055);
+      pop(now, 470, 155, 0.21, 0.16);
+
+      // The two turns of sin(phase) * sin(2*phase) occur at 30.4% and 69.6%.
+      const noise = ac.createBuffer(1, Math.ceil(ac.sampleRate * swing * 0.5), ac.sampleRate);
+      const data = noise.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      out.pan?.setValueAtTime(0, now);
+      for (const dir of [1, -1]) {
+        const turn = now + swing * (0.5 - dir * 0.196);
+        const start = turn - swing * 0.27;
+        const end = turn + swing * 0.20;
+        out.pan?.linearRampToValueAtTime(dir * 0.55, turn);
+        const src = ac.createBufferSource();
+        src.buffer = noise;
+        const filter = ac.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(420, start);
+        filter.frequency.exponentialRampToValueAtTime(1700 - dir * 260, turn - 0.07);
+        filter.frequency.exponentialRampToValueAtTime(510, end);
+        const gain = ac.createGain();
+        gain.gain.setValueAtTime(0, start);
+        gain.gain.linearRampToValueAtTime(0.33, turn - 0.07);
+        gain.gain.exponentialRampToValueAtTime(0.001, end);
+        src.connect(filter).connect(gain).connect(out);
+        src.start(start);
+        src.stop(end);
+        pop(turn, 610 - dir * 70, 190, 0.18, 0.17);
+        pop(turn + 0.046, 830 - dir * 80, 320, 0.10, 0.12);
+      }
+      const settle = now + swing;
+      out.pan?.linearRampToValueAtTime(0, settle);
+      pop(settle, 390, 145, 0.2, SHAKE_REBOUND * 0.6);
+      pop(settle + SHAKE_REBOUND * 0.26, 245, 810, 0.18, SHAKE_REBOUND * 0.74);
+    },
+
+    syncCharge(level) {
+      if (this.muted || !level || level < 0.02 || level >= 0.99) {
+        if (this.chargeNode) {
+          const n = this.chargeNode;
+          this.chargeNode = null;
+          try {
+            if (this.ctx) {
+              const now = this.ctx.currentTime;
+              n.gain.gain.setTargetAtTime(0, now, 0.006);
+              n.osc.stop(now + 0.035);
+            } else {
+              n.osc.stop();
+            }
+          } catch {}
+        }
+        return;
+      }
+      if (!this.ctx || this.ctx.state !== 'running') return;
+      const now = this.ctx.currentTime;
+      if (!this.chargeNode) {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.value = 165;
+        gain.gain.value = 0;
+        osc.connect(gain).connect(this.out());
+        osc.start(now);
+        this.chargeNode = { osc, gain };
+      }
+      this.chargeNode.osc.frequency.setTargetAtTime(165 * Math.pow(4, level), now, 0.018);
+      this.chargeNode.gain.gain.setTargetAtTime(0.016 + 0.042 * level, now, 0.015);
     },
 
     playGameOver() {
@@ -2707,7 +3819,7 @@
         gain.gain.linearRampToValueAtTime(0.13, t0 + 0.02);
         gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.28);
         osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(this.out());
         osc.start(t0);
         osc.stop(t0 + 0.3);
       });
@@ -2725,7 +3837,7 @@
       sGain.gain.linearRampToValueAtTime(isOver ? 0.30 : (0.18 + Math.min(1, power) * 0.14), now + 0.008);
       sGain.gain.exponentialRampToValueAtTime(0.001, now + (isOver ? 0.36 : 0.26));
       sub.connect(sGain);
-      sGain.connect(this.ctx.destination);
+      sGain.connect(this.out());
       sub.start(now);
       sub.stop(now + (isOver ? 0.38 : 0.28));
 
@@ -2738,7 +3850,7 @@
       nGain.gain.linearRampToValueAtTime(isOver ? 0.16 : 0.11, now + 0.005);
       nGain.gain.exponentialRampToValueAtTime(0.001, now + (isOver ? 0.14 : 0.1));
       snap.connect(nGain);
-      nGain.connect(this.ctx.destination);
+      nGain.connect(this.out());
       snap.start(now);
       snap.stop(now + (isOver ? 0.15 : 0.11));
     },
@@ -2760,7 +3872,7 @@
       gain.gain.linearRampToValueAtTime(Math.min(0.15, 0.06 + speed / 2600), now + 0.008);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.out());
       osc.start(now);
       osc.stop(now + 0.16);
     },
@@ -2779,7 +3891,7 @@
         gain.gain.linearRampToValueAtTime(0.13, t0 + 0.01);
         gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.34);
         osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(this.out());
         osc.start(t0);
         osc.stop(t0 + 0.36);
       });
@@ -2856,7 +3968,7 @@
         gain.gain.linearRampToValueAtTime(0.08, t0 + 0.008);
         gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.14);
         osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(this.out());
         osc.start(t0);
         osc.stop(t0 + 0.16);
       });
@@ -2881,7 +3993,7 @@
         gain.gain.linearRampToValueAtTime(peak, now + 0.035);
         gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.36);
         osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(this.out());
         osc.start(now);
         osc.stop(now + 0.38);
       });
@@ -2915,7 +4027,7 @@
         lfoGain.connect(osc.frequency);
         osc.connect(filter);
         filter.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(this.out());
         osc.start(now);
         lfo.start(now);
 
@@ -3446,6 +4558,7 @@
 
   let bodies = [];
   let particles = [];
+  let comboStars = [];
   let rings = [];
   let afterimages = [];
   let coreFlashes = [];
@@ -3463,6 +4576,12 @@
   let maxTier = 0;
   let combo = 0;
   let comboTimer = 0;
+  let comboPopAnim = 0;
+  let rimHitTime = -10;
+  let drawScoreFire = null;
+  let drawJarFire = null;
+  let retroJarBg = null;
+  let prismTimer = 0;
   let maxCombo = 1;
   let feverMeter = 0;
   let feverTimer = 0;
@@ -3494,6 +4613,8 @@
   let trauma = 0;
   let jarTilt = 0;
   let jarTiltVel = 0;
+  let shakeTimer = 0;
+  let nextPreviewDrawTime = -1;
   let camDipY = 0;
   let camDipVel = 0;
   let sweetFlashTimer = 0;
@@ -3540,7 +4661,17 @@
     goalStars: -1,
     movesText: '',
     movesClass: '',
-    feverTitle: null
+    feverTitle: null,
+    comboHot: null,
+    comboBlue: null,
+    comboRedRim: null,
+    comboTier: '',
+    comboText: '',
+    comboPct: '',
+    comboLayerHidden: null,
+    instFever: null,
+    instPrismatic: null,
+    retroFootBest: ''
   };
 
   function pushCapped(arr, item, maxLen) {
@@ -3571,6 +4702,7 @@
     overchargeWarnPlayed = false;
     overchargeSparkTimer = 0;
     AudioEngine.stopOverchargeHum();
+    AudioEngine.syncCharge(0);
     bufferedDrop = null;
     updateHintKeyHighlights();
   }
@@ -3944,25 +5076,27 @@
     }
   }
 
-  function spawnPopup(x, y, text, color = '#ffffff', size = 20) {
+  function spawnPopup(x, y, text, color = '#ffffff', size = 20, extra = null) {
     const str = String(text);
     const isNumOnly = /^[+\-x×0-9.,%\s!]+$/.test(str);
-    const fontFamily = isNumOnly ? CANVAS_FONT_NUM : CANVAS_FONT_UI;
+    const fontFamily = isRetro()
+      ? (isNumOnly ? RETRO_FONT_NUM : `${RETRO_FONT_NUM}, ${CANVAS_FONT_UI}`)
+      : (isNumOnly ? CANVAS_FONT_NUM : CANVAS_FONT_UI);
     let drawSize = size;
     ctx.save();
     ctx.font = `800 ${drawSize}px ${fontFamily}`;
     let textW = ctx.measureText(str).width;
     const maxAllowedW = W - 26;
-    const peakScale = 1.15;
+    const peakScale = extra?.isCombo ? 1.32 : 1.15;
     if (textW * peakScale > maxAllowedW) {
       drawSize = Math.max(12, Math.floor(drawSize * (maxAllowedW / (textW * peakScale))));
       ctx.font = `800 ${drawSize}px ${fontFamily}`;
       textW = ctx.measureText(str).width;
     }
     ctx.restore();
-    const halfW = Math.min(W * 0.5 - 10, Math.ceil((textW * peakScale) * 0.5 + 8));
+    const halfW = Math.min(W * 0.5 - 10, extra?.isCombo ? 74 : Math.ceil((textW * peakScale) * 0.5 + 8));
     const clampedX = Math.max(halfW, Math.min(W - halfW, x));
-    const clampedY = Math.max(38, Math.min(H - 36, y));
+    const clampedY = Math.max(extra?.isCombo ? 54 : 38, Math.min(H - 36, y));
     pushCapped(popups, {
       x: clampedX,
       y: clampedY,
@@ -3970,9 +5104,13 @@
       color,
       size: drawSize,
       fontFamily,
-      vy: -72,
+      vy: extra?.isCombo ? -28 : -72,
       life: 0,
-      maxLife: 0.96
+      maxLife: extra?.isCombo ? 0.84 : 0.96,
+      isCombo: Boolean(extra?.isCombo),
+      comboCount: extra?.comboCount || 0,
+      echo: extra?.echo || '#ff5a2a',
+      tilt: extra?.tilt || 0
     }, MAX_POPUPS);
   }
 
@@ -4017,8 +5155,262 @@
   }
 
   function updateShakeUI() {
+    shakeBtn.classList.toggle('is-shaking', shakeTimer > 0);
+    if (!shakeTimer) {
+      shakeBtn.style.transform = '';
+      instrumentEl.style.transform = '';
+    }
     shakeCountEl.textContent = String(shakeCharges);
-    shakeBtn.disabled = shakeCharges <= 0 || runState !== 'PLAYING' || gameOver || bodies.length === 0;
+    shakeBtn.disabled = shakeCharges <= 0 || shakeTimer > 0 || runState !== 'PLAYING' || gameOver || bodies.length === 0;
+  }
+
+  function updateRetroFoot(force = false) {
+    const val = gameMode === 'endless'
+      ? profile.endlessBest
+      : Math.max(score, (profile.stages[String(currentStageId)]?.bestScore) || 0);
+    const txt = tr().retroFootBest(val);
+    if (force || uiCache.retroFootBest !== txt) {
+      retroFootBestEl.textContent = txt;
+      uiCache.retroFootBest = txt;
+      uiDomWrites++;
+    }
+  }
+
+  function getComboBadgeTier(n) {
+    if (n < 2) return 0;
+    if (n < 4) return 1;
+    if (n < 7) return 2;
+    if (n < 12) return 3;
+    return 4;
+  }
+
+  function updateComboUI(triggerPop = false, force = false) {
+    const retro = isRetro();
+    const tier = (gameOver || !retro) ? 0 : getComboBadgeTier(combo);
+    const hot = tier >= 1;
+    const blueFire = retro && !gameOver && combo >= BLUE_FIRE_COMBO;
+    const redRim = retro && !gameOver && combo >= RED_RIM_COMBO;
+    const tierStr = String(tier);
+    const txt = hot ? tr().scoreCombo(combo) : '';
+    const pctStr = hot ? Math.max(0, Math.min(1, comboTimer / 1.7)).toFixed(3) : '0';
+
+    if (force || uiCache.comboHot !== hot) {
+      scorePanelEl.classList.toggle('is-hot', hot);
+      scoreComboEl.hidden = !hot;
+      uiCache.comboHot = hot;
+      uiDomWrites++;
+    }
+    if (force || uiCache.comboBlue !== blueFire) {
+      scorePanelEl.classList.toggle('is-blue-fire', blueFire);
+      uiCache.comboBlue = blueFire;
+      uiDomWrites++;
+    }
+    if (force || uiCache.comboRedRim !== redRim) {
+      comboLayerEl.classList.toggle('red-rim', redRim);
+      uiCache.comboRedRim = redRim;
+      uiDomWrites++;
+    }
+    if (force || uiCache.comboTier !== tierStr) {
+      scoreComboEl.dataset.comboTier = tierStr;
+      uiCache.comboTier = tierStr;
+      uiDomWrites++;
+    }
+    if (force || uiCache.comboText !== txt) {
+      scoreComboEl.textContent = txt;
+      uiCache.comboText = txt;
+      uiDomWrites++;
+    }
+    if (hot && (force || uiCache.comboPct !== pctStr)) {
+      scoreComboEl.style.setProperty('--combo-pct', pctStr);
+      uiCache.comboPct = pctStr;
+      uiDomWrites++;
+    } else if (!hot) {
+      uiCache.comboPct = '';
+    }
+    if (hot && triggerPop && !prefersReducedMotion) {
+      scoreComboEl.classList.remove('combo-pop');
+      void scoreComboEl.offsetWidth;
+      scoreComboEl.classList.add('combo-pop');
+    }
+    if (!hot && comboStars.length > 0 && !retro) {
+      comboStars.length = 0;
+    }
+  }
+
+  function spawnComboEmbers(x, y, n) {
+    if (!isRetro() || prefersReducedMotion) return;
+    const count = Math.min(16, 5 + Math.floor(n * 0.9));
+    const hot = n >= 8;
+    for (let i = 0; i < count; i++) {
+      const ang = -Math.PI * 0.5 + (Math.random() - 0.5) * 2.1;
+      const spd = 75 + Math.random() * (145 + Math.min(120, n * 10));
+      const isTongue = i % 3 === 0;
+      pushCapped(particles, {
+        x: x + (Math.random() - 0.5) * 26,
+        y: y + (Math.random() - 0.5) * 16,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 40,
+        r: isTongue ? 4.2 + Math.random() * 4.2 : 2.2 + Math.random() * 2.8,
+        color: i % 4 === 0 ? '#ffe680' : (hot && i % 3 === 1 ? '#ff4d26' : '#ff8a2b'),
+        core: '#fff7cc',
+        ember: true,
+        tongue: isTongue,
+        phase: Math.random() * Math.PI * 2,
+        freq: 7 + Math.random() * 6,
+        star: false,
+        rot: 0,
+        vrot: 0,
+        life: 0,
+        maxLife: 0.48 + Math.random() * 0.46
+      }, MAX_PARTICLES);
+    }
+  }
+
+  // Zero-dependency Canvas 2D four-point star pool for 20+ combo celebration
+  function spawnComboStars(x, y, count) {
+    if (!isRetro() || prefersReducedMotion) return;
+    for (let i = 0; i < count; i++) {
+      const ang = -Math.PI * 0.5 + (Math.random() - 0.5) * Math.PI * 1.45;
+      const spd = 110 + Math.random() * 360;
+      pushCapped(comboStars, {
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 60,
+        size: 5 + Math.random() * 13,
+        color: COMBO_STAR_COLORS[i % COMBO_STAR_COLORS.length],
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 6,
+        life: 0,
+        maxLife: 0.65 + Math.random() * 0.90
+      }, MAX_COMBO_STARS);
+    }
+  }
+
+  function updateComboStars(dt) {
+    if (comboStars.length === 0) return;
+    let kept = 0;
+    for (let i = 0; i < comboStars.length; i++) {
+      const st = comboStars[i];
+      st.life += dt;
+      if (st.life >= st.maxLife) continue;
+      st.vy += 280 * dt;
+      st.x += st.vx * dt;
+      st.y += st.vy * dt;
+      st.rot += st.vrot * dt;
+      comboStars[kept++] = st;
+    }
+    comboStars.length = kept;
+  }
+
+  function drawComboStars(g) {
+    if (comboStars.length === 0) return;
+    for (let i = 0; i < comboStars.length; i++) {
+      const st = comboStars[i];
+      const u = st.life / st.maxLife;
+      const r = st.size * (1 - 0.8 * u);
+      const inner = r * 0.25;
+      g.save();
+      g.globalAlpha = Math.max(0, 1 - u);
+      g.translate(st.x, st.y);
+      g.rotate(st.rot);
+      g.fillStyle = st.color;
+      g.beginPath();
+      g.moveTo(0, -r);
+      g.lineTo(inner * 0.75, -inner);
+      g.lineTo(r * 0.75, 0);
+      g.lineTo(inner * 0.75, inner);
+      g.lineTo(0, r);
+      g.lineTo(-inner * 0.75, inner);
+      g.lineTo(-r * 0.75, 0);
+      g.lineTo(-inner * 0.75, -inner);
+      g.closePath();
+      g.fill();
+      g.restore();
+    }
+  }
+
+  function ensureRetroScoreFire() {
+    if (!isRetro() || prefersReducedMotion || typeof createFire !== 'function') return null;
+    if (!drawScoreFire) drawScoreFire = createFire(scoreFireCanvas, true);
+    return drawScoreFire;
+  }
+
+  function ensureRetroJarFire() {
+    if (!isRetro() || prefersReducedMotion || typeof createFire !== 'function') return null;
+    if (!drawJarFire) drawJarFire = createFire(jarFireCanvas, false);
+    return drawJarFire;
+  }
+
+  function warmUpRetroFire() {
+    if (!isRetro() || prefersReducedMotion || typeof createFire !== 'function') return;
+    const sf = ensureRetroScoreFire();
+    const jf = ensureRetroJarFire();
+    sf?.resume?.();
+    jf?.resume?.();
+  }
+
+  function pauseRetroFire() {
+    drawScoreFire?.pause?.();
+    drawJarFire?.pause?.();
+  }
+
+  function lightPrism() {
+    prismTimer = 0.85;
+    if (isRetro() && uiCache.instPrismatic !== true) {
+      instrumentEl.classList.add('is-prismatic');
+      uiCache.instPrismatic = true;
+      uiDomWrites++;
+    }
+  }
+
+  function setTheme(nextTheme, { persist = true } = {}) {
+    const resolved = nextTheme === 'retro' ? 'retro' : 'dark';
+    const changed = resolved !== theme;
+    theme = resolved;
+    document.documentElement.dataset.theme = theme;
+    if (persist) {
+      try { localStorage.setItem(THEME_KEY, theme); } catch {}
+    }
+
+    if (theme === 'dark') {
+      pauseRetroFire();
+      comboStars.length = 0;
+      if (uiCache.comboLayerHidden !== true) {
+        comboLayerEl.hidden = true;
+        uiCache.comboLayerHidden = true;
+        uiDomWrites++;
+      }
+      if (uiCache.instFever !== false) {
+        instrumentEl.classList.remove('is-fever');
+        uiCache.instFever = false;
+        uiDomWrites++;
+      }
+      if (uiCache.instPrismatic !== false) {
+        instrumentEl.classList.remove('is-prismatic');
+        uiCache.instPrismatic = false;
+        uiDomWrites++;
+      }
+    } else {
+      guideTier = -1;
+      warmUpRetroFire();
+    }
+
+    updateThemeUI();
+    updateComboUI(false, true);
+    updateFeverUI(true);
+    updateRetroFoot(true);
+    if (inputMode !== 'touch') renderHintBar();
+    updateSpecialPill();
+    if (changed) {
+      canvasMetricsDirty = true;
+      syncCanvasMetrics(true);
+      drawNextPreview();
+      if (!ctx.isContextLost?.()) render();
+    }
+  }
+
+  function toggleTheme() {
+    setTheme(isRetro() ? 'dark' : 'retro', { persist: true });
   }
 
   function updateModeUI() {
@@ -4117,6 +5509,12 @@
       uiCache.feverTitle = wantTitleHi;
       uiDomWrites++;
     }
+    const wantInstFever = isRetro() && isActive && !gameOver;
+    if (force || uiCache.instFever !== wantInstFever) {
+      instrumentEl.classList.toggle('is-fever', wantInstFever);
+      uiCache.instFever = wantInstFever;
+      uiDomWrites++;
+    }
   }
 
   function updateLuckyUI(force = false) {
@@ -4201,7 +5599,7 @@
   }
 
   function requestDrop(power = 0, isOvercharge = false) {
-    if (gameOver || runState !== 'PLAYING' || activeOverlay !== null) return;
+    if (gameOver || shakeTimer > 0 || runState !== 'PLAYING' || activeOverlay !== null) return;
     if (dropCooldown <= 0) {
       dropJelly(power, isOvercharge);
     } else if (dropCooldown <= DROP_BUFFER_WINDOW) {
@@ -4210,7 +5608,7 @@
   }
 
   function dropJelly(power = 0, isOvercharge = false) {
-    if (gameOver || runState !== 'PLAYING' || activeOverlay !== null || dropCooldown > 0) return;
+    if (gameOver || shakeTimer > 0 || runState !== 'PLAYING' || activeOverlay !== null || dropCooldown > 0) return;
     if (gameMode === 'stage' && movesLeft <= 0) return;
     AudioEngine.unlock();
     const x = clampAim(aimX, currentTier, currentKind);
@@ -4271,6 +5669,7 @@
     overchargeWarnPlayed = false;
     overchargeSparkTimer = 0;
     AudioEngine.stopOverchargeHum();
+    AudioEngine.syncCharge(0);
     bufferedDrop = null;
     drawNextPreview();
     updateSpecialPill();
@@ -4278,22 +5677,25 @@
   }
 
   function triggerShakeJar() {
-    if (shakeCharges <= 0 || gameOver || runState !== 'PLAYING' || activeOverlay !== null || bodies.length === 0) return;
+    if (shakeCharges <= 0 || shakeTimer > 0 || gameOver || runState !== 'PLAYING' || activeOverlay !== null || bodies.length === 0) return;
     AudioEngine.unlock();
+    releaseCaptureSafe(activePointerId);
+    clearInputState();
     shakeCharges--;
-    trauma = Math.min(1, trauma + 0.78);
-    jarTiltVel = (Math.random() > 0.5 ? 1 : -1) * 1.75;
+    shakeTimer = SHAKE_DURATION;
+    trauma = Math.min(1, trauma + 0.55);
     AudioEngine.playShake();
     haptic(14);
     spawnPopup(W / 2, H * 0.45, tr().shakeShout, '#ffd166', 26);
     spawnRing(W / 2, H * 0.58, 24, 250, 'rgba(255, 224, 102, 0.7)', 5, 0.45);
     for (const b of bodies) {
-      const dir = (Math.random() - 0.5) * 2;
-      const spinDir = dir >= 0 ? 1 : -1;
-      b.vx += dir * (210 + Math.random() * 170);
-      b.vy -= 260 + Math.random() * 240;
-      b.omega += spinDir * (8.2 + Math.random() * 6.0);
+      const dir = b.x < W / 2 ? 1 : -1;
+      const lift = Math.max(60, b.y - b.r) * (0.54 + Math.random() * 0.18);
+      b.vx = dir * (280 + Math.random() * 200);
+      b.vy = -Math.min(MAX_SPEED * 0.85, Math.sqrt(2 * GRAVITY * lift));
+      b.omega += dir * (8.5 + Math.random() * 3.0);
       b.impactTimer = 0.45;
+      clampBodySpeed(b);
       triggerSquash(b, 1.26, 0.76, dir * 0.45, 0.14);
     }
     updateShakeUI();
@@ -4579,6 +5981,7 @@
     closeAllOverlays();
     bodies = [];
     particles = [];
+    comboStars = [];
     rings = [];
     afterimages = [];
     coreFlashes = [];
@@ -4593,6 +5996,9 @@
     maxTier = 0;
     combo = 0;
     comboTimer = 0;
+    comboPopAnim = 0;
+    rimHitTime = -10;
+    prismTimer = 0;
     maxCombo = 1;
     feverMeter = 0;
     feverTimer = 0;
@@ -4639,6 +6045,13 @@
     trauma = 0;
     jarTilt = 0;
     jarTiltVel = 0;
+    shakeTimer = 0;
+    AudioEngine.stopShake();
+    instrumentEl.style.transform = '';
+    shakeBtn.style.transform = '';
+    instrumentEl.classList.remove('is-prismatic', 'is-fever');
+    uiCache.instPrismatic = false;
+    uiCache.instFever = false;
     camDipY = 0;
     camDipVel = 0;
     sweetFlashTimer = 0;
@@ -4707,6 +6120,10 @@
     if (runState === 'STAGE_CLEAR' || gameMode !== 'stage') return;
     runState = 'STAGE_CLEAR';
     gameOver = true;
+    shakeTimer = 0;
+    AudioEngine.stopShake();
+    instrumentEl.style.transform = '';
+    shakeBtn.style.transform = '';
     clearInputState();
     clearBaseScore = score;
     clearBonusMoves = movesLeft;
@@ -4781,6 +6198,10 @@
     runState = 'STAGE_FAIL';
     failReason = reason;
     gameOver = true;
+    shakeTimer = 0;
+    AudioEngine.stopShake();
+    instrumentEl.style.transform = '';
+    shakeBtn.style.transform = '';
     clearInputState();
     AudioEngine.playGameOver();
     trauma = Math.min(1, trauma + 0.50);
@@ -4829,7 +6250,16 @@
     }
     runState = 'GAME_OVER';
     gameOver = true;
+    shakeTimer = 0;
+    AudioEngine.stopShake();
+    instrumentEl.style.transform = '';
+    shakeBtn.style.transform = '';
+    prismTimer = 0;
+    instrumentEl.classList.remove('is-prismatic', 'is-fever');
+    uiCache.instPrismatic = false;
+    uiCache.instFever = false;
     clearInputState();
+    updateComboUI(false, true);
     AudioEngine.playGameOver();
     trauma = Math.min(1, trauma + 0.55);
 
@@ -4884,6 +6314,17 @@
     combo = comboTimer > 0 ? combo + 1 : 1;
     comboTimer = 1.7;
     if (combo > maxCombo) maxCombo = combo;
+    if (isRetro()) {
+      updateComboUI(combo >= 2);
+      if (combo >= 2) {
+        comboPopAnim = 1;
+        spawnComboEmbers(mx, my, combo);
+      }
+      if (combo >= VFX_COMBO) {
+        rimHitTime = time;
+        spawnComboStars(mx, my, combo === VFX_COMBO ? 42 : 20);
+      }
+    }
 
     const feverMult = feverTimer > 0 ? 2 : 1;
     const comboMult = 1 + Math.min(combo - 1, 8) * 0.25;
@@ -4893,6 +6334,7 @@
     // Tier 10 + Tier 10 => SUPERNOVA! (95ms hitstop + platinum flash + 0.25s slowMo)
     if (baseTier === TIERS.length - 1) {
       supernovaCount++;
+      lightPrism();
       const gained = Math.round(2500 * comboMult * feverMult * chargeMult);
       hitstopTimer = Math.max(hitstopTimer, 0.095 * (prefersReducedMotion ? 0.45 : 1));
       slowMoTimer = prefersReducedMotion ? 0 : 0.25;
@@ -4930,6 +6372,7 @@
     }
 
     const nt = Math.min(TIERS.length - 1, baseTier + 1);
+    if (nt === TIERS.length - 1) lightPrism();
     if (nt > maxTier) {
       maxTier = nt;
       updateEvoStrip();
@@ -5043,7 +6486,24 @@
     if (isWildMerge) {
       spawnPopup(mx, my - 26, isHighWild ? tr().wildHighPop : tr().wildLowPop, isHighWild ? '#ffe48a' : '#c4f5ff', 18);
     } else if (combo >= 2) {
-      spawnPopup(mx, my - 26, tr().combo(combo), combo >= 4 ? '#ff7eb6' : '#ffe066', Math.min(25, 16 + combo * 1.8));
+      if (isRetro()) {
+        const tiltDir = combo % 2 === 0 ? -1 : 1;
+        spawnPopup(
+          mx,
+          my - 28,
+          tr().combo(combo),
+          combo >= 8 ? '#ffbe6b' : '#ffe37a',
+          Math.min(48, 25 + combo * 1.6),
+          {
+            isCombo: true,
+            comboCount: combo,
+            echo: combo >= 8 ? '#ff4626' : '#e86a24',
+            tilt: tiltDir * (0.095 + Math.min(0.055, combo * 0.004))
+          }
+        );
+      } else {
+        spawnPopup(mx, my - 26, tr().combo(combo), combo >= 4 ? '#ff7eb6' : '#ffe066', Math.min(25, 16 + combo * 1.8));
+      }
     }
     return newBody;
   }
@@ -5453,11 +6913,11 @@
       }
     }
 
-    // Danger line check (only active during PLAYING / SETTLING)
+    // Danger line check (only active during PLAYING / SETTLING and not mid-shake)
     if (runState === 'PLAYING' || runState === 'SETTLING') {
       let anyDanger = false;
       for (const b of bodies) {
-        b.inDanger = b.age > 1.2 && b.y - b.r < DANGER_Y;
+        b.inDanger = !shakeTimer && b.age > 1.2 && b.y - b.r < DANGER_Y;
         if (b.inDanger) anyDanger = true;
       }
       if (anyDanger) {
@@ -5549,7 +7009,7 @@
     const chargeDelay = activePointerType === 'touch'
       ? TOUCH_CHARGE_DELAY
       : (keyDropHeld ? KEY_CHARGE_DELAY : MOUSE_CHARGE_DELAY);
-    if (holdActive && !pointerCanceled && !gameOver && runState === 'PLAYING' && activeOverlay === null && dropCooldown <= 0.08) {
+    if (holdActive && !pointerCanceled && !gameOver && !shakeTimer && runState === 'PLAYING' && activeOverlay === null && dropCooldown <= 0.08) {
       holdTime += dt;
       const chargeTime = holdTime - chargeDelay;
       if (chargeTime > 0) {
@@ -5610,6 +7070,7 @@
         } else {
           // Auto jittery slip-release at ~1.73s overcharge limit
           const pid = activePointerId;
+          AudioEngine.syncCharge(0);
           AudioEngine.stopOverchargeHum();
           releaseCaptureSafe(pid);
           pointerDragging = false;
@@ -5635,6 +7096,7 @@
         AudioEngine.stopOverchargeHum();
       }
     }
+    AudioEngine.syncCharge(holdActive && !pointerCanceled && !overchargeWarnPlayed ? chargeLevel : 0);
 
     if (sweetFlashTimer > 0) sweetFlashTimer = Math.max(0, sweetFlashTimer - dt);
     if (screenFlashAlpha > 0) screenFlashAlpha = Math.max(0, screenFlashAlpha - screenFlashDecay * dt);
@@ -5645,21 +7107,53 @@
         comboTimer -= dt;
         if (comboTimer <= 0) combo = 0;
       }
+      if (comboPopAnim > 0) comboPopAnim = Math.max(0, comboPopAnim - dt * 3.8);
       if (feverTimer > 0) {
         feverTimer = Math.max(0, feverTimer - dt);
+      }
+      if (prismTimer > 0) {
+        prismTimer = Math.max(0, prismTimer - dt);
+        if (prismTimer === 0 && uiCache.instPrismatic !== false) {
+          instrumentEl.classList.remove('is-prismatic');
+          uiCache.instPrismatic = false;
+          uiDomWrites++;
+        }
       }
     }
     if (luckyPopTimer > 0) {
       luckyPopTimer = Math.max(0, luckyPopTimer - dt);
     }
+    updateComboUI(false);
     updateFeverUI();
     updateLuckyUI();
     if (gameMode === 'stage') updateStageHUD();
 
     trauma = Math.max(0, trauma - dt * 1.85);
-    const tiltAcc = -180 * jarTilt - 18 * jarTiltVel;
-    jarTiltVel += tiltAcc * dt;
-    jarTilt += jarTiltVel * dt;
+    if (shakeTimer > 0) {
+      shakeTimer = Math.max(0, shakeTimer - dt);
+      const phase = Math.PI * Math.min(1, (SHAKE_DURATION - shakeTimer) / (SHAKE_DURATION - SHAKE_REBOUND));
+      jarTilt = shakeTimer > SHAKE_REBOUND ? 1.48 * Math.sin(phase) * Math.sin(2 * phase) : 0;
+      const t = Math.max(0, 1 - shakeTimer / SHAKE_REBOUND);
+      const rebound = -0.09 * Math.sin(2 * Math.PI * t) * Math.sin(Math.PI * t) * (1 - 0.6 * t);
+      const swing = 1 - Math.pow(Math.cos(phase), 8);
+      const animate = shakeTimer > 0 && !prefersReducedMotion;
+      instrumentEl.style.transform = animate
+        ? `translateX(${(6 * jarTilt).toFixed(2)}%) rotate(${jarTilt.toFixed(4)}rad) scale(${(1 - 0.14 * swing + rebound).toFixed(4)})`
+        : '';
+      shakeBtn.style.transform = animate
+        ? `translateX(${(5 * jarTilt).toFixed(2)}px) rotate(${(3 * jarTilt).toFixed(2)}deg) scale(${(1 - 0.06 * swing + rebound).toFixed(4)})`
+        : '';
+      if (shakeTimer === 0) {
+        jarTilt = 0;
+        jarTiltVel = 0;
+        AudioEngine.stopShake();
+        updateShakeUI();
+      }
+    } else {
+      const tiltAcc = -180 * jarTilt - 18 * jarTiltVel;
+      jarTiltVel += tiltAcc * dt;
+      jarTilt += jarTiltVel * dt;
+    }
 
     const dipAcc = -360 * camDipY - 22 * camDipVel;
     camDipVel += dipAcc * dt;
@@ -5689,6 +7183,7 @@
       uiCache.best = bestStr;
       uiDomWrites++;
     }
+    updateRetroFoot();
 
     // Extra-bouncy jelly springs (allows full 1.68 / 0.48 merge overshoot!)
     const allowGlance = bodies.length <= 25 && !prefersReducedMotion;
@@ -5772,16 +7267,23 @@
     // Particles
     for (const p of particles) {
       p.life += dt;
-      p.vy += 760 * dt;
-      p.vx *= 0.985;
-      p.x += p.vx * dt;
+      if (p.ember) {
+        p.vy -= 240 * dt;
+        p.vx *= 0.965;
+        p.x += (p.vx + Math.sin(time * p.freq + p.phase) * 34) * dt;
+      } else {
+        p.vy += 760 * dt;
+        p.vx *= 0.985;
+        p.x += p.vx * dt;
+      }
       p.y += p.vy * dt;
       p.rot += p.vrot * dt;
       if (p.x < p.r) { p.x = p.r; p.vx = -p.vx * 0.52; }
       if (p.x > W - p.r) { p.x = W - p.r; p.vx = -p.vx * 0.52; }
-      if (p.y > H - p.r) { p.y = H - p.r; p.vy = -p.vy * 0.45; }
+      if (!p.ember && p.y > H - p.r) { p.y = H - p.r; p.vy = -p.vy * 0.45; }
     }
     particles = particles.filter((p) => p.life < p.maxLife);
+    updateComboStars(dt);
 
     // Rings
     for (const rg of rings) {
@@ -5803,7 +7305,7 @@
     for (const pop of popups) {
       pop.life += dt;
       pop.y += pop.vy * dt;
-      pop.vy *= 0.93;
+      pop.vy *= pop.isCombo ? 0.80 : 0.93;
     }
     popups = popups.filter((pop) => pop.life < pop.maxLife);
   }
@@ -5824,10 +7326,11 @@
   }
 
   // Smooth organic soft-body jelly contour (20 radial points using pre-allocated buffers)
-  function traceJellyBlob(g, r, wobblePhase, wobbleAmp) {
+  function traceJellyBlob(g, r, wobblePhase, wobbleAmp, cx = 0, cy = 0, newPath = true) {
+    if (newPath) g.beginPath();
     if (!wobbleAmp || wobbleAmp < 0.008) {
-      g.beginPath();
-      g.arc(0, 0, r, 0, Math.PI * 2);
+      g.moveTo(cx + r, cy);
+      g.arc(cx, cy, r, 0, Math.PI * 2);
       return;
     }
     for (let i = 0; i < BLOB_N; i++) {
@@ -5836,10 +7339,9 @@
         Math.cos(a * 2 - wobblePhase) * wobbleAmp * 0.65 +
         Math.sin(a * 3 + wobblePhase * 1.25) * wobbleAmp * 0.35;
       const rr = r * (1 + mod);
-      blobX[i] = Math.cos(a) * rr;
-      blobY[i] = Math.sin(a) * rr;
+      blobX[i] = cx + Math.cos(a) * rr;
+      blobY[i] = cy + Math.sin(a) * rr;
     }
-    g.beginPath();
     const last = BLOB_N - 1;
     g.moveTo((blobX[last] + blobX[0]) * 0.5, (blobY[last] + blobY[0]) * 0.5);
     for (let i = 0; i < BLOB_N; i++) {
@@ -6357,8 +7859,377 @@
     g.restore();
   }
 
-  // Draw one glossy translucent gummy jelly
+  // Draw retro matte crescent jelly (even-odd shadow avoids per-jelly clip()) while keeping full main expressions/feedback
+  function drawRetroFace(g, r, tier, animatePreview) {
+    const ink = '#262033';
+    g.save();
+    g.scale(r, r);
+    g.lineWidth = Math.max(0.068, 1.55 / r);
+    g.lineCap = 'round';
+    g.strokeStyle = ink;
+
+    function dot(x, y, rx, ry, color = ink) {
+      g.fillStyle = color;
+      g.beginPath();
+      g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+      g.fill();
+    }
+
+    function curve(x, y, width, bend) {
+      g.beginPath();
+      g.moveTo(x - width, y);
+      g.quadraticCurveTo(x, y + bend, x + width, y);
+      g.stroke();
+    }
+
+    const blink = animatePreview ? Math.max(0, 1 - Math.abs((time % 3.2) - 1) / 0.11) : 0;
+    const smile = animatePreview ? Math.max(0, Math.sin(((time - 1) * Math.PI) / 1.6)) : 0;
+    for (const side of [-1, 1]) {
+      const x = side * 0.31;
+      if (tier >= 2) dot(side * 0.43, 0.14, 0.132, 0.065, 'rgba(190, 40, 56, 0.27)');
+      if (animatePreview && smile < 0.6) {
+        dot(x, -0.055, 0.09 + blink * 0.025, 0.1 - blink * 0.078);
+      } else if (tier === 1) {
+        curve(x, -0.034, 0.09, 0);
+      } else if (tier === 2 || tier === 5 || (tier === 4 && side === 1)) {
+        curve(x, -0.022, 0.106, -0.17);
+      } else if (tier === 7) {
+        curve(x, -0.015, 0.126, 0.094);
+      } else if (tier === 8) {
+        g.beginPath();
+        g.moveTo(x + side * 0.09, -0.14);
+        g.lineTo(x - side * 0.08, -0.04);
+        g.lineTo(x + side * 0.09, 0.035);
+        g.stroke();
+      } else if (tier === 9) {
+        curve(x, -0.08, 0.11, 0);
+        dot(x + 0.05, -0.038, 0.05, 0.06);
+      } else {
+        dot(x, -0.055, tier === 0 ? 0.091 : 0.081, tier === 6 ? 0.125 : 0.099);
+      }
+    }
+
+    if (smile > 0) {
+      curve(0, 0.14 - smile * 0.06, 0.1 + smile * 0.09, 0.08 + smile * 0.22);
+    } else {
+      switch (tier) {
+        case 0: curve(0, 0.145, 0.07, 0); break;
+        case 1: curve(0, 0.115, 0.11, 0.12); break;
+        case 2: curve(0, 0.09, 0.145, 0.2); break;
+        case 3: dot(0, 0.145, 0.094, 0.115); break;
+        case 4: curve(0, 0.104, 0.126, 0.09); break;
+        case 5:
+          curve(-0.073, 0.1, 0.073, 0.116);
+          curve(0.073, 0.1, 0.073, 0.116);
+          break;
+        case 6:
+          dot(0, 0.149, 0.137, 0.121);
+          dot(0, 0.203, 0.074, 0.045, '#ff9382');
+          break;
+        case 7: curve(0, 0.14, 0.094, 0.038); break;
+        case 8: curve(0, 0.11, 0.082, 0.14); break;
+        case 9:
+          g.beginPath();
+          g.moveTo(-0.07, 0.15);
+          g.quadraticCurveTo(0.08, 0.22, 0.17, 0.065);
+          g.stroke();
+          break;
+        case 10: curve(0, 0.105, 0.14, 0.115); break;
+      }
+    }
+    g.restore();
+  }
+
+  function drawRetroJelly(g, x, y, r, tier, opts = {}) {
+    const t = TIERS[tier];
+    const kind = opts.kind ?? 'normal';
+    const isWildLow = kind === 'wild_low';
+    const isWildHigh = kind === 'wild_high';
+    const isWild = isWildLow || isWildHigh;
+    const isCharge = kind === 'charge';
+    const isBouncy = kind === 'bouncy' && ((opts.bounceCharges ?? 0) > 0 || opts.minimal);
+    const sx = opts.scaleX ?? 1;
+    const sy = opts.scaleY ?? 1;
+    const sqAng = opts.squashAngle ?? 0;
+    const wobblePhase = opts.wobblePhase ?? 0;
+    const wobbleAmp = opts.wobbleAmp ?? 0;
+    const faceAngle = opts.angle ?? 0;
+    const id = opts.id ?? 0;
+    const joy = opts.joy ?? false;
+    const impact = opts.impact ?? false;
+    const dizzy = opts.dizzy ?? false;
+    const charging = opts.charging ?? false;
+    const overchargeRatio = opts.overchargeRatio ?? 0;
+    const blink = opts.blink ?? false;
+    const danger = opts.danger ?? false;
+    const flash = opts.flash ?? 0;
+    const still = prefersReducedMotion;
+
+    g.save();
+    g.globalAlpha = opts.alpha ?? 1;
+    g.translate(x, y);
+    g.rotate(sqAng);
+    g.scale(sx, sy);
+    g.rotate(-sqAng);
+
+    traceJellyBlob(g, r, wobblePhase, wobbleAmp);
+    if (isWildLow) {
+      g.fillStyle = '#4d6d8c';
+    } else if (isWildHigh) {
+      g.fillStyle = '#6b3b7e';
+    } else if (t.prismatic) {
+      const rainbow = g.createLinearGradient(-r, 0, r, 0);
+      rainbow.addColorStop(0, '#ff9bd6');
+      rainbow.addColorStop(0.32, '#ffdf84');
+      rainbow.addColorStop(0.65, RETRO_MIDS[10]);
+      rainbow.addColorStop(1, '#b99bff');
+      g.fillStyle = rainbow;
+    } else {
+      g.fillStyle = RETRO_MIDS[tier] || t.mid;
+    }
+    g.fill();
+
+    if (flash > 0 && !still) {
+      g.fillStyle = `rgba(255, 255, 255, ${Math.min(0.75, flash * 2.4).toFixed(3)})`;
+      g.fill();
+    }
+
+    // Matte crescent shadow via even-odd fill (avoids slow per-jelly clip())
+    traceJellyBlob(g, r * 0.934, wobblePhase, wobbleAmp, -0.0152 * r, -0.0539 * r, false);
+    g.fillStyle = 'rgba(64, 23, 38, 0.14)';
+    g.fill('evenodd');
+
+    if (overchargeRatio > 0) {
+      g.strokeStyle = Math.sin(time * 28) > 0 ? '#ff4275' : '#ff942e';
+      g.lineWidth = Math.max(2.0, r * 0.09);
+      traceJellyBlob(g, r - g.lineWidth * 0.5, wobblePhase, wobbleAmp);
+      g.stroke();
+    } else if (isWildLow) {
+      g.strokeStyle = '#d7f4ff';
+      g.lineWidth = Math.max(1.8, r * 0.085);
+      traceJellyBlob(g, r - g.lineWidth * 0.5, wobblePhase, wobbleAmp);
+      g.stroke();
+    } else if (isWildHigh) {
+      g.strokeStyle = '#ffd86b';
+      g.lineWidth = Math.max(2.1, r * 0.095);
+      traceJellyBlob(g, r - g.lineWidth * 0.5, wobblePhase, wobbleAmp);
+      g.stroke();
+    } else if (isBouncy || isCharge) {
+      g.strokeStyle = isBouncy ? '#155247' : '#ffe866';
+      g.lineWidth = Math.max(1.5, r * 0.075);
+      if (isBouncy) g.setLineDash([r * 0.19, r * 0.16]);
+      traceJellyBlob(g, r - g.lineWidth * 0.85, wobblePhase, wobbleAmp);
+      g.stroke();
+      g.setLineDash([]);
+    }
+
+    if (isWildLow) {
+      if (opts.minimal) {
+        drawStar(g, 0, 0, r * 0.52, still ? 0 : time * 1.2, '#e6fbff');
+      } else {
+        drawStar(g, 0, -r * 0.16, r * 0.36, still ? 0 : time * 1.2, '#e6fbff');
+        g.font = `800 ${Math.max(9, Math.round(r * 0.44))}px ${RETRO_FONT_NUM}`;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.lineWidth = 2.6;
+        g.lineJoin = 'round';
+        g.strokeStyle = '#182b3a';
+        g.strokeText('≤5', 0, r * 0.44);
+        g.fillStyle = '#ffffff';
+        g.fillText('≤5', 0, r * 0.44);
+      }
+    } else if (isWildHigh) {
+      const cy = opts.minimal ? -r * 0.10 : -r * 0.24;
+      const cw = opts.minimal ? r * 0.42 : r * 0.36;
+      const ch = opts.minimal ? r * 0.32 : r * 0.26;
+      g.fillStyle = '#fff099';
+      g.strokeStyle = '#8a4800';
+      g.lineWidth = opts.minimal ? 1.0 : Math.max(1.2, r * 0.05);
+      g.lineJoin = 'round';
+      g.beginPath();
+      g.moveTo(-cw, cy + ch * 0.6);
+      g.lineTo(-cw * 1.15, cy - ch * 0.45);
+      g.lineTo(-cw * 0.4, cy + ch * 0.05);
+      g.lineTo(0, cy - ch * 0.72);
+      g.lineTo(cw * 0.4, cy + ch * 0.05);
+      g.lineTo(cw * 1.15, cy - ch * 0.45);
+      g.lineTo(cw, cy + ch * 0.6);
+      g.closePath();
+      g.fill();
+      g.stroke();
+      drawStar(g, 0, cy - ch * 0.72, opts.minimal ? r * 0.16 : r * 0.12, still ? 0 : time * 1.6, '#ffffff');
+      if (!opts.minimal) {
+        g.font = `800 ${Math.max(9, Math.round(r * 0.42))}px ${RETRO_FONT_NUM}`;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.lineWidth = 2.8;
+        g.lineJoin = 'round';
+        g.strokeStyle = '#3b1838';
+        g.strokeText('≤7', 0, r * 0.44);
+        g.fillStyle = '#fff7cc';
+        g.fillText('≤7', 0, r * 0.44);
+      }
+    } else if (!opts.guide) {
+      if (opts.minimal && !opts.animatePreview) {
+        if (isCharge) drawLightningBolt(g, 0, 0, r / 17, '#ffe866');
+        else if (isBouncy) {
+          g.fillStyle = '#d6fff4';
+          g.beginPath();
+          g.arc(0, 0, r * 0.24, 0, Math.PI * 2);
+          g.fill();
+        } else {
+          drawRetroFace(g, r, tier, false);
+        }
+      } else {
+        const expr = danger
+          ? 'danger'
+          : (impact
+              ? 'impact'
+              : (joy
+                  ? 'joy'
+                  : (flash > 0
+                      ? 'impact'
+                      : (dizzy
+                          ? 'dizzy'
+                          : (charging
+                              ? 'charging'
+                              : (blink ? 'blink' : 'idle'))))));
+        g.save();
+        g.rotate(faceAngle * (expr === 'dizzy' ? 1.0 : 0.35));
+        const ex = r * 0.30;
+        const ey = -r * 0.04;
+        const eyeR = Math.max(1.7, r * 0.10);
+        const my = ey + r * 0.18;
+        if (expr === 'idle') {
+          drawRetroFace(g, r, tier, Boolean(opts.animatePreview));
+        } else if (expr === 'blink') {
+          g.strokeStyle = '#262033';
+          g.lineWidth = Math.max(1.4, r * 0.072);
+          g.lineCap = 'round';
+          for (const side of [-1, 1]) {
+            g.beginPath();
+            g.moveTo(side * ex - eyeR, ey);
+            g.lineTo(side * ex + eyeR, ey);
+            g.stroke();
+          }
+          g.beginPath();
+          g.arc(0, my - r * 0.03, r * 0.10, 0.2, Math.PI - 0.2);
+          g.stroke();
+        } else if (expr === 'dizzy') {
+          drawDizzySpirals(g, ex, ey, eyeR, time * 8.2 + id);
+          g.strokeStyle = '#262033';
+          g.lineWidth = Math.max(1.3, r * 0.068);
+          g.lineCap = 'round';
+          const w = r * 0.15;
+          const wob = Math.sin(time * 12 + id) * r * 0.025;
+          g.beginPath();
+          g.moveTo(-w, my + wob);
+          g.quadraticCurveTo(-w * 0.5, my - r * 0.06 - wob, 0, my + wob * 0.5);
+          g.quadraticCurveTo(w * 0.5, my + r * 0.06 + wob, w, my - wob);
+          g.stroke();
+        } else if (expr === 'danger') {
+          drawRetroFace(g, r, tier, false);
+          g.fillStyle = '#9be8ff';
+          g.beginPath();
+          const sx2 = r * 0.52;
+          const sy2 = -r * 0.36 + (still ? 0 : Math.sin(time * 8) * 2);
+          g.moveTo(sx2, sy2 - r * 0.16);
+          g.quadraticCurveTo(sx2 + r * 0.13, sy2 + r * 0.05, sx2, sy2 + r * 0.1);
+          g.quadraticCurveTo(sx2 - r * 0.13, sy2 + r * 0.05, sx2, sy2 - r * 0.16);
+          g.fill();
+        } else if (expr === 'impact') {
+          g.strokeStyle = '#262033';
+          g.fillStyle = '#262033';
+          g.lineWidth = Math.max(1.4, r * 0.075);
+          g.lineCap = 'round';
+          for (const dir of [-1, 1]) {
+            const ox = dir * ex;
+            g.beginPath();
+            g.moveTo(ox - dir * eyeR * 0.85, ey - eyeR * 0.6);
+            g.lineTo(ox + dir * eyeR * 0.55, ey);
+            g.lineTo(ox - dir * eyeR * 0.85, ey + eyeR * 0.6);
+            g.stroke();
+          }
+          g.beginPath();
+          g.ellipse(0, my + r * 0.02, r * 0.095, r * 0.115, 0, 0, Math.PI * 2);
+          g.fill();
+        } else if (expr === 'joy') {
+          g.strokeStyle = '#262033';
+          g.lineWidth = Math.max(1.4, r * 0.075);
+          g.lineCap = 'round';
+          for (const dir of [-1, 1]) {
+            g.beginPath();
+            g.arc(dir * ex, ey + eyeR * 0.35, eyeR * 1.0, Math.PI * 1.12, Math.PI * 1.88);
+            g.stroke();
+          }
+          g.beginPath();
+          g.arc(0, my - r * 0.02, r * 0.14, 0.15, Math.PI - 0.15);
+          g.stroke();
+        } else if (expr === 'charging') {
+          const isOver = overchargeRatio > 0;
+          g.strokeStyle = '#262033';
+          g.fillStyle = '#262033';
+          g.lineWidth = Math.max(1.4, r * 0.072);
+          g.lineCap = 'round';
+          for (const dir of [-1, 1]) {
+            const ox = dir * ex;
+            g.beginPath();
+            g.arc(ox, ey, eyeR * (isOver ? 1.12 : 0.92), 0, Math.PI * 2);
+            g.fill();
+            g.beginPath();
+            g.moveTo(ox - dir * eyeR * 0.95, ey - eyeR * 0.92);
+            g.lineTo(ox + dir * eyeR * 0.9, ey - eyeR * (isOver ? 1.38 : 1.16));
+            g.stroke();
+          }
+          if (isOver) {
+            g.beginPath();
+            g.ellipse(0, my + r * 0.02, r * 0.11, r * 0.095, 0, 0, Math.PI * 2);
+            g.fill();
+          } else {
+            g.beginPath();
+            g.moveTo(-r * 0.10, my + r * 0.02);
+            g.lineTo(r * 0.10, my + r * 0.02);
+            g.stroke();
+          }
+        }
+
+        if (t.prismatic) {
+          g.fillStyle = '#ffe066';
+          g.strokeStyle = '#9a5800';
+          g.lineWidth = Math.max(1.2, r * 0.035);
+          const cy = -r * 0.68;
+          const cw = r * 0.28;
+          const ch = r * 0.20;
+          g.beginPath();
+          g.moveTo(-cw, cy + ch * 0.6);
+          g.lineTo(-cw * 1.15, cy - ch * 0.45);
+          g.lineTo(-cw * 0.4, cy + ch * 0.05);
+          g.lineTo(0, cy - ch * 0.72);
+          g.lineTo(cw * 0.4, cy + ch * 0.05);
+          g.lineTo(cw * 1.15, cy - ch * 0.45);
+          g.lineTo(cw, cy + ch * 0.6);
+          g.closePath();
+          g.fill();
+          g.stroke();
+        }
+        if (isCharge) drawLightningBolt(g, 0, -r * 0.56, Math.max(0.5, r / 30), '#ffe866');
+        g.restore();
+
+        if (expr === 'dizzy' && opts.showDizzyStars) {
+          drawDizzyOrbitStars(g, r, time * 5.2 + id * 0.9);
+        }
+      }
+    }
+
+    g.restore();
+  }
+
+  // Draw one glossy translucent gummy jelly (dispatches matte retro crescent style when retro theme is active)
   function drawJelly(g, x, y, r, tier, opts = {}) {
+    if (isRetro() && !opts.forceDarkStyle) {
+      drawRetroJelly(g, x, y, r, tier, opts);
+      return;
+    }
     const t = TIERS[tier];
     const kind = opts.kind ?? 'normal';
     const isWildLow = kind === 'wild_low';
@@ -6751,16 +8622,134 @@
   function drawNextPreview() {
     if (nextCtx.isContextLost?.()) return;
     ensureNextCanvasBackingStore();
+    paintNextPreview();
+  }
+
+  function paintNextPreview() {
+    if (nextCtx.isContextLost?.()) return;
     nextCtx.setTransform(1, 0, 0, 1, 0, 0);
     nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
     applyNextTransform();
     nextCtx.save();
     try {
-      const previewR = 11;
-      drawJelly(nextCtx, NEXT_SIZE * 0.5, NEXT_SIZE * 0.5, previewR, nextTier, { minimal: true, kind: nextKind });
+      const previewR = isRetro() ? 11.5 : 11;
+      drawJelly(nextCtx, NEXT_SIZE * 0.5, NEXT_SIZE * 0.5, previewR, nextTier, {
+        minimal: true,
+        kind: nextKind,
+        bounceCharges: MAX_BOUNCE_CHARGES,
+        animatePreview: isRetro() && !prefersReducedMotion
+      });
     } finally {
       nextCtx.restore();
     }
+  }
+
+  // Offscreen cached evolution ladder on left wall in retro mode (rebuilt only when maxTier changes)
+  const tierGuide = document.createElement('canvas');
+  const guideWidth = 34;
+  const guideHeight = H - DANGER_Y - 24;
+  tierGuide.width = guideWidth * 2;
+  tierGuide.height = guideHeight * 2;
+  let guideTier = -1;
+
+  function drawTierGuide() {
+    if (guideTier !== maxTier) {
+      const g = tierGuide.getContext('2d');
+      g.setTransform(2, 0, 0, 2, 0, 0);
+      g.clearRect(0, 0, guideWidth, guideHeight);
+      g.strokeStyle = 'rgba(213, 235, 214, 0.26)';
+      g.lineWidth = 1;
+      g.setLineDash([3, 5]);
+      g.beginPath();
+      g.moveTo(guideWidth - 1, 0);
+      g.lineTo(guideWidth - 1, guideHeight);
+      g.stroke();
+      g.setLineDash([]);
+      TIERS.forEach((tier, i) => {
+        const y = guideHeight - (i + 0.5) * guideHeight / TIERS.length;
+        const r = 6.5 + tier.r * 0.05;
+        drawRetroJelly(g, 16, y, r, i, { guide: true, alpha: i <= maxTier ? 0.9 : 0.32 });
+        if (i === maxTier) {
+          g.strokeStyle = '#fffaf0';
+          g.lineWidth = 1.3;
+          g.beginPath();
+          g.arc(16, y, r + 2.5, 0, Math.PI * 2);
+          g.stroke();
+        }
+      });
+      guideTier = maxTier;
+    }
+    ctx.drawImage(tierGuide, 0, DANGER_Y + 5, guideWidth, guideHeight);
+  }
+
+  function drawComboWatermark(still) {
+    if (!isRetro() || gameOver || combo < 2) return;
+    const fade = Math.min(1, comboTimer * 2.6);
+    const pop = still ? 1 : 1 + Math.sin(comboPopAnim * Math.PI) * 0.15;
+    const numText = String(combo);
+    const numSize = Math.min(126, 86 + Math.min(combo, 15) * 2.6);
+    const xSize = Math.round(numSize * 0.42);
+    const isBlue = combo >= BLUE_FIRE_COMBO;
+    const mainColor = isBlue ? '#9ae8ff' : (combo >= 10 ? '#ff9d5c' : '#ffe39a');
+    const echoColor = isBlue ? '#2274f5' : (combo >= 10 ? '#ff4d24' : '#ff8a3d');
+
+    ctx.save();
+    ctx.translate(W / 2, H * 0.41);
+    ctx.scale(pop, pop);
+    ctx.textBaseline = 'middle';
+
+    ctx.font = `900 ${numSize}px ${RETRO_FONT_NUM}`;
+    const digits = [...numText];
+    const track = -numSize * 0.08;
+    const dWidths = digits.map((ch) => ctx.measureText(ch).width);
+    const numW = dWidths.reduce((sum, w) => sum + w, 0) + Math.max(0, digits.length - 1) * track;
+    ctx.font = `900 ${xSize}px ${RETRO_FONT_NUM}`;
+    const xW = ctx.measureText('×').width;
+
+    const xPos = -(numW * 0.5) - xW * 0.25 + 6;
+    const numStart = xW * 0.35 + 4 - numW * 0.5;
+
+    ctx.textAlign = 'center';
+    ctx.font = `900 ${numSize}px ${RETRO_FONT_NUM}`;
+    let cursor = numStart;
+    digits.forEach((ch, i) => {
+      const cx = cursor + dWidths[i] * 0.5;
+      const cy = 4 + (digits.length > 1 ? (i % 2 === 0 ? -3.5 : 3.5) : 0);
+      ctx.globalAlpha = fade * 0.14;
+      ctx.fillStyle = echoColor;
+      ctx.fillText(ch, cx + 6, cy + 6);
+      ctx.globalAlpha = fade * 0.18;
+      ctx.fillStyle = mainColor;
+      ctx.fillText(ch, cx, cy);
+      ctx.globalAlpha = fade * 0.12;
+      ctx.strokeStyle = isBlue ? '#e6f9ff' : '#fff9e6';
+      ctx.lineWidth = 1.5;
+      ctx.strokeText(ch, cx, cy);
+      cursor += dWidths[i] + track;
+    });
+
+    ctx.save();
+    ctx.translate(xPos, -numSize * 0.20);
+    ctx.rotate(-0.1);
+    ctx.font = `900 ${xSize}px ${RETRO_FONT_NUM}`;
+    ctx.globalAlpha = fade * 0.2;
+    ctx.fillStyle = mainColor;
+    ctx.fillText('×', 0, 0);
+    ctx.restore();
+    ctx.restore();
+  }
+
+  function getComboStampStyle(n) {
+    if (n >= BLUE_FIRE_COMBO) {
+      return { top: '#f7fdff', bottom: '#8de4ff', block: '#1d6ef5', ink: '#061a40', xCol: '#6ae0ff', depth: 6 };
+    }
+    if (n >= 10) {
+      return { top: '#ffd8b8', bottom: '#ff5d42', block: '#851824', ink: '#22080c', xCol: '#ffe285', depth: 5.5 };
+    }
+    if (n >= 6) {
+      return { top: '#fff6c2', bottom: '#ffcf48', block: '#d63b32', ink: '#290f0c', xCol: '#fff0b3', depth: 5 };
+    }
+    return { top: '#fffdf5', bottom: '#ffedc2', block: '#d9642c', ink: '#24140e', xCol: '#ffd480', depth: 4.5 };
   }
 
   function drawStar(g, x, y, r, rot, color) {
@@ -6782,79 +8771,146 @@
     g.restore();
   }
 
-  function render() {
+  function render(frameDt = 0.016) {
     if (ctx.isContextLost?.()) return;
     syncCanvasMetrics(false);
     applyMainTransform();
+    const retro = isRetro();
     ctx.save();
     try {
 
-    // Camera trauma shake + vertical slam dip + jar tilt
+    // Camera trauma shake + vertical slam dip + jar tilt (skip jarTilt rotation when instrument bezel is swinging)
     const motionScale = prefersReducedMotion ? 0.3 : 1;
     const shake = trauma * trauma * motionScale;
     const sx = (Math.random() * 2 - 1) * 11 * shake;
     const sy = (Math.random() * 2 - 1) * 9 * shake;
-    const sRot = jarTilt * 0.045 * motionScale + (Math.random() * 2 - 1) * 0.015 * shake;
+    const sRot = (shakeTimer > 0 ? 0 : jarTilt * 0.045 * motionScale) + (Math.random() * 2 - 1) * 0.015 * shake;
     ctx.translate(W / 2 + sx, H / 2 + sy + camDipY);
     ctx.rotate(sRot);
     ctx.translate(-W / 2, -H / 2);
 
-    // Dynamic ambient aurora backdrop
     const feverGlow = feverTimer > 0 ? 1 : 0;
-    const comboBoost = Math.min(1, combo / 6);
-    const bg = ctx.createLinearGradient(0, 0, 0, H);
-    if (isLightTheme) {
-      bg.addColorStop(0, feverGlow ? '#2b1e4d' : '#1b2244');
-      bg.addColorStop(0.55, feverGlow ? '#311c52' : '#161b38');
-      bg.addColorStop(1, '#10142a');
+    const showComboFx = retro && combo >= VFX_COMBO && !gameOver && !prefersReducedMotion;
+    if (retro && combo >= 2 && !gameOver && !prefersReducedMotion) {
+      const sf = ensureRetroScoreFire();
+      if (sf) {
+        if (sf.isPaused()) sf.resume();
+        const blueFire = combo >= BLUE_FIRE_COMBO ? 1 : 0;
+        const scoreBoost = blueFire ? 1 : (combo >= 8 ? 0.55 : 0);
+        sf(time, scoreBoost, frameDt, blueFire);
+      }
+      if (showComboFx) {
+        const jf = ensureRetroJarFire();
+        if (jf) {
+          if (jf.isPaused()) jf.resume();
+          jf(time, combo >= RED_RIM_COMBO, frameDt, Math.max(0, 1 - (time - rimHitTime) / 0.1));
+        }
+      } else if (drawJarFire && !drawJarFire.isPaused()) {
+        drawJarFire.pause();
+      }
+    } else if (retro && (drawScoreFire || drawJarFire)) {
+      if (drawScoreFire && !drawScoreFire.isPaused()) drawScoreFire.pause();
+      if (drawJarFire && !drawJarFire.isPaused()) drawJarFire.pause();
+    }
+
+    const wantComboLayerHidden = !showComboFx;
+    if (uiCache.comboLayerHidden !== wantComboLayerHidden) {
+      comboLayerEl.hidden = wantComboLayerHidden;
+      uiCache.comboLayerHidden = wantComboLayerHidden;
+      uiDomWrites++;
+    }
+    if (showComboFx) {
+      comboLayerEl.style.setProperty('--fx-opacity', Math.min(1, comboTimer * 2.5).toFixed(3));
+    }
+
+    if (retro) {
+      if (showComboFx) {
+        ctx.clearRect(-48, -48, W + 96, H + 96);
+      } else {
+        if (!retroJarBg) {
+          retroJarBg = ctx.createLinearGradient(0, 0, 0, H);
+          retroJarBg.addColorStop(0, '#233b31');
+          retroJarBg.addColorStop(1, '#14271f');
+        }
+        ctx.fillStyle = retroJarBg;
+        ctx.fillRect(-48, -48, W + 96, H + 96);
+      }
+      drawTierGuide();
+
+      // Laboratory measurement ruler (100 mark aligns with DANGER_Y)
+      ctx.save();
+      ctx.font = `600 16px ${RETRO_FONT_NUM}`;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      for (let i = 0; i <= 16; i++) {
+        const y = DANGER_Y + (i * (H - 16 - DANGER_Y)) / 16;
+        const major = i % 4 === 0;
+        const length = major ? 14 : 7;
+        ctx.fillStyle = i === 0 ? '#e3a675' : (major ? '#a4b4a1' : '#687e70');
+        ctx.fillRect(W - 10 - length, y, length, 1.25);
+        if (major) ctx.fillText(String(100 - i * 6.25), W - 30, y);
+      }
+      ctx.restore();
+
+      drawComboWatermark(prefersReducedMotion);
+      drawComboStars(ctx);
     } else {
-      bg.addColorStop(0, feverGlow ? '#201440' : '#0f142d');
-      bg.addColorStop(0.58, feverGlow ? '#25143c' : '#0b0e20');
-      bg.addColorStop(1, '#070914');
+      // Dynamic ambient aurora backdrop (classic dark theme)
+      const comboBoost = Math.min(1, combo / 6);
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      if (isLightTheme) {
+        bg.addColorStop(0, feverGlow ? '#2b1e4d' : '#1b2244');
+        bg.addColorStop(0.55, feverGlow ? '#311c52' : '#161b38');
+        bg.addColorStop(1, '#10142a');
+      } else {
+        bg.addColorStop(0, feverGlow ? '#201440' : '#0f142d');
+        bg.addColorStop(0.58, feverGlow ? '#25143c' : '#0b0e20');
+        bg.addColorStop(1, '#070914');
+      }
+      ctx.fillStyle = bg;
+      ctx.fillRect(-48, -48, W + 96, H + 96);
+
+      // Shifting aurora orbs
+      const orb1Hue = feverGlow ? (time * 90) % 360 : 285 + Math.sin(time * 0.4) * 28;
+      const orb2Hue = feverGlow ? (time * 90 + 140) % 360 : 192 + Math.cos(time * 0.35) * 26;
+      const orbAlpha = 0.14 + comboBoost * 0.10 + feverGlow * 0.14;
+
+      const a1 = ctx.createRadialGradient(
+        W * (0.28 + Math.sin(time * 0.5) * 0.12), H * 0.25, 10,
+        W * 0.28, H * 0.25, 220
+      );
+      a1.addColorStop(0, `hsla(${orb1Hue}, 95%, 65%, ${orbAlpha})`);
+      a1.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = a1;
+      ctx.fillRect(0, 0, W, H);
+
+      const a2 = ctx.createRadialGradient(
+        W * (0.74 + Math.cos(time * 0.45) * 0.12), H * 0.68, 10,
+        W * 0.74, H * 0.68, 240
+      );
+      a2.addColorStop(0, `hsla(${orb2Hue}, 95%, 62%, ${orbAlpha})`);
+      a2.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = a2;
+      ctx.fillRect(0, 0, W, H);
+
+      // Twinkling stars
+      for (const st of stars) {
+        const tw = 0.2 + 0.55 * (0.5 + 0.5 * Math.sin(time * st.s * 2 + st.p));
+        ctx.fillStyle = feverGlow
+          ? `hsla(${(time * 120 + st.x) % 360}, 95%, 80%, ${tw})`
+          : `rgba(220, 235, 255, ${tw * 0.65})`;
+        ctx.beginPath();
+        ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Subtle frosted glass floor reflection
+      const floorGlow = ctx.createLinearGradient(0, H - 64, 0, H);
+      floorGlow.addColorStop(0, 'rgba(180, 215, 255, 0)');
+      floorGlow.addColorStop(1, feverGlow ? 'rgba(255, 215, 110, 0.16)' : 'rgba(140, 190, 255, 0.10)');
+      ctx.fillStyle = floorGlow;
+      ctx.fillRect(0, H - 64, W, 64);
     }
-    ctx.fillStyle = bg;
-    ctx.fillRect(-48, -48, W + 96, H + 96);
-
-    // Shifting aurora orbs
-    const orb1Hue = feverGlow ? (time * 90) % 360 : 285 + Math.sin(time * 0.4) * 28;
-    const orb2Hue = feverGlow ? (time * 90 + 140) % 360 : 192 + Math.cos(time * 0.35) * 26;
-    const orbAlpha = 0.14 + comboBoost * 0.10 + feverGlow * 0.14;
-
-    const a1 = ctx.createRadialGradient(
-      W * (0.28 + Math.sin(time * 0.5) * 0.12), H * 0.25, 10,
-      W * 0.28, H * 0.25, 220
-    );
-    a1.addColorStop(0, `hsla(${orb1Hue}, 95%, 65%, ${orbAlpha})`);
-    a1.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = a1;
-    ctx.fillRect(0, 0, W, H);
-
-    const a2 = ctx.createRadialGradient(
-      W * (0.74 + Math.cos(time * 0.45) * 0.12), H * 0.68, 10,
-      W * 0.74, H * 0.68, 240
-    );
-    a2.addColorStop(0, `hsla(${orb2Hue}, 95%, 62%, ${orbAlpha})`);
-    a2.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = a2;
-    ctx.fillRect(0, 0, W, H);
-
-    // Twinkling stars
-    for (const st of stars) {
-      const tw = 0.2 + 0.55 * (0.5 + 0.5 * Math.sin(time * st.s * 2 + st.p));
-      ctx.fillStyle = feverGlow
-        ? `hsla(${(time * 120 + st.x) % 360}, 95%, 80%, ${tw})`
-        : `rgba(220, 235, 255, ${tw * 0.65})`;
-      ctx.beginPath();
-      ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // Subtle frosted glass floor reflection
-    const floorGlow = ctx.createLinearGradient(0, H - 64, 0, H);
-    floorGlow.addColorStop(0, 'rgba(180, 215, 255, 0)');
-    floorGlow.addColorStop(1, feverGlow ? 'rgba(255, 215, 110, 0.16)' : 'rgba(140, 190, 255, 0.10)');
-    ctx.fillStyle = floorGlow;
-    ctx.fillRect(0, H - 64, W, 64);
 
     // Danger line (pulses red & shows fill bar when jellies sit above it)
     const dangerRatio = Math.min(1, dangerTimer / 2.2);
@@ -6862,12 +8918,12 @@
     ctx.save();
     ctx.strokeStyle = dangerRatio > 0
       ? `rgba(255, 82, 110, ${0.55 + pulse * 0.45})`
-      : 'rgba(255, 120, 150, 0.26)';
+      : (retro ? 'rgba(210, 166, 120, 0.44)' : 'rgba(255, 120, 150, 0.26)');
     ctx.lineWidth = dangerRatio > 0 ? 2.5 : 1.5;
     ctx.setLineDash([7, 7]);
     ctx.beginPath();
-    ctx.moveTo(10, DANGER_Y);
-    ctx.lineTo(W - 10, DANGER_Y);
+    ctx.moveTo(retro ? 29 : 10, DANGER_Y);
+    ctx.lineTo(retro ? W - 72 : W - 10, DANGER_Y);
     ctx.stroke();
     ctx.setLineDash([]);
 
@@ -6880,7 +8936,7 @@
     ctx.restore();
 
     // Aim raycast laser, focusing beam & shockwave preview ring
-    if (!gameOver && runState === 'PLAYING' && !pointerCanceled && dropCooldown <= 0.18) {
+    if (!gameOver && !shakeTimer && runState === 'PLAYING' && !pointerCanceled && dropCooldown <= 0.18) {
       const x = clampAim(aimX, currentTier, currentKind);
       const sy0 = getSpawnY(currentTier, currentKind);
       const landY = findLandingY(x, currentTier, currentKind);
@@ -6963,7 +9019,7 @@
     }
 
     // Held jelly preview + 4-tier anticipation squash / charge gauge / cancel badge
-    if (!gameOver && runState === 'PLAYING' && dropCooldown <= 0.22) {
+    if (!gameOver && !shakeTimer && runState === 'PLAYING' && dropCooldown <= 0.22) {
       const cNorm = pointerCanceled ? 0 : Math.min(1, chargeLevel);
       const overNorm = pointerCanceled ? 0 : Math.max(0, (chargeLevel - 1) / (OVERCHARGE_MAX_LEVEL - 1));
       const isOver = overNorm > 0;
@@ -7164,13 +9220,38 @@
       ctx.restore();
     }
 
-    // Layer 2: Particles (velocity-stretched droplets + dual-stroke spark streaks + stars)
+    // Layer 2: Particles (embers + velocity-stretched droplets + dual-stroke spark streaks + stars)
     for (const p of particles) {
       const a = 1 - p.life / p.maxLife;
       ctx.save();
       ctx.globalAlpha = Math.max(0, a);
       const shape = p.shape || (p.star ? 'star' : 'droplet');
-      if (shape === 'star') {
+      if (p.ember) {
+        const rad = p.r * (0.35 + 0.65 * a);
+        ctx.translate(p.x, p.y);
+        if (p.tongue) {
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.moveTo(0, -rad * 1.9);
+          ctx.quadraticCurveTo(rad * 1.15, -rad * 0.1, 0, rad * 1.1);
+          ctx.quadraticCurveTo(-rad * 1.15, -rad * 0.1, 0, -rad * 1.9);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = p.core;
+          ctx.beginPath();
+          ctx.arc(0, rad * 0.1, rad * 0.42, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(0, 0, rad * 1.35, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = p.core;
+          ctx.beginPath();
+          ctx.arc(0, 0, rad * 0.55, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (shape === 'star') {
         drawStar(ctx, p.x, p.y, p.r * (0.5 + 0.5 * a), p.rot, p.color);
       } else if (shape === 'streak') {
         const spd = Math.hypot(p.vx, p.vy) || 1;
@@ -7205,23 +9286,137 @@
       ctx.restore();
     }
 
-    // Floating score & combo popups
+    // Floating score & combo popups (retro mode uses hard-edge 3D block stamp with zero blur)
     for (const pop of popups) {
       const t = pop.life / pop.maxLife;
-      const a = t < 0.7 ? 1 : (1 - t) / 0.3;
-      const s = t < 0.14 ? 0.55 + (t / 0.14) * 0.58 : (t < 0.25 ? 1.13 - ((t - 0.14) / 0.11) * 0.13 : 1);
+      let a;
+      let s;
+      if (pop.isCombo && retro) {
+        a = t < 0.74 ? 1 : (1 - t) / 0.26;
+        if (t < 0.10) s = 0.35 + (t / 0.10) * 1.02;
+        else if (t < 0.20) s = 1.37 - ((t - 0.10) / 0.10) * 0.37;
+        else if (t < 0.74) s = 1;
+        else s = 1 - ((t - 0.74) / 0.26) * 0.28;
+      } else {
+        a = t < 0.7 ? 1 : (1 - t) / 0.3;
+        s = t < 0.14 ? 0.55 + (t / 0.14) * 0.58 : (t < 0.25 ? 1.13 - ((t - 0.14) / 0.11) * 0.13 : 1);
+      }
       ctx.save();
-      ctx.translate(pop.x, pop.y);
+      const jitterX = (pop.isCombo && retro && pop.comboCount >= 10 && !prefersReducedMotion && t >= 0.12 && t < 0.74)
+        ? (Math.random() - 0.5) * 2.2 : 0;
+      const jitterY = (pop.isCombo && retro && pop.comboCount >= 10 && !prefersReducedMotion && t >= 0.12 && t < 0.74)
+        ? (Math.random() - 0.5) * 2.2 : 0;
+      ctx.translate(pop.x + jitterX, pop.y + jitterY);
+      if (pop.tilt && retro) ctx.rotate(pop.tilt);
       ctx.scale(s, s);
       ctx.globalAlpha = Math.max(0, a);
-      ctx.font = `800 ${pop.size}px ${pop.fontFamily || CANVAS_FONT_UI}`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.lineWidth = 4.5;
-      ctx.strokeStyle = 'rgba(10, 12, 28, 0.88)';
-      ctx.strokeText(pop.text, 0, 0);
-      ctx.fillStyle = pop.color;
-      ctx.fillText(pop.text, 0, 0);
+
+      if (pop.isCombo && retro && pop.comboCount) {
+        const style = getComboStampStyle(pop.comboCount);
+        const numText = String(pop.comboCount);
+        const digits = [...numText];
+        const showLabel = pop.comboCount < 10;
+        const numSize = showLabel ? pop.size : Math.min(54, pop.size + 4);
+        const xSize = Math.round(numSize * 0.52);
+        const labelSize = Math.max(12, Math.round(numSize * 0.35));
+
+        ctx.font = `900 ${numSize}px ${RETRO_FONT_NUM}`;
+        const track = -numSize * 0.085;
+        const dWidths = digits.map((ch) => ctx.measureText(ch).width);
+        const numW = dWidths.reduce((sum, w) => sum + w, 0) + Math.max(0, digits.length - 1) * track;
+        ctx.font = `900 ${xSize}px ${RETRO_FONT_NUM}`;
+        const xW = ctx.measureText('×').width;
+
+        const numY = 5;
+        const numCenterX = xW * 0.34 + 3;
+        const numStart = numCenterX - numW * 0.5;
+        const xX = numStart - xW * 0.36;
+        const xY = -numSize * 0.14;
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineJoin = 'round';
+
+        const digitSlots = [];
+        let cursor = numStart;
+        digits.forEach((ch, i) => {
+          const staggerY = digits.length > 1 ? (i % 2 === 0 ? -2.6 : 2.6) : 0;
+          const microRot = digits.length > 1 ? (i % 2 === 0 ? -0.035 : 0.035) : 0;
+          digitSlots.push({ ch, x: cursor + dWidths[i] * 0.5, y: numY + staggerY, rot: microRot });
+          cursor += dWidths[i] + track;
+        });
+
+        ctx.font = `900 ${numSize}px ${RETRO_FONT_NUM}`;
+        const d = style.depth;
+        for (const step of [1, 0.55]) {
+          const ox = d * step;
+          const oy = d * step;
+          for (const slot of digitSlots) {
+            ctx.save();
+            ctx.translate(slot.x + ox, slot.y + oy);
+            if (slot.rot) ctx.rotate(slot.rot);
+            ctx.lineWidth = 3.8;
+            ctx.strokeStyle = style.ink;
+            ctx.strokeText(slot.ch, 0, 0);
+            ctx.fillStyle = style.block;
+            ctx.fillText(slot.ch, 0, 0);
+            ctx.restore();
+          }
+        }
+
+        const gNum = ctx.createLinearGradient(0, numY - numSize * 0.48, 0, numY + numSize * 0.48);
+        gNum.addColorStop(0, style.top);
+        gNum.addColorStop(1, style.bottom);
+        for (const slot of digitSlots) {
+          ctx.save();
+          ctx.translate(slot.x, slot.y);
+          if (slot.rot) ctx.rotate(slot.rot);
+          ctx.lineWidth = 3.6;
+          ctx.strokeStyle = style.ink;
+          ctx.strokeText(slot.ch, 0, 0);
+          ctx.fillStyle = gNum;
+          ctx.fillText(slot.ch, 0, 0);
+          ctx.restore();
+        }
+
+        ctx.save();
+        ctx.translate(xX, xY);
+        ctx.rotate(-0.12);
+        ctx.font = `900 ${xSize}px ${RETRO_FONT_NUM}`;
+        ctx.lineWidth = 3.0;
+        ctx.strokeStyle = style.ink;
+        ctx.strokeText('×', 2.6, 2.6);
+        ctx.fillStyle = style.block;
+        ctx.fillText('×', 2.6, 2.6);
+        ctx.strokeText('×', 0, 0);
+        ctx.fillStyle = style.xCol;
+        ctx.fillText('×', 0, 0);
+        ctx.restore();
+
+        if (showLabel) {
+          ctx.save();
+          ctx.translate(xX - 2, -numSize * 0.50);
+          ctx.rotate(-0.08);
+          ctx.font = `700 ${labelSize}px ${CANVAS_FONT_UI}`;
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = 'rgba(10, 18, 15, 0.45)';
+          ctx.strokeText(tr().comboStampLabel, 0, 1.5);
+          ctx.fillStyle = 'rgba(10, 18, 15, 0.65)';
+          ctx.fillText(tr().comboStampLabel, 0, 1.5);
+          ctx.fillStyle = '#ffe5bf';
+          ctx.fillText(tr().comboStampLabel, 0, 0);
+          ctx.restore();
+        }
+      } else {
+        ctx.font = `800 ${pop.size}px ${pop.fontFamily || CANVAS_FONT_UI}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineWidth = 4.5;
+        ctx.strokeStyle = 'rgba(10, 12, 28, 0.88)';
+        ctx.strokeText(pop.text, 0, 0);
+        ctx.fillStyle = pop.color;
+        ctx.fillText(pop.text, 0, 0);
+      }
       ctx.restore();
     }
 
@@ -7242,28 +9437,29 @@
     }
 
     // Frosted glass walls specular edges (+ pulse glow on T6+/combo 4+/Supernova)
-    const pulseBoost = jarPulseTimer > 0 ? Math.min(0.45, jarPulseTimer * 1.4) * rmAlpha : 0;
-    const leftEdge = ctx.createLinearGradient(0, 0, 14 + pulseBoost * 16, 0);
-    leftEdge.addColorStop(0, feverGlow || pulseBoost > 0
-      ? `rgba(255, 228, 130, ${(0.35 + pulseBoost).toFixed(3)})`
-      : 'rgba(200, 230, 255, 0.22)');
-    leftEdge.addColorStop(1, 'rgba(255, 255, 255, 0)');
-    ctx.fillStyle = leftEdge;
-    ctx.fillRect(0, 0, 14 + pulseBoost * 16, H);
+    if (!retro) {
+      const pulseBoost = jarPulseTimer > 0 ? Math.min(0.45, jarPulseTimer * 1.4) * rmAlpha : 0;
+      const leftEdge = ctx.createLinearGradient(0, 0, 14 + pulseBoost * 16, 0);
+      leftEdge.addColorStop(0, feverGlow || pulseBoost > 0
+        ? `rgba(255, 228, 130, ${(0.35 + pulseBoost).toFixed(3)})`
+        : 'rgba(200, 230, 255, 0.22)');
+      leftEdge.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = leftEdge;
+      ctx.fillRect(0, 0, 14 + pulseBoost * 16, H);
 
-    const rightEdge = ctx.createLinearGradient(W, 0, W - 14 - pulseBoost * 16, 0);
-    rightEdge.addColorStop(0, feverGlow || pulseBoost > 0
-      ? `rgba(255, 228, 130, ${(0.32 + pulseBoost).toFixed(3)})`
-      : 'rgba(200, 230, 255, 0.18)');
-    rightEdge.addColorStop(1, 'rgba(255, 255, 255, 0)');
-    ctx.fillStyle = rightEdge;
-    ctx.fillRect(W - 14 - pulseBoost * 16, 0, 14 + pulseBoost * 16, H);
+      const rightEdge = ctx.createLinearGradient(W, 0, W - 14 - pulseBoost * 16, 0);
+      rightEdge.addColorStop(0, feverGlow || pulseBoost > 0
+        ? `rgba(255, 228, 130, ${(0.32 + pulseBoost).toFixed(3)})`
+        : 'rgba(200, 230, 255, 0.18)');
+      rightEdge.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = rightEdge;
+      ctx.fillRect(W - 14 - pulseBoost * 16, 0, 14 + pulseBoost * 16, H);
 
-    // Bottom glass lip
-    ctx.fillStyle = feverGlow || pulseBoost > 0
-      ? `rgba(255, 224, 120, ${(0.38 + pulseBoost * 0.8).toFixed(3)})`
-      : 'rgba(210, 235, 255, 0.28)';
-    ctx.fillRect(0, H - 3, W, 3);
+      ctx.fillStyle = feverGlow || pulseBoost > 0
+        ? `rgba(255, 224, 120, ${(0.38 + pulseBoost * 0.8).toFixed(3)})`
+        : 'rgba(210, 235, 255, 0.28)';
+      ctx.fillRect(0, H - 3, W, 3);
+    }
 
     // Radial color flash (T7-T10 & Supernova warm-gold radial glow)
     if (screenFlashAlpha > 0.005) {
@@ -7285,6 +9481,20 @@
     }
 
     } finally {
+      ctx.restore();
+    }
+
+    // Stationary crisp glass rim arcs in retro mode
+    if (retro) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(189, 212, 185, 0.25)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(12, 16);
+      ctx.quadraticCurveTo(W * 0.5, -1, W - 12, 16);
+      ctx.moveTo(12, H - 16);
+      ctx.quadraticCurveTo(W * 0.5, H + 1, W - 12, H - 16);
+      ctx.stroke();
       ctx.restore();
     }
   }
@@ -7312,7 +9522,11 @@
     }
 
     visualUpdate(rawDt);
-    render();
+    if (isRetro() && !prefersReducedMotion && !gameOver && activeOverlay === null && (time - nextPreviewDrawTime >= 0.05 || nextPreviewDrawTime < 0)) {
+      nextPreviewDrawTime = time;
+      paintNextPreview();
+    }
+    render(rawDt);
     requestAnimationFrame(frame);
   }
 
@@ -7369,7 +9583,7 @@
       return;
     }
 
-    if (gameOver || runState !== 'PLAYING' || activeOverlay !== null) return;
+    if (gameOver || shakeTimer > 0 || runState !== 'PLAYING' || activeOverlay !== null) return;
     if (activePointerId !== null && activePointerId !== ev.pointerId) return;
 
     AudioEngine.unlock();
@@ -7555,7 +9769,7 @@
         if (!ev.repeat) fastForwardStageClear();
       } else if (gameOver) {
         if (!ev.repeat && activeOverlay === 'result') handleResultPrimaryAction();
-      } else if (runState === 'PLAYING' && !keyDropHeld && !ev.repeat) {
+      } else if (runState === 'PLAYING' && !shakeTimer && !keyDropHeld && !ev.repeat) {
         keyDropHeld = true;
         activePointerType = null;
         pointerCanceled = false;
@@ -7571,6 +9785,12 @@
       markKeyboardUsed();
       triggerShakeJar();
       pulseButton(shakeBtn);
+    } else if (code === 'KeyT' || k === 't') {
+      if (ev.repeat) return;
+      ev.preventDefault();
+      markKeyboardUsed();
+      toggleTheme();
+      pulseButton(themeBtn);
     } else if (code === 'KeyL' || k === 'l') {
       if (ev.repeat) return;
       ev.preventDefault();
@@ -7625,6 +9845,7 @@
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       clearInputState();
+      AudioEngine.stopShake();
     } else {
       handleCanvasViewportEvent();
       drawNextPreview();
@@ -7644,6 +9865,7 @@
     }
   }
 
+  themeBtn.addEventListener('click', (ev) => { blurIfPointerClick(ev); toggleTheme(); });
   langBtn.addEventListener('click', (ev) => { blurIfPointerClick(ev); toggleLanguage(); });
   soundBtn.addEventListener('click', (ev) => { blurIfPointerClick(ev); AudioEngine.toggleMute(); });
   restartBtn.addEventListener('click', (ev) => { blurIfPointerClick(ev); AudioEngine.unlock(); resetGame(); });
@@ -7683,6 +9905,7 @@
   window.addEventListener('pageshow', handleCanvasViewportEvent);
   canvas.addEventListener('contextlost', (ev) => ev.preventDefault());
   canvas.addEventListener('contextrestored', () => {
+    guideTier = -1;
     canvasMetricsDirty = true;
     syncCanvasMetrics(true);
     render();
@@ -7707,25 +9930,39 @@
   initStars();
   setupCanvas();
   resetGame();
+  if (isRetro() && !prefersReducedMotion) {
+    warmUpRetroFire();
+  }
 
   if (new URLSearchParams(window.location.search).get('qa') === '1') {
     window.__JELLY_QA__ = {
       getState: () => ({
-        lang, inputMode, gameMode, runState, activeOverlay,
+        lang, theme, inputMode, gameMode, runState, activeOverlay,
         currentStageId, movesLeft, movesLimit,
         stageTargets: currentStage ? currentStage.stars.slice() : [],
         unlockedStage: profile.unlockedStage,
         score, displayScore, best, bestBeforeRun, profileEndlessBest: profile.endlessBest, maxTier, combo, maxCombo,
         dropCount, mergeCount, supernovaCount,
         feverMeter, feverTimer, luckyMeter, dangerTimer, gameOver,
-        dropCooldown, chargeLevel, holdTime,
+        dropCooldown, chargeLevel, holdTime, shakeTimer,
         aimX, currentTier, currentKind, nextTier, nextKind, camDipY,
         settleTimer, clearBonusStepsLeft, stageClearCommitted, failReason,
         particleCount: particles.length,
+        comboStarCount: comboStars.length,
         ringCount: rings.length,
         afterimageCount: afterimages.length,
         coreFlashCount: coreFlashes.length,
         popupCount: popups.length,
+        comboLayerVisible: !comboLayerEl.hidden,
+        scorePanelHot: scorePanelEl.classList.contains('is-hot'),
+        scorePanelBlueFire: scorePanelEl.classList.contains('is-blue-fire'),
+        redRim: comboLayerEl.classList.contains('red-rim'),
+        scoreFireReady: Boolean(drawScoreFire?.isReady?.()),
+        jarFireReady: Boolean(drawJarFire?.isReady?.()),
+        scoreFirePaused: Boolean(drawScoreFire?.isPaused?.()),
+        jarFirePaused: Boolean(drawJarFire?.isPaused?.()),
+        scoreFireLost: Boolean(drawScoreFire?.isLost?.()),
+        jarFireLost: Boolean(drawJarFire?.isLost?.()),
         slowMoTimer, hitstopTimer, screenFlashAlpha,
         prefersReducedMotion, uiDomWrites,
         popups: popups.map((p) => ({ x: p.x, y: p.y, text: p.text, size: p.size })),
@@ -7815,8 +10052,35 @@
       closeModals: () => closeAllOverlays(),
       unlockStages: (n) => { profile.unlockedStage = Math.max(profile.unlockedStage, clampInt(n, 1, 999, 1)); saveProfile(profile); },
       endGameNow: () => endGame(),
+      setTheme: (nextTheme, persist = true) => setTheme(nextTheme, { persist }),
+      getTheme: () => theme,
+      setCombo: (n, opts = {}) => {
+        combo = Math.max(0, Math.floor(Number(n) || 0));
+        comboTimer = combo > 0 ? (opts.comboTimer ?? 4.0) : 0;
+        if (combo > maxCombo) maxCombo = combo;
+        if (isRetro() && !prefersReducedMotion && combo >= VFX_COMBO) {
+          rimHitTime = time;
+          spawnComboStars(opts.x ?? W * 0.5, opts.y ?? H * 0.52, opts.stars ?? 42);
+        } else if (combo === 0) {
+          comboStars.length = 0;
+        }
+        updateComboUI(combo >= 2, true);
+        if (!ctx.isContextLost?.()) render(0.016);
+      },
+      resetUiDomWrites: () => { uiDomWrites = 0; },
       setInputMode: (mode) => setInputMode(mode),
-      setReducedMotion: (flag) => { prefersReducedMotion = Boolean(flag); },
+      setReducedMotion: (flag) => {
+        prefersReducedMotion = Boolean(flag);
+        if (prefersReducedMotion) {
+          pauseRetroFire();
+          comboStars.length = 0;
+          instrumentEl.style.transform = '';
+          shakeBtn.style.transform = '';
+        } else if (isRetro()) {
+          warmUpRetroFire();
+        }
+        updateComboUI(false, true);
+      },
       triggerShake: () => { shakeCharges = Math.max(1, shakeCharges); triggerShakeJar(); },
       resetGame: () => resetGame(),
       dropNow: (power = 0, isOver = false) => dropJelly(power, isOver),
