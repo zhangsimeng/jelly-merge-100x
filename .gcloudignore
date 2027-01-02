@@ -1,6 +1,7 @@
 .git/
 .env*
 .next/cache/
+node_modules/
 node_modules/.cache/
 .cache/
 .turbo/

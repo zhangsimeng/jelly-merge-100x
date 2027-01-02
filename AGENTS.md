@@ -22,8 +22,11 @@
 - 浏览器实测：使用 `ego-browser` 覆盖桌面与 `360–390px` 触控视口 × 三大世界 × 中英文、10 次热切压测及控制台零报错。
 
 ## 3. Google Cloud 部署配置（仅记录，勿擅自执行）
-- 仓库暂无 `Dockerfile`、`cloudbuild.yaml`、部署脚本、GCP project ID、service 名或 region，严禁编造。
-- `server.js` 在存在 `process.env.K_SERVICE` 时监听 `0.0.0.0`（否则 `127.0.0.1`），读取 `process.env.PORT`，健康检查 `/healthz`。
+- 目标：GCP 项目 `polar-fastness-z3zd3`、Cloud Run 服务 `jelly-merge-100x`、区域 `asia-east1`。
+- 远端构建部署（Cloud Build 构建，本地无需 Docker，但仍须先经主人验收）：`gcloud run deploy jelly-merge-100x --source . --region asia-east1 --project polar-fastness-z3zd3 --allow-unauthenticated`。
+- 仓库暂无 `Dockerfile`、`cloudbuild.yaml` 或部署脚本；本机尚未安装 `gcloud` 且无登录凭据，此前本机账号在目标项目仅有 `roles/run.viewer`。
+- 所需 IAM 角色：`roles/run.admin`、`roles/iam.serviceAccountUser`、`roles/cloudbuild.builds.editor`、`roles/storage.admin`、`roles/artifactregistry.admin`。
+- 部署/发版或任何云端写操作前必须经主人验收并附命令输出、浏览器检查与截图证据；`server.js` 在存在 `process.env.K_SERVICE` 时监听 `0.0.0.0`（否则 `127.0.0.1`），读取 `process.env.PORT`，健康检查 `/healthz`。
 
 ## 4. 核心玩法、存储与 WorldContract 架构
 - **双模式与状态机**：默认关卡第 1 关（`STAGES_PRESET` + `getStageConfig`）；`PLAYING`/`SETTLING`/`CLEAR_WAIT`/`STAGE_CLEAR`（余步 `+80` 分烟花可点跳）/`STAGE_FAIL`/`GAME_OVER`；双档万能球（`wild_low` `T1–T6` `≤6` / `wild_high` `T1–T8` `≤8`，双万能互碰弹开）。
